@@ -1,0 +1,37 @@
+// 픽셀 줌아웃 32종 — aliases는 함께 정답 처리할 이름
+// 문제 추가: 맨 아래에 이어 붙이고, 출시 후라면 "since": "공개일(YYYY-MM-DD)"을 넣으세요 → 지난 회차는 그대로 유지됩니다.
+// 기존 문제의 순서를 바꾸거나 중간에서 삭제하면 지난 회차 문제가 바뀌니 하지 마세요 (고칠 때는 내용만 수정).
+window.D3_PIXEL = [
+  {"answer": "피자", "aliases": ["피자조각", "페퍼로니피자"], "emoji": "🍕", "cat": "음식", "bg": "#fff7ed"},
+  {"answer": "수박", "aliases": ["수박조각"], "emoji": "🍉", "cat": "과일", "bg": "#fef2f2"},
+  {"answer": "펭귄", "aliases": ["황제펭귄"], "emoji": "🐧", "cat": "동물", "bg": "#eff6ff"},
+  {"answer": "해바라기", "aliases": ["해바라기꽃"], "emoji": "🌻", "cat": "식물", "bg": "#fefce8"},
+  {"answer": "기타", "aliases": ["통기타", "일렉기타"], "emoji": "🎸", "cat": "악기", "bg": "#faf5ff"},
+  {"answer": "햄버거", "aliases": ["버거", "치즈버거"], "emoji": "🍔", "cat": "음식", "bg": "#fffbeb"},
+  {"answer": "판다", "aliases": ["팬더", "판다곰"], "emoji": "🐼", "cat": "동물", "bg": "#f0fdf4"},
+  {"answer": "딸기", "aliases": ["스트로베리"], "emoji": "🍓", "cat": "과일", "bg": "#fff1f2"},
+  {"answer": "로켓", "aliases": ["우주선", "로케트"], "emoji": "🚀", "cat": "탈것", "bg": "#f0f9ff"},
+  {"answer": "선인장", "aliases": ["선인장화분"], "emoji": "🌵", "cat": "식물", "bg": "#ecfdf5"},
+  {"answer": "도넛", "aliases": ["도너츠"], "emoji": "🍩", "cat": "음식", "bg": "#fdf2f8"},
+  {"answer": "문어", "aliases": ["옥토퍼스"], "emoji": "🐙", "cat": "동물", "bg": "#fef2f2"},
+  {"answer": "아보카도", "aliases": ["아보카도반쪽"], "emoji": "🥑", "cat": "과일", "bg": "#f7fee7"},
+  {"answer": "왕관", "aliases": ["크라운"], "emoji": "👑", "cat": "물건", "bg": "#fefce8"},
+  {"answer": "카메라", "aliases": ["사진기"], "emoji": "📷", "cat": "물건", "bg": "#f1f5f9"},
+  {"answer": "도쿄타워", "aliases": ["도쿄 타워", "동경타워"], "emoji": "🗼", "cat": "랜드마크", "bg": "#fff7ed"},
+  {"answer": "여우", "aliases": ["사막여우"], "emoji": "🦊", "cat": "동물", "bg": "#fff7ed"},
+  {"answer": "초밥", "aliases": ["스시"], "emoji": "🍣", "cat": "음식", "bg": "#fef2f2"},
+  {"answer": "기린", "aliases": ["지라프"], "emoji": "🦒", "cat": "동물", "bg": "#fefce8"},
+  {"answer": "코끼리", "aliases": [], "emoji": "🐘", "cat": "동물", "bg": "#f1f5f9"},
+  {"answer": "나비", "aliases": [], "emoji": "🦋", "cat": "곤충", "bg": "#eff6ff"},
+  {"answer": "바나나", "aliases": [], "emoji": "🍌", "cat": "과일", "bg": "#fefce8"},
+  {"answer": "포도", "aliases": ["청포도"], "emoji": "🍇", "cat": "과일", "bg": "#faf5ff"},
+  {"answer": "아이스크림", "aliases": ["소프트아이스크림", "소프트콘"], "emoji": "🍦", "cat": "디저트", "bg": "#fdf2f8"},
+  {"answer": "케이크", "aliases": ["조각케이크"], "emoji": "🍰", "cat": "디저트", "bg": "#fff1f2"},
+  {"answer": "무지개", "aliases": [], "emoji": "🌈", "cat": "자연", "bg": "#f0f9ff"},
+  {"answer": "풍선", "aliases": [], "emoji": "🎈", "cat": "물건", "bg": "#fef2f2"},
+  {"answer": "거북이", "aliases": ["거북"], "emoji": "🐢", "cat": "동물", "bg": "#ecfdf5"},
+  {"answer": "파인애플", "aliases": [], "emoji": "🍍", "cat": "과일", "bg": "#fffbeb"},
+  {"answer": "당근", "aliases": [], "emoji": "🥕", "cat": "채소", "bg": "#fff7ed"},
+  {"answer": "주먹밥", "aliases": ["삼각김밥", "오니기리"], "emoji": "🍙", "cat": "음식", "bg": "#f8fafc"},
+  {"answer": "고래", "aliases": ["향유고래"], "emoji": "🐳", "cat": "동물", "bg": "#eff6ff"}
+];

@@ -1,0 +1,10 @@
+# OS / 편집기
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+
+# 로컬 작업용 (저장소에 올리지 않음)
+*.bak
+*.log
+/tmp/
