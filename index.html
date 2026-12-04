@@ -3,20 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>데일리 3분 챌린지 v2.2</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    if (window.tailwind) tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Pretendard', 'Noto Sans KR', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
+  <title>데일리 3분 챌린지</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="3분 챌린지" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <!-- 스타일: Tailwind로 빌드한 app.css (tools/tailwind.config.js 참고) -->
+  <link rel="stylesheet" href="app.css" />
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
     :root {
@@ -260,7 +257,7 @@
       </div>
 
       <!-- Bottom Sticky CTA + Bottom Tab Bar -->
-      <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-20 glass-bar border-t border-slate-200/80 dark:border-slate-800/80">
+      <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-20 glass-bar border-t border-slate-200/80 dark:border-slate-800/80" style="padding-bottom: env(safe-area-inset-bottom);">
         <!-- Share CTA (Only on Today tab) -->
         <div id="hub-cta-wrap" class="px-4 pt-2.5 pb-2">
           <button id="hub-share-btn" onclick="openHubShareModal()" class="tactile w-full py-3 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 bg-slate-900 dark:bg-blue-600 text-white shadow-md">
@@ -574,9 +571,20 @@
           </div>
         </div>
 
+        <!-- 최근 30일 -->
+        <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">최근 30일</h3>
+        <div id="stats-calendar" class="grid grid-cols-10 gap-1.5 mb-1.5"></div>
+        <p class="text-[0.6875rem] text-slate-400 mb-5">칸이 진할수록 그날 많이 풀었어요 (0~5개)</p>
+
+        <!-- 게임별 기록 -->
+        <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">게임별 기록</h3>
+        <div id="stats-games" class="space-y-1.5 mb-5"></div>
+
         <!-- 6 Unlockable Badges -->
         <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">업적 배지 (6종)</h3>
         <div id="badges-grid" class="grid grid-cols-2 gap-2 mb-5"></div>
+
+        <p class="text-[0.6875rem] text-slate-400 text-center leading-relaxed mb-3">맞춤법 문제: 바른말 톡톡 · 어휘 문제: 말뿌리<br/>(국립국어원 표준국어대사전·우리말샘을 참고해 작성)<br/>픽셀 그림: Twemoji (CC-BY 4.0)</p>
 
         <!-- Developer / Test Tools (주소 끝에 ?dev=1 을 붙였을 때만 표시) -->
         <div id="dev-tools" class="hidden border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
@@ -662,6 +670,7 @@
   <!-- 문제 데이터 (index.html과 같은 위치의 data 폴더) -->
   <script src="data/words.js"></script>
   <script src="data/quiz.js"></script>
+  <script src="data/quiz_bank.js"></script>
   <script src="data/pixel.js"></script>
   <script>
     /* =========================================================================
@@ -793,7 +802,7 @@
     ========================================================================= */
     const STORAGE_KEY = 'daily_3min_challenge_v2_prod';
     const GAME_URL = 'https://jiro2330-hub.github.io/daily3min/';
-    const BASE_DATE = new Date(2026, 9, 22); // #001 기준일 (2026-10-22)
+    const BASE_DATE = new Date(2026, 11, 4); // #001 기준일 (2026-12-04, 공개일)
     // ⚠️ 출제 순서를 결정하는 값입니다. 출시 후에는 절대 바꾸지 마세요 (바꾸면 모든 회차의 문제가 바뀝니다).
     const SEED_SALT = 'd3m-2026';
     const GAME_KEYS = ['word', 'pattern', 'quiz', 'number', 'pixel'];
@@ -882,7 +891,7 @@
     // 현재 회차에서 count개의 문제 번호를 뽑습니다 (exclude에 있는 번호는 제외).
     // 문제에 since(공개일, 'YYYY-MM-DD')가 있으면 그날부터 출제 대상에 들어갑니다.
     // → 출시 후 문제를 추가해도 지난 회차(아카이브)의 문제는 바뀌지 않습니다.
-    function pickDaily(name, pool, count = 1, exclude = []) {
+    function pickDaily(name, pool, count = 1, exclude = [], opts = {}) {
       const meta = getActiveMeta();
       const eligible = [];
       let epochKey = '';
@@ -897,12 +906,19 @@
       const epochStart = epochKey ? dayIndexOf(epochKey) : 0;
       const deckName = `${name}@${epochKey || 'base'}`;
       const ex = new Set(exclude);
+      const usedKeys = new Set(opts.excludeKeys || []); // keyFn: 같은 값(학습 포인트 등)은 하루에 한 번만
       const out = [];
-      let slot = (meta.slotIndex - epochStart) * count;
-      const limit = slot + count + size * 2;
+      // keyFn으로 건너뛸 수 있을 때는 하루 몫의 칸을 2배로 잡아 다음 날 칸을 침범하지 않게 함
+      const stride = opts.keyFn ? count * 2 : count;
+      let slot = (meta.slotIndex - epochStart) * stride;
+      const limit = slot + stride + size * 2;
       while (out.length < count && slot < limit) {
         const i = eligible[deckItem(deckName, size, slot)];
-        if (!out.includes(i) && !ex.has(i)) out.push(i);
+        const k = opts.keyFn ? opts.keyFn(pool[i]) : null;
+        if (!out.includes(i) && !ex.has(i) && !(k !== null && usedKeys.has(k))) {
+          out.push(i);
+          if (k !== null) usedKeys.add(k);
+        }
         slot++;
       }
       return out;
@@ -1269,14 +1285,10 @@
       if (dayData.number && dayData.number.won) pts += parseFloat(dayData.number.timeSec) < 20 ? 20 : 15;
       if (dayData.pixel && dayData.pixel.won) pts += Math.max(10, 22 - dayData.pixel.stage * 2);
 
+      // 실제 사용자 분포가 없으므로 백분위 대신 점수 구간 등급으로 표시
       const normalized = Math.round((pts / (done * 20)) * 100);
-      let pct = 45;
-      if (normalized >= 92) pct = 1;
-      else if (normalized >= 82) pct = 3;
-      else if (normalized >= 72) pct = 7;
-      else if (normalized >= 60) pct = 15;
-      else if (normalized >= 45) pct = 28;
-      return { label: `상위 ${pct}% 두뇌`, pct };
+      const grade = normalized >= 92 ? 'S' : normalized >= 80 ? 'A' : normalized >= 65 ? 'B' : normalized >= 50 ? 'C' : 'D';
+      return { label: `${grade}등급 두뇌`, grade, score: normalized };
     }
 
     function renderBadgePill(doneObj, inProgress) {
@@ -1340,7 +1352,7 @@
       setCard('word', () => (t.word.won ? `${t.word.tries}트 성공 · ${t.word.timeSec}초` : `실패 · 정답: ${t.word.answer}`), '5단계 힌트로 오늘의 단어 맞히기');
       setCard('pattern', () => `${t.pattern.score}/3 정답 · ${t.pattern.timeSec}초`, '숨겨진 규칙을 찾는 IQ 3문제');
       setCard('quiz', () => `${t.quiz.score}/5 정답 · ${t.quiz.timeSec}초${t.quiz.retried ? ' · 재도전' : ''}`, '60초 안에 푸는 5문제 2지선다');
-      setCard('number', () => `${t.number.timeSec}초 컷 · 목표 ${t.number.target}`, '4개 숫자로 목표 숫자 만들기');
+      setCard('number', () => `${t.number.timeSec}초 컷 · 목표 ${t.number.target}`, `4개 숫자로 목표 만들기 · 오늘 ${numberLevelFor(meta.dateKey).label}`);
       setCard('pixel', () => (t.pixel.won ? `${t.pixel.stage}단계 정답 · ${t.pixel.answer}` : `실패 · 정답: ${t.pixel.answer}`), '모자이크 속 정체 5단계 추리');
     }
 
@@ -1479,6 +1491,8 @@
       document.getElementById('stat-best-streak').textContent = appState.bestStreak || 0;
       document.getElementById('stat-allclear').textContent = appState.allClearCount || 0;
 
+      renderPersonalStats();
+
       const grid = document.getElementById('badges-grid');
       grid.innerHTML = BADGE_DEFS.map(b => {
         const earned = appState.badges.includes(b.id);
@@ -1492,6 +1506,51 @@
       }).join('');
 
       document.getElementById('modal-stats').classList.remove('hidden');
+    }
+
+    const CAL_SHADES = [
+      'bg-slate-100 dark:bg-slate-800',
+      'bg-blue-100 dark:bg-blue-900',
+      'bg-blue-200 dark:bg-blue-800',
+      'bg-blue-300 dark:bg-blue-700',
+      'bg-blue-500 dark:bg-blue-500',
+      'bg-indigo-600 dark:bg-indigo-400'
+    ];
+
+    function renderPersonalStats() {
+      // 최근 30일 달력
+      const cells = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = formatDateKey(d);
+        const n = countDone(appState.days[key]);
+        const today = i === 0 ? ' ring-2 ring-amber-400' : '';
+        cells.push(`<div title="${key} · ${n}/5" class="aspect-square rounded-md ${CAL_SHADES[n]}${today}"></div>`);
+      }
+      document.getElementById('stats-calendar').innerHTML = cells.join('');
+
+      // 게임별 기록
+      const days = Object.values(appState.days);
+      const of = k => days.map(d => d && d[k]).filter(Boolean);
+      const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+      const avg = (arr, f) => (arr.length ? arr.reduce((acc, x) => acc + f(x), 0) / arr.length : null);
+      const fmt = (v, digits = 1) => (v === null ? '-' : v.toFixed(digits));
+      const w = of('word'), p = of('pattern'), q = of('quiz'), n = of('number'), x = of('pixel');
+      const wWon = w.filter(r => r.won), xWon = x.filter(r => r.won);
+      const nTimes = n.map(r => parseFloat(r.timeSec)).filter(v => !Number.isNaN(v));
+      const rows = [
+        { icon: '🧠', name: '초성·연상', plays: w.length, a: `성공 ${pct(wWon.length, w.length)}%`, b: `평균 ${fmt(avg(wWon, r => r.tries))}트` },
+        { icon: '🧩', name: '도형·패턴', plays: p.length, a: `평균 ${fmt(avg(p, r => r.score))}/3`, b: `만점 ${p.filter(r => r.score === 3).length}회` },
+        { icon: '📝', name: '맞춤법·상식', plays: q.length, a: `평균 ${fmt(avg(q, r => r.score))}/5`, b: `만점 ${q.filter(r => r.score === 5).length}회` },
+        { icon: '🔢', name: '타겟 넘버', plays: n.length, a: `평균 ${fmt(avg(nTimes, v => v))}초`, b: `최고 ${nTimes.length ? Math.min(...nTimes).toFixed(1) : '-'}초` },
+        { icon: '🔍', name: '픽셀 줌아웃', plays: x.length, a: `성공 ${pct(xWon.length, x.length)}%`, b: `평균 ${fmt(avg(xWon, r => r.stage))}단계` }
+      ];
+      document.getElementById('stats-games').innerHTML = rows.map(r => `
+        <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
+          <span class="font-extrabold">${r.icon} ${r.name}</span>
+          <span class="text-slate-500 dark:text-slate-400">${r.plays ? `${r.plays}회 · ${r.a} · ${r.b}` : '아직 기록 없음'}</span>
+        </div>`).join('');
     }
 
     function closeStatsModal() {
@@ -1932,67 +1991,145 @@
       return s === 90 ? '시계 방향으로 90°' : s === 270 ? '반시계 방향으로 90°' : '180°';
     }
 
+    function svgShapeSized(shape, scale, color) {
+      let el;
+      if (shape === 'circle') el = `<circle cx="32" cy="32" r="${(17 * scale).toFixed(1)}" fill="${color}"/>`;
+      else if (shape === 'square') { const s = 32 * scale; el = `<rect x="${(32 - s / 2).toFixed(1)}" y="${(32 - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" rx="3" fill="${color}"/>`; }
+      else { const h = 36 * scale; el = `<polygon points="32,${(32 - h / 2).toFixed(1)} ${(32 + h * 0.58).toFixed(1)},${(32 + h / 2).toFixed(1)} ${(32 - h * 0.58).toFixed(1)},${(32 + h / 2).toFixed(1)}" fill="${color}"/>`; }
+      return `<svg viewBox="0 0 64 64" class="w-12 h-12">${el}</svg>`;
+    }
+    const RING = [[14, 14], [32, 14], [50, 14], [50, 32], [50, 50], [32, 50], [14, 50], [14, 32]]; // 바깥 8칸, 시계 방향
+    function svgRing(pos, color) {
+      const dots = RING.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === pos ? 8 : 3}" fill="${i === pos ? color : '#cbd5e1'}"/>`).join('');
+      return `<svg viewBox="0 0 64 64" class="w-12 h-12">${dots}</svg>`;
+    }
+    function svgBits(bits, color) { // 3×3 작은 칸 (bits: 0/1 9개)
+      const cells = bits.map((b, i) => `<rect x="${8 + (i % 3) * 17}" y="${8 + Math.floor(i / 3) * 17}" width="14" height="14" rx="2.5" fill="${b ? color : 'none'}" stroke="${b ? color : '#cbd5e1'}" stroke-width="1.5"/>`).join('');
+      return `<svg viewBox="0 0 64 64" class="w-12 h-12">${cells}</svg>`;
+    }
+
+    /* 도형 추리 생성기 — 난이도마다 규칙 2종 중 하나를 날짜별로 고름 (총 6종)
+       EASY: 회전 / 크기 변화 · MEDIUM: 개수와 색 / 점의 이동 · HARD: 라틴 방진 / 겹치기(XOR) */
     function generateDailyPatterns(rng) {
       const [c1, c2, c3] = seededShuffle(['#2563eb', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'], rng);
+      const grid = f => { const out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out.push(r === 2 && c === 2 ? null : f(r, c)); return out; };
 
-      // Q1 (Easy): 가로·세로 이동마다 정해진 각도만큼 회전 (매일 규칙이 달라짐)
-      const startDeg = Math.floor(rng() * 4) * 90;
-      const hStep = rng() < 0.5 ? 90 : 270;
-      const vStep = [90, 180, 270][Math.floor(rng() * 3)];
-      const ang = (r, c) => (startDeg + c * hStep + r * vStep) % 360;
-      const q1Cells = [];
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) q1Cells.push(r === 2 && c === 2 ? null : svgArrow(ang(r, c), c1));
+      // ---------- EASY ----------
+      let q1;
+      if (rng() < 0.5) {
+        const startDeg = Math.floor(rng() * 4) * 90;
+        const hStep = rng() < 0.5 ? 90 : 270;
+        const vStep = [90, 180, 270][Math.floor(rng() * 3)];
+        const ang = (r, c) => (startDeg + c * hStep + r * vStep) % 360;
+        const ans = ang(2, 2);
+        q1 = {
+          cells: grid((r, c) => svgArrow(ang(r, c), c1)),
+          ...shuffleChoices([0, 90, 180, 270].map(d => ({ svg: svgArrow(d, c1), correct: d === ans })), rng),
+          hint: `오른쪽으로 한 칸 갈 때마다 ${rotName(hStep)}, 아래로 한 칸 갈 때마다 ${rotName(vStep)} 회전합니다.`
+        };
+      } else {
+        const shapes3 = seededShuffle(['circle', 'square', 'triangle'], rng);
+        const grow = rng() < 0.5;
+        const sc = grow ? [0.55, 0.8, 1.05] : [1.05, 0.8, 0.55];
+        q1 = {
+          cells: grid((r, c) => svgShapeSized(shapes3[r], sc[c], c1)),
+          ...shuffleChoices([
+            { svg: svgShapeSized(shapes3[2], sc[2], c1), correct: true },
+            { svg: svgShapeSized(shapes3[2], sc[0], c1), correct: false },
+            { svg: svgShapeSized(shapes3[2], sc[1], c1), correct: false },
+            { svg: svgShapeSized(shapes3[0], sc[2], c1), correct: false }
+          ], rng),
+          hint: `가로줄마다 같은 도형이 오른쪽으로 갈수록 ${grow ? '커집니다' : '작아집니다'}.`
+        };
       }
-      const q1Ans = ang(2, 2);
-      const q1 = shuffleChoices([0, 90, 180, 270].map(d => ({ svg: svgArrow(d, c1), correct: d === q1Ans })), rng);
-      const q1Hint = `오른쪽으로 한 칸 갈 때마다 ${rotName(hStep)}, 아래로 한 칸 갈 때마다 ${rotName(vStep)} 회전합니다.`;
 
-      // Q2 (Medium): 개수 증가/감소 + 가로줄 색상
-      const dotShape = rng() < 0.5 ? 'circle' : 'square';
-      const increasing = rng() < 0.5;
-      const cnt = c => (increasing ? c + 1 : 3 - c);
-      const rowColors = [c1, c2, c3];
-      const q2Cells = [];
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) q2Cells.push(r === 2 && c === 2 ? null : svgDots(cnt(c), rowColors[r], dotShape));
+      // ---------- MEDIUM ----------
+      let q2;
+      if (rng() < 0.5) {
+        const dotShape = rng() < 0.5 ? 'circle' : 'square';
+        const increasing = rng() < 0.5;
+        const cnt = c => (increasing ? c + 1 : 3 - c);
+        const rowColors = [c1, c2, c3];
+        const ansCnt = cnt(2);
+        const others = [1, 2, 3].filter(n => n !== ansCnt);
+        const wrongColor = rng() < 0.5 ? c1 : c2;
+        q2 = {
+          cells: grid((r, c) => svgDots(cnt(c), rowColors[r], dotShape)),
+          ...shuffleChoices([
+            { svg: svgDots(ansCnt, c3, dotShape), correct: true },
+            { svg: svgDots(ansCnt, wrongColor, dotShape), correct: false },
+            { svg: svgDots(others[0], c3, dotShape), correct: false },
+            { svg: svgDots(others[1], c3, dotShape), correct: false }
+          ], rng),
+          hint: `오른쪽으로 갈수록 개수가 ${increasing ? '1→2→3개로 늘어나고' : '3→2→1개로 줄어들고'}, 각 가로줄은 같은 색을 유지합니다.`
+        };
+      } else {
+        const k = rng() < 0.5 ? 1 : 2;
+        const dir = rng() < 0.5 ? 1 : -1;
+        const step = k * dir;
+        const starts = [0, 1, 2].map(() => Math.floor(rng() * 8));
+        const pos = (r, c) => (((starts[r] + c * step) % 8) + 8) % 8;
+        const ans = pos(2, 2);
+        const wrong = [pos(2, 1), (ans + 4) % 8, (((ans + step) % 8) + 8) % 8, (((ans - 2 * step) % 8) + 8) % 8, (ans + 2) % 8]
+          .filter((v, i, a) => v !== ans && a.indexOf(v) === i).slice(0, 3);
+        q2 = {
+          cells: grid((r, c) => svgRing(pos(r, c), c2)),
+          ...shuffleChoices([{ svg: svgRing(ans, c2), correct: true }, ...wrong.map(w => ({ svg: svgRing(w, c2), correct: false }))], rng),
+          hint: `가로줄마다 오른쪽으로 한 칸 갈 때마다 점이 ${dir > 0 ? '시계' : '반시계'} 방향으로 ${k}칸씩 이동합니다.`
+        };
       }
-      const ansCnt = cnt(2);
-      const others = [1, 2, 3].filter(n => n !== ansCnt);
-      const wrongColor = rng() < 0.5 ? c1 : c2;
-      const q2 = shuffleChoices([
-        { svg: svgDots(ansCnt, c3, dotShape), correct: true },
-        { svg: svgDots(ansCnt, wrongColor, dotShape), correct: false },
-        { svg: svgDots(others[0], c3, dotShape), correct: false },
-        { svg: svgDots(others[1], c3, dotShape), correct: false }
-      ], rng);
-      const q2Hint = `오른쪽으로 갈수록 개수가 ${increasing ? '1→2→3개로 늘어나고' : '3→2→1개로 줄어들고'}, 각 가로줄은 같은 색을 유지합니다.`;
 
-      // Q3 (Hard): 도형·채우기 라틴 방진 (배치·순서가 매일 달라짐)
-      const shapes = seededShuffle(['circle', 'square', 'triangle'], rng);
-      const styles = seededShuffle(['solid', 'outline', 'dot'], rng);
-      const s1 = Math.floor(rng() * 3);
-      const s2 = Math.floor(rng() * 3);
-      const shOf = (r, c) => (r + c + s1) % 3;
-      const stOf = (r, c) => (2 * r + c + s2) % 3;
-      const q3Cells = [];
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) q3Cells.push(r === 2 && c === 2 ? null : svgComposite(shapes[shOf(r, c)], styles[stOf(r, c)], 0, c2));
+      // ---------- HARD ----------
+      let q3;
+      if (rng() < 0.5) {
+        const shapes = seededShuffle(['circle', 'square', 'triangle'], rng);
+        const styles = seededShuffle(['solid', 'outline', 'dot'], rng);
+        const s1 = Math.floor(rng() * 3);
+        const s2 = Math.floor(rng() * 3);
+        const shOf = (r, c) => (r + c + s1) % 3;
+        const stOf = (r, c) => (2 * r + c + s2) % 3;
+        const aSh = shOf(2, 2), aSt = stOf(2, 2);
+        const oSh = (aSh + 1 + Math.floor(rng() * 2)) % 3;
+        const oSt = (aSt + 1 + Math.floor(rng() * 2)) % 3;
+        q3 = {
+          cells: grid((r, c) => svgComposite(shapes[shOf(r, c)], styles[stOf(r, c)], 0, c2)),
+          ...shuffleChoices([
+            { svg: svgComposite(shapes[aSh], styles[aSt], 0, c2), correct: true },
+            { svg: svgComposite(shapes[aSh], styles[oSt], 0, c2), correct: false },
+            { svg: svgComposite(shapes[oSh], styles[aSt], 0, c2), correct: false },
+            { svg: svgComposite(shapes[3 - aSh - oSh], styles[3 - aSt - oSt], 0, c2), correct: false }
+          ], rng),
+          hint: '각 가로줄과 세로줄에 원·네모·세모와 채우기(채움/테두리/중앙점)가 한 번씩만 등장합니다.'
+        };
+      } else {
+        const randBits = () => { let b; do { b = Array.from({ length: 9 }, () => (rng() < 0.42 ? 1 : 0)); } while (b.filter(Boolean).length < 2); return b; };
+        const xor = (a, b) => a.map((v, i) => v ^ b[i]);
+        const rows = [];
+        for (let r = 0; r < 3; r++) {
+          for (let tries = 0; tries < 200; tries++) {
+            const a = randBits(), b = randBits(), x = xor(a, b);
+            const and = a.map((v, i) => v & b[i]);
+            if (x.filter(Boolean).length < 2 || !and.some(Boolean)) continue; // 겹치는 칸이 있어야 규칙이 보임
+            rows[r] = [a, b, x];
+            break;
+          }
+        }
+        const [a, b, x] = rows[2];
+        const flip = x.slice(); const fi = Math.floor(rng() * 9); flip[fi] ^= 1;
+        const cand = [a.map((v, i) => v | b[i]), a.map((v, i) => v & b[i]), flip, b.map((v, i) => v ^ (i % 2 ? 0 : a[i]))];
+        const key = arr => arr.join('');
+        const wrong = cand.filter((w, i, arr) => key(w) !== key(x) && w.some(Boolean) && arr.findIndex(z => key(z) === key(w)) === i).slice(0, 3);
+        q3 = {
+          cells: grid((r, c) => svgBits(rows[r][c], c3)),
+          ...shuffleChoices([{ svg: svgBits(x, c3), correct: true }, ...wrong.map(w => ({ svg: svgBits(w, c3), correct: false }))], rng),
+          hint: '가로줄마다 첫째·둘째 칸을 겹치면 셋째 칸이 됩니다. 둘 다 칠해진 칸은 지워지고, 한쪽만 칠해진 칸만 남습니다.'
+        };
       }
-      const aSh = shOf(2, 2), aSt = stOf(2, 2);
-      const oSh = (aSh + 1 + Math.floor(rng() * 2)) % 3;
-      const oSt = (aSt + 1 + Math.floor(rng() * 2)) % 3;
-      const q3 = shuffleChoices([
-        { svg: svgComposite(shapes[aSh], styles[aSt], 0, c2), correct: true },
-        { svg: svgComposite(shapes[aSh], styles[oSt], 0, c2), correct: false },
-        { svg: svgComposite(shapes[oSh], styles[aSt], 0, c2), correct: false },
-        { svg: svgComposite(shapes[3 - aSh - oSh], styles[3 - aSt - oSt], 0, c2), correct: false }
-      ], rng);
 
       return [
-        { diff: 'EASY', hint: q1Hint, cells: q1Cells, ...q1 },
-        { diff: 'MEDIUM', hint: q2Hint, cells: q2Cells, ...q2 },
-        { diff: 'HARD', hint: '각 가로줄과 세로줄에 원·네모·세모와 채우기(채움/테두리/중앙점)가 한 번씩만 등장합니다.', cells: q3Cells, ...q3 }
+        { diff: 'EASY', ...q1 },
+        { diff: 'MEDIUM', ...q2 },
+        { diff: 'HARD', ...q3 }
       ];
     }
 
@@ -2111,7 +2248,7 @@
       const timeSec = Math.max(1, Math.floor((Date.now() - patternState.startTime) / 1000));
       const score = results.filter(Boolean).length;
       const emoji = results.map(r => (r ? '🟦' : '🟥')).join('');
-      const grade = score === 3 ? '상위 3% 두뇌' : score === 2 ? '상위 20% 두뇌' : '워밍업 필요';
+      const grade = score === 3 ? 'S등급 두뇌' : score === 2 ? 'A등급 두뇌' : 'B등급 · 워밍업 필요';
       const res = { won: score >= 2, score, total: 3, timeSec, emoji, grade };
       recordGameCompletion('pattern', res);
       showPatternResultModal(res);
@@ -2134,6 +2271,41 @@
     const QUIZ_POOL = window.D3_QUIZ || [];
 
     const QUIZ_LIMIT = 60;
+
+    /* #001(2026-12-04) 회차부터: 맞춤법 3(바른말 톡톡) + 어휘·문해력 1(말뿌리) + 상식 1
+       그 이전 회차는 기존 quiz.js 방식 그대로 (지난 회차 불변). 문제 참조는 'tt:번호' 형식으로 저장. */
+    const QUIZ_V2_FROM = '2026-12-04';
+    const QUIZ_BANK = window.D3_QUIZ_BANK || { tt: [], voc: [] };
+    const GEN_IDX = QUIZ_POOL.map((q, i) => i).filter(i => ['상식', '사자성어'].includes(QUIZ_POOL[i].cat));
+    const GEN_POOL = GEN_IDX.map(i => QUIZ_POOL[i]);
+
+    function pickQuizSet(isRetry, baseRefs = []) {
+      const meta = getActiveMeta();
+      const legacy = () => {
+        const base = pickDaily('quiz', QUIZ_POOL, 5);
+        return isRetry ? pickDaily('quiz-retry', QUIZ_POOL, 5, base) : base;
+      };
+      if (meta.dateKey < QUIZ_V2_FROM || !QUIZ_BANK.tt.length || !QUIZ_BANK.voc.length) return legacy();
+      const sfx = isRetry ? '-retry' : '';
+      const baseOf = p => baseRefs.filter(r => typeof r === 'string' && r.startsWith(p + ':')).map(r => Number(r.split(':')[1]));
+      const basePoints = baseRefs.filter(r => typeof r === 'string' && !r.startsWith('gen:')).map(r => resolveQuizRef(r).point);
+      const byPoint = { keyFn: q => q.point };
+      const tt = pickDaily('tt' + sfx, QUIZ_BANK.tt, 3, baseOf('tt'), { ...byPoint, excludeKeys: isRetry ? basePoints : [] });
+      const voc = pickDaily('voc' + sfx, QUIZ_BANK.voc, 1, baseOf('voc'), { ...byPoint, excludeKeys: tt.map(i => QUIZ_BANK.tt[i].point).concat(isRetry ? basePoints : []) });
+      const gen = pickDaily('gen' + sfx, GEN_POOL, 1, baseOf('gen').map(i => GEN_IDX.indexOf(i))).map(i => GEN_IDX[i]);
+      if (tt.length < 3 || voc.length < 1 || gen.length < 1) return legacy();
+      return [`tt:${tt[0]}`, `voc:${voc[0]}`, `tt:${tt[1]}`, `gen:${gen[0]}`, `tt:${tt[2]}`];
+    }
+
+    // 문제 참조 → 문제 객체. 새 방식 문제는 보기 순서를 회차마다 섞음.
+    function resolveQuizRef(ref) {
+      if (typeof ref === 'number') return QUIZ_POOL[ref];
+      const [p, n] = ref.split(':');
+      const i = Number(n);
+      const src = p === 'tt' ? QUIZ_BANK.tt[i] : p === 'voc' ? QUIZ_BANK.voc[i] : QUIZ_POOL[i];
+      const swap = rngFor('quiz-opt', getActiveMeta().seedKey, ref)() < 0.5;
+      return swap ? { ...src, opts: [src.opts[1], src.opts[0]], ans: 1 - src.ans } : src;
+    }
     let quizState = { qIdx: [], questions: [], idx: 0, results: [], startTime: 0, retried: false, locked: false, finished: true, timerId: null, advanceTimer: null, lastTick: null };
 
     // 타이머는 시작 시각 기준 실제 경과 시간으로 계산 (나갔다 와도 시간은 계속 흐름)
@@ -2149,17 +2321,13 @@
       const meta = getActiveMeta();
       const saved = isRetry ? null : getProgress('quiz');
       let qIdx;
-      if (saved) {
-        qIdx = saved.qIdx;
-      } else {
-        const base = pickDaily('quiz', QUIZ_POOL, 5);
-        // 재도전은 오늘 본 문제와 겹치지 않는 새 5문제
-        qIdx = isRetry ? pickDaily('quiz-retry', QUIZ_POOL, 5, base) : base;
-      }
+      if (saved) qIdx = saved.qIdx;
+      // 재도전은 오늘 본 문제(같은 학습 포인트 포함)와 겹치지 않는 새 5문제
+      else qIdx = isRetry ? pickQuizSet(true, pickQuizSet(false)) : pickQuizSet(false);
 
       quizState = {
         qIdx,
-        questions: qIdx.map(i => QUIZ_POOL[i]),
+        questions: qIdx.map(resolveQuizRef),
         results: saved ? saved.results.slice() : [],
         startTime: saved ? saved.startTime : Date.now(),
         retried: saved ? Boolean(saved.retried) : Boolean(isRetry),
@@ -2209,7 +2377,8 @@
       }).join('');
 
       document.getElementById('quiz-category-badge').textContent = q.cat;
-      document.getElementById('quiz-question-text').innerText = q.q;
+      // 빈칸 공백이 화면에서 한 칸으로 줄지 않도록 전각 공백으로 표시
+      document.getElementById('quiz-question-text').innerText = q.q.replace(/\( +\)/g, '(\u3000\u3000\u3000)');
       document.getElementById('quiz-feedback-box').classList.add('hidden');
 
       [0, 1].forEach(i => {
@@ -2359,10 +2528,18 @@
       { key: 'hard', label: '어려움 ★★★', min: 1, max: 3 }
     ];
 
-    function generateNumberPuzzle(seedKey) {
+    // 요일별 난이도: 월·화 쉬움 / 수·목·금 보통 / 토·일 어려움
+    const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+    function numberLevelFor(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const wd = new Date(y, m - 1, d).getDay();
+      const level = wd === 1 || wd === 2 ? NUMBER_LEVELS[0] : wd === 0 || wd === 6 ? NUMBER_LEVELS[2] : NUMBER_LEVELS[1];
+      return { ...level, weekday: WEEKDAY_KO[wd] };
+    }
+
+    function generateNumberPuzzle(seedKey, dateKey) {
       const rng = rngFor('number', seedKey);
-      const roll = rng();
-      const level = roll < 0.3 ? NUMBER_LEVELS[0] : roll < 0.75 ? NUMBER_LEVELS[1] : NUMBER_LEVELS[2];
+      const level = numberLevelFor(dateKey);
       for (let attempt = 0; attempt < 400; attempt++) {
         const nums = [0, 0, 0, 0].map(() => 1 + Math.floor(rng() * 9)).sort((a, b) => b - a);
         const maxSame = Math.max(...nums.map(n => nums.filter(m => m === n).length));
@@ -2379,12 +2556,13 @@
           target,
           nums,
           level: level.label,
+          weekday: level.weekday,
           hint: `${a} ${op} ${b} = ${v}${numJosa(v)} 먼저 만들어 보세요!`,
           solution: info.expr.replace(/^\((.*)\)$/, '$1')
         };
       }
       // 안전장치 (사실상 도달하지 않음)
-      return { target: 24, nums: [8, 4, 2, 1], level: NUMBER_LEVELS[0].label, hint: '8 + 4 = 12를 먼저 만들어 보세요!', solution: '(8 + 4) × (2 × 1)' };
+      return { target: 24, nums: [8, 4, 2, 1], level: NUMBER_LEVELS[0].label, weekday: level.weekday, hint: '8 + 4 = 12를 먼저 만들어 보세요!', solution: '(8 + 4) × (2 × 1)' };
     }
 
 
@@ -2401,7 +2579,7 @@
 
     function initNumberGame() {
       const meta = getActiveMeta();
-      const p = generateNumberPuzzle(meta.seedKey);
+      const p = generateNumberPuzzle(meta.seedKey, meta.dateKey);
       const saved = getProgress('number');
       numberState = {
         puzzle: p,
@@ -2420,7 +2598,7 @@
 
       document.getElementById('number-ep-badge').textContent = meta.episodeStr;
       document.getElementById('number-target').textContent = p.target;
-      document.getElementById('number-level').textContent = `난이도 ${p.level}`;
+      document.getElementById('number-level').textContent = `${p.weekday}요일 난이도 ${p.level}`;
       const box = document.getElementById('number-hint-box');
       box.textContent = `💡 첫 단계 힌트: ${p.hint}`;
       box.classList.toggle('hidden', !numberState.hintShown);
@@ -2560,7 +2738,29 @@
     const PIXEL_STAGES = [7, 11, 16, 24, 36];
     let pixelState = { puzzle: null, stage: 1, lives: 5, wrongGuesses: [], history: [], usedAd: false, startTime: 0, finished: true };
 
-    function drawPixelCanvas(emoji, bgColor, resolution) {
+    // 그림: img/px/<이모지 코드>.svg (Twemoji, CC-BY 4.0) — 기기와 관계없이 같은 그림
+    const pixelImgCache = {};
+    function pixelImgSrc(p) {
+      return 'img/px/' + [...p.emoji].map(ch => ch.codePointAt(0)).filter(cp => cp !== 0xfe0f).map(cp => cp.toString(16)).join('-') + '.svg';
+    }
+    function getPixelImage(p) {
+      const src = pixelImgSrc(p);
+      if (!pixelImgCache[src]) {
+        const im = new Image();
+        im.src = src;
+        pixelImgCache[src] = im;
+      }
+      return pixelImgCache[src];
+    }
+
+    function drawPixelCanvas(p, resolution) {
+      const img = getPixelImage(p);
+      if (!img.complete) {
+        const redraw = () => drawPixelCanvas(p, resolution);
+        img.addEventListener('load', redraw, { once: true });
+        img.addEventListener('error', redraw, { once: true });
+        return;
+      }
       const canvas = document.getElementById('pixel-canvas');
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
@@ -2568,12 +2768,18 @@
       const off = document.createElement('canvas');
       off.width = W; off.height = H;
       const octx = off.getContext('2d');
-      octx.fillStyle = bgColor;
+      octx.fillStyle = p.bg;
       octx.fillRect(0, 0, W, H);
-      octx.font = '168px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-      octx.textAlign = 'center';
-      octx.textBaseline = 'middle';
-      octx.fillText(emoji, W / 2, H / 2 + 10);
+      if (img.naturalWidth) {
+        const size = 176;
+        octx.drawImage(img, (W - size) / 2, (H - size) / 2, size, size);
+      } else {
+        // 그림 파일을 못 불러온 경우 기기 이모지로 대신 그림
+        octx.font = '168px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillText(p.emoji, W / 2, H / 2 + 10);
+      }
 
       if (!resolution) {
         ctx.imageSmoothingEnabled = true;
@@ -2618,7 +2824,7 @@
     function renderPixelUI() {
       const p = pixelState.puzzle;
       const res = PIXEL_STAGES[Math.min(pixelState.stage - 1, PIXEL_STAGES.length - 1)];
-      drawPixelCanvas(p.emoji, p.bg, res);
+      drawPixelCanvas(p, res);
 
       document.getElementById('pixel-category-badge').textContent = `카테고리: ${p.cat}`;
       document.getElementById('pixel-stage-badge').textContent = `${pixelState.stage}단계 (${res}×${res})`;
@@ -2667,14 +2873,14 @@
       if (valid.includes(norm)) {
         pixelState.finished = true;
         inputEl.blur();
-        drawPixelCanvas(p.emoji, p.bg, null);
+        drawPixelCanvas(p, null);
         pixelState.history.push('G');
         const timeSec = Math.max(1, Math.floor((Date.now() - pixelState.startTime) / 1000));
         const emoji = pixelState.history.map(k => ({ B: '⬛', G: '🟩', H: '💡' }[k])).join('') + '⬜'.repeat(Math.max(0, pixelState.lives - 1));
         const res = { won: true, stage: pixelState.stage, timeSec, emoji, usedAd: pixelState.usedAd, answer: p.answer };
         recordGameCompletion('pixel', res);
         renderPixelUI();
-        drawPixelCanvas(p.emoji, p.bg, null);
+        drawPixelCanvas(p, null);
         setTimeout(() => showPixelResultModal(res), 450);
       } else {
         Sound.wrong();
@@ -2692,7 +2898,7 @@
           const res = { won: false, stage: 5, timeSec, emoji, usedAd: pixelState.usedAd, answer: p.answer };
           recordGameCompletion('pixel', res);
           renderPixelUI();
-          drawPixelCanvas(p.emoji, p.bg, null);
+          drawPixelCanvas(p, null);
           setTimeout(() => showPixelResultModal(res), 450);
         } else {
           if (pixelState.stage < 5) pixelState.stage += 1;
@@ -2718,7 +2924,7 @@
        14. INIT
     ========================================================================= */
     window.onload = function () {
-      if (!WORD_POOL.length || !QUIZ_POOL.length || !PIXEL_POOL.length) {
+      if (!WORD_POOL.length || !QUIZ_POOL.length || !PIXEL_POOL.length || !window.D3_QUIZ_BANK) {
         alert('문제 데이터(data 폴더)를 찾을 수 없습니다. index.html과 data 폴더를 같은 위치에 두세요.');
         return;
       }
@@ -2728,6 +2934,12 @@
       renderHub();
       updateMidnightCountdown();
       setInterval(updateMidnightCountdown, 1000);
+      // 오늘의 픽셀 그림을 미리 받아 둠 (오프라인에서도 보이도록)
+      try { getPixelImage(PIXEL_POOL[pickDaily('pixel', PIXEL_POOL)[0]]); } catch (e) {}
+      // 홈 화면 설치·오프라인용 서비스 워커 (웹 서버에서 열었을 때만)
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkDayRollover();
       });
