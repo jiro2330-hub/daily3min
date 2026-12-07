@@ -3,7 +3,8 @@
  * 콘텐츠 동기화 — 바른말 톡톡(맞춤법)·말뿌리(헷갈리는 말) → data/quiz_bank.js
  *                  말뿌리(이야기가 있는 말, 정설·통설만) → data/words.js 뒤에 추가
  *
- * 사용법 (저장소 폴더에서):  node tools/sync_content.js [--since YYYY-MM-DD]
+ * 사용법 (저장소 폴더에서):  node tools/sync_content.js [--since YYYY-MM-DD] [--dry-run]
+ *   --dry-run  파일을 바꾸지 않고 추가·갱신될 개수만 보여 줌
  *   --since  새로 들어오는 문제의 공개일 (기본값: 내일)
  *
  * 규칙
@@ -32,6 +33,8 @@ function tomorrow() {
 const argi = process.argv.indexOf('--since');
 const SINCE = argi > 0 ? process.argv[argi + 1] : tomorrow();
 if (!/^\d{4}-\d{2}-\d{2}$/.test(SINCE)) throw new Error('--since 형식: YYYY-MM-DD');
+const DRY = process.argv.includes('--dry-run');
+const write = (file, text) => { if (!DRY) fs.writeFileSync(file, text, 'utf8'); };
 
 function loadGlobal(file, expr, stub = false) {
   const ctx = { window: {}, console };
@@ -102,7 +105,7 @@ for (const pool of ['tt', 'voc']) {
 }
 
 const lines = pool => bank[pool].map(x => '    ' + JSON.stringify(x)).join(',\n');
-fs.writeFileSync(BANK, `// 자동 생성 파일 — 직접 고치지 말고 원본(바른말 톡톡 questions.js / 말뿌리 confuse.js)을 고친 뒤 tools/sync_content.js 를 실행하세요.
+write(BANK, `// 자동 생성 파일 — 직접 고치지 말고 원본(바른말 톡톡 questions.js / 말뿌리 confuse.js)을 고친 뒤 tools/sync_content.js 를 실행하세요.
 // 추가만 하는 문제은행: 순서를 바꾸거나 지우면 지난 회차 문제가 바뀝니다.
 // 출처: 맞춤법 — 바른말 톡톡(직접 작성) / 어휘·문해력 — 말뿌리(국립국어원 표준국어대사전·우리말샘을 참고해 작성)
 window.D3_QUIZ_BANK = {
@@ -113,7 +116,7 @@ ${lines('tt')}
 ${lines('voc')}
   ]
 };
-`, 'utf8');
+`);
 /* ---------- 초성 단어: 말뿌리 '이야기가 있는 말' ---------- */
 // 게임 문제로 내기 곤란한 말(비속어·비하 표현 등)
 const EXCLUDE_WORDS = new Set(['놈', '싸가지', '마누라', '개차반', '시발점', '노털', '어쭈구리', '왕따']);
@@ -129,6 +132,11 @@ function convertWord(x) {
   const mask = s => {
     let t = stripTags(s).split(x.w).join('○'.repeat(x.w.length));
     if (stem) t = t.replace(new RegExp(stem + '[가-힣]?', 'g'), m => '○'.repeat(m.length));
+    // 사이시옷이 붙은 생물 분류 이름(황샛과, 메깃과, 미꾸릿과 등)도 정답을 드러내므로 가림
+    t = t.replace(/([가-힣]+)(과)(?=의|에|이|[\s.,]|$)/g, (m, name, gwa) => {
+      const last = name.charCodeAt(name.length - 1) - 0xAC00;
+      return last % 28 === 19 ? '○'.repeat(name.length) + gwa : m;
+    });
     return t;
   };
   return {
@@ -164,7 +172,7 @@ for (const w of byAnswer.values()) {
 }
 const wtxt = fs.readFileSync(WORDS_FILE, 'utf8');
 const header = wtxt.slice(0, wtxt.indexOf('window.D3_WORDS'));
-fs.writeFileSync(WORDS_FILE, header + 'window.D3_WORDS = [\n' + nextWords.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n];\n', 'utf8');
+write(WORDS_FILE, header + 'window.D3_WORDS = [\n' + nextWords.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n];\n');
 report.words = { total: nextWords.length, ...wr };
 
-console.log(JSON.stringify({ since: SINCE, ...report }, null, 2));
+console.log(JSON.stringify({ since: SINCE, dryRun: DRY, ...report }, null, 2));
