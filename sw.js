@@ -1,16 +1,18 @@
-// 데일리 3분 챌린지 — 서비스 워커 (홈 화면 설치·오프라인 지원)
+// 데일리 챌린지 — 서비스 워커 (홈 화면 설치·오프라인 지원)
 // 같은 사이트 파일은 '네트워크 우선': 온라인이면 항상 최신 문제·코드를 받고, 오프라인이면 마지막으로 받은 것을 씀.
 // 글꼴(CDN)은 '캐시 우선'.
-const CACHE = 'd3m-v2'; // 아이콘·핵심 파일이 바뀌면 숫자를 올림
+const CACHE = 'd3m-v7'; // 아이콘·핵심 파일이 바뀌면 숫자를 올림
 const CORE = [
   './',
   'index.html',
   'app.css',
   'manifest.webmanifest',
-  'data/words.js',
   'data/quiz.js',
   'data/quiz_bank.js',
-  'data/pixel.js',
+  'games/sudoku.js',
+  'games/spatial.js',
+  'games/brainy.js',
+  'data/brainy.js',
   'icons/icon-192.png',
   'icons/icon-180.png'
 ];

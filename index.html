@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>데일리 3분 챌린지</title>
+  <title>데일리 챌린지</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="3분 챌린지" />
+  <meta name="apple-mobile-web-app-title" content="데일리 챌린지" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <!-- 스타일: Tailwind로 빌드한 app.css (tools/tailwind.config.js 참고) -->
@@ -91,6 +91,36 @@
     }
 
     ::-webkit-scrollbar { display: none; }
+
+    /* 스도쿠 */
+    .sdk-grid { display: grid; grid-template-columns: repeat(9, 1fr); width: 100%; max-width: 26rem; margin: 0 auto; aspect-ratio: 1; border-radius: 0.5rem; overflow: hidden; }
+    .sdk-cell { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; }
+    .sdk-v { font-size: 1.25rem; line-height: 1; }
+    .sdk-notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr); font-size: 0.5625rem; line-height: 1; color: #64748b; font-weight: 600; }
+    .sdk-notes i { font-style: normal; display: flex; align-items: center; justify-content: center; }
+    .sdk-key { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.45rem 0; border-radius: 0.75rem; background: #fff; border: 2px solid #e2e8f0; }
+    .sdk-key b { font-size: 1.25rem; font-weight: 800; color: #1e293b; line-height: 1.1; }
+    .sdk-key small { font-size: 0.625rem; color: #94a3b8; font-weight: 700; }
+    html.dark .sdk-key { background: #1e293b; border-color: #334155; }
+    html.dark .sdk-key b { color: #e2e8f0; }
+
+    /* 공간 지각 */
+    .sp-frame { display: flex; align-items: center; justify-content: center; }
+    .sp-arrow { font-size: 1.125rem; font-weight: 800; color: #94a3b8; }
+    .sp-num { font-size: 2rem; font-weight: 900; color: #1e293b; }
+    .sp-num small { font-size: 0.875rem; font-weight: 700; margin-left: 2px; }
+
+    /* 번뜩 사고력 */
+    .br-big { font-size: 1.375rem; font-weight: 900; letter-spacing: 0.02em; text-align: center; word-break: keep-all; }
+    .br-q { color: #e11d48; }
+    .br-lines { font-size: 1.25rem; font-weight: 800; line-height: 1.9; text-align: center; font-variant-numeric: tabular-nums; }
+    .br-text { font-size: 0.9375rem; font-weight: 600; line-height: 1.75; word-break: keep-all; width: 100%; }
+    .br-text b { font-weight: 900; }
+    .br-lock { width: 100%; display: flex; flex-direction: column; gap: 0.5rem; }
+    .br-lock-row { display: flex; align-items: center; gap: 0.75rem; }
+    .br-lock-code { display: flex; gap: 3px; flex-shrink: 0; }
+    .br-lock-code i { font-style: normal; width: 1.9rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; border-radius: 0.45rem; background: #1e293b; color: #fff; font-size: 1.125rem; font-weight: 800; }
+    .br-lock-tip { font-size: 0.8125rem; font-weight: 700; color: #334155; word-break: keep-all; }
   </style>
 </head>
 <body class="min-h-screen flex justify-center text-slate-900 dark:text-slate-100">
@@ -107,7 +137,7 @@
         <div class="flex items-center justify-between">
           <div>
             <div class="flex items-center gap-1.5">
-              <h1 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">데일리 3분 챌린지</h1>
+              <h1 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">데일리 챌린지</h1>
               <span id="hub-episode" class="text-[0.75rem] font-extrabold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">#042</span>
             </div>
             <p id="hub-date-text" class="text-[0.75rem] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">오늘의 두뇌 운동</p>
@@ -147,7 +177,7 @@
                 <span class="text-sm font-extrabold text-slate-800 dark:text-slate-100">챌린지 달성률</span>
                 <span id="hub-tier-badge" class="text-[0.75rem] font-extrabold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">측정 전</span>
               </div>
-              <span id="hub-progress-text" class="text-sm font-black text-blue-600 dark:text-blue-400">0 / 5 완료</span>
+              <span id="hub-progress-text" class="text-sm font-black text-blue-600 dark:text-blue-400">0 / 9 완료</span>
             </div>
 
             <div class="w-full h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
@@ -155,7 +185,7 @@
             </div>
 
             <div class="flex items-center justify-between text-[0.75rem] text-slate-500 dark:text-slate-400">
-              <span id="hub-progress-msg" class="font-medium">5종을 모두 깨면 오늘의 올클리어!</span>
+              <span id="hub-progress-msg" class="font-medium">9종을 모두 깨면 오늘의 올클리어!</span>
               <span class="font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700/80 px-2 py-0.5 rounded-md">
                 자정까지 <span id="midnight-timer">00:00:00</span>
               </span>
@@ -163,72 +193,18 @@
           </div>
         </section>
 
-        <!-- 5 Game Cards -->
+        <!-- 게임 카드 (스크립트의 GAMES 목록에서 자동으로 그림) -->
         <section class="px-4 pt-4 space-y-2.5 flex-1">
           <div class="flex items-center justify-between px-1">
-            <h2 class="text-[0.75rem] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">오늘의 두뇌 퍼즐 5종</h2>
+            <h2 class="text-[0.75rem] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">🧠 두뇌 퍼즐 5종</h2>
             <span class="text-[0.75rem] text-slate-400 dark:text-slate-500">매일 자정 새 문제</span>
           </div>
-
-          <!-- Game 1 -->
-          <div onclick="openGame('word')" class="tactile bg-white dark:bg-slate-800/90 rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-500/15 flex items-center justify-center text-2xl shrink-0">🧠</div>
-              <div>
-                <h3 class="font-bold text-[0.9375rem] text-slate-900 dark:text-white">초성·연상 추리</h3>
-                <p id="status-word" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">5단계 힌트로 오늘의 단어 맞히기</p>
-              </div>
-            </div>
-            <div id="badge-word"></div>
+          <div id="cards-brain" class="space-y-2.5"></div>
+          <div class="flex items-center justify-between px-1 pt-3">
+            <h2 class="text-[0.75rem] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">📐 공간 지각 4종</h2>
+            <span class="text-[0.75rem] text-slate-400 dark:text-slate-500">쉬움 → 어려움 5문제씩</span>
           </div>
-
-          <!-- Game 2 -->
-          <div onclick="openGame('pattern')" class="tactile bg-white dark:bg-slate-800/90 rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 flex items-center justify-center text-2xl shrink-0">🧩</div>
-              <div>
-                <h3 class="font-bold text-[0.9375rem] text-slate-900 dark:text-white">3x3 도형·패턴 추리</h3>
-                <p id="status-pattern" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">숨겨진 규칙을 찾는 IQ 3문제</p>
-              </div>
-            </div>
-            <div id="badge-pattern"></div>
-          </div>
-
-          <!-- Game 3 -->
-          <div onclick="openGame('quiz')" class="tactile bg-white dark:bg-slate-800/90 rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-500/15 flex items-center justify-center text-2xl shrink-0">📝</div>
-              <div>
-                <h3 class="font-bold text-[0.9375rem] text-slate-900 dark:text-white">헷갈리는 맞춤법·상식</h3>
-                <p id="status-quiz" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">60초 안에 푸는 5문제 2지선다</p>
-              </div>
-            </div>
-            <div id="badge-quiz"></div>
-          </div>
-
-          <!-- Game 4 -->
-          <div onclick="openGame('number')" class="tactile bg-white dark:bg-slate-800/90 rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-2xl shrink-0">🔢</div>
-              <div>
-                <h3 class="font-bold text-[0.9375rem] text-slate-900 dark:text-white">타겟 넘버 숫자조합</h3>
-                <p id="status-number" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">4개 숫자로 목표 숫자 만들기</p>
-              </div>
-            </div>
-            <div id="badge-number"></div>
-          </div>
-
-          <!-- Game 5 -->
-          <div onclick="openGame('pixel')" class="tactile bg-white dark:bg-slate-800/90 rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center text-2xl shrink-0">🔍</div>
-              <div>
-                <h3 class="font-bold text-[0.9375rem] text-slate-900 dark:text-white">픽셀 줌아웃 퀴즈</h3>
-                <p id="status-pixel" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">모자이크 속 정체 5단계 추리</p>
-              </div>
-            </div>
-            <div id="badge-pixel"></div>
-          </div>
+          <div id="cards-space" class="space-y-2.5"></div>
         </section>
       </div>
 
@@ -277,42 +253,6 @@
             <span>지난 아카이브</span>
           </button>
         </nav>
-      </div>
-    </div>
-
-    <!-- ==================== 2. GAME 1: 초성·연상 추리 ==================== -->
-    <div id="screen-word" class="hidden flex-1 flex-col min-h-screen">
-      <header class="sticky top-0 z-10 glass-bar px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
-        <button onclick="goHub()" class="tactile px-2.5 py-1.5 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 font-bold text-sm">← 허브</button>
-        <div class="text-center">
-          <span class="text-sm font-extrabold">🧠 초성·연상 추리</span>
-          <span id="word-ep-badge" class="ml-1 text-xs font-bold text-blue-600 dark:text-blue-400">#042</span>
-        </div>
-        <span id="word-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
-      </header>
-
-      <div class="flex-1 px-4 py-4 flex flex-col justify-between gap-3">
-        <div class="space-y-2" id="word-hints-container"></div>
-
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/70 dark:border-slate-700 min-h-[54px]">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[0.75rem] font-bold text-slate-400">내가 입력한 오답</span>
-            <span id="word-tries-left" class="text-[0.75rem] font-extrabold text-blue-600 dark:text-blue-400">남은 기회 5번</span>
-          </div>
-          <div id="word-wrong-chips" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="space-y-2 pb-4">
-          <form onsubmit="submitWordGuess(event)" class="flex gap-2">
-            <input id="word-input" type="text" placeholder="정답 단어를 입력하세요" autocomplete="off"
-              class="flex-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-blue-500 rounded-2xl px-4 py-3.5 text-sm font-bold outline-none transition" />
-            <button type="submit" class="tactile px-5 py-3.5 rounded-2xl bg-blue-600 text-white font-extrabold text-sm shadow-sm shrink-0">제출</button>
-          </form>
-          <button id="word-ad-hint-btn" onclick="triggerAd('word')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
-            <span>📺</span>
-            <span>광고 보고 다음 힌트 미리 보기</span>
-          </button>
-        </div>
       </div>
     </div>
 
@@ -437,47 +377,97 @@
       </div>
     </div>
 
-    <!-- ==================== 6. GAME 5: 픽셀 줌아웃 퀴즈 ==================== -->
-    <div id="screen-pixel" class="hidden flex-1 flex-col min-h-screen">
+    <!-- ==================== 스도쿠 9×9 ==================== -->
+    <div id="screen-sudoku" class="hidden flex-1 flex-col min-h-screen">
       <header class="sticky top-0 z-10 glass-bar px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
         <button onclick="goHub()" class="tactile px-2.5 py-1.5 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 font-bold text-sm">← 허브</button>
         <div class="text-center">
-          <span class="text-sm font-extrabold">🔍 픽셀 줌아웃</span>
-          <span id="pixel-ep-badge" class="ml-1 text-xs font-bold text-amber-600 dark:text-amber-400">#042</span>
+          <span class="text-sm font-extrabold">🧮 스도쿠</span>
+          <span id="sudoku-ep-badge" class="ml-1 text-xs font-bold text-sky-600 dark:text-sky-400">#001</span>
         </div>
-        <span id="pixel-hearts" class="text-xs font-bold text-rose-500 tracking-tighter">♥♥♥♥♥</span>
+        <span id="sudoku-timer" class="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/20 px-2.5 py-1 rounded-lg">00:00</span>
       </header>
-
-      <div class="flex-1 px-4 py-4 flex flex-col justify-between gap-3">
-        <div class="flex items-center justify-between">
-          <span id="pixel-category-badge" class="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-xs font-extrabold">카테고리: 음식</span>
-          <span id="pixel-stage-badge" class="text-xs font-bold text-slate-500 dark:text-slate-400">1단계 (7×7)</span>
+      <div class="flex-1 px-3 py-3 flex flex-col gap-3">
+        <div id="sudoku-levels" class="flex gap-2"></div>
+        <div class="flex items-center justify-end px-1 -mb-1">
+          <span id="sudoku-mistakes" class="text-xs font-bold text-slate-500 dark:text-slate-400">실수 0</span>
         </div>
+        <div id="sudoku-grid" class="sdk-grid"></div>
+        <div id="sudoku-pad" class="grid grid-cols-9 gap-1"></div>
+        <div class="grid grid-cols-3 gap-2 pb-4">
+          <button onclick="eraseSudoku()" class="tactile py-3 rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">⌫ 지우기</button>
+          <button id="sudoku-note-btn" onclick="toggleSudokuNotes()" class="tactile py-3 rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">✏️ 메모</button>
+          <button id="sudoku-ad-hint-btn" onclick="triggerAd('sudoku')" class="tactile py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 font-extrabold text-xs">📺 한 칸 힌트</button>
+        </div>
+      </div>
+    </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-200/70 dark:border-slate-700 flex flex-col items-center justify-center">
-          <div class="w-[232px] h-[232px] rounded-2xl overflow-hidden border-2 border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex items-center justify-center shadow-inner">
-            <canvas id="pixel-canvas" width="232" height="232" class="w-[232px] h-[232px] block"></canvas>
+    <!-- ==================== 번뜩 사고력 ==================== -->
+    <div id="screen-brainy" class="hidden flex-1 flex-col min-h-screen">
+      <header class="sticky top-0 z-10 glass-bar px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+        <button onclick="goHub()" class="tactile px-2.5 py-1.5 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 font-bold text-sm">← 허브</button>
+        <div class="text-center">
+          <span class="text-sm font-extrabold">💡 번뜩 사고력</span>
+          <span id="br-step-badge" class="ml-1 text-xs font-bold text-yellow-600 dark:text-yellow-400">1/5</span>
+        </div>
+        <span id="br-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
+      </header>
+      <div class="flex-1 px-4 py-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <span id="br-diff-badge" class="text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-md bg-yellow-100 dark:bg-yellow-500/20 text-yellow-800 dark:text-yellow-300 mr-1">EASY</span>
+            <span id="br-type" class="text-[0.6875rem] font-extrabold text-slate-400 mr-1"></span>
+            <p id="br-prompt" class="mt-1.5 text-[0.8125rem] font-bold text-slate-700 dark:text-slate-200 break-keep leading-relaxed"></p>
           </div>
-          <p class="text-[0.75rem] text-slate-400 mt-2.5">틀릴 때마다 모자이크가 한 단계씩 선명해집니다</p>
+          <div id="br-dots" class="flex gap-1.5 shrink-0 pt-1"></div>
         </div>
-
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200/70 dark:border-slate-700 min-h-[52px]">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[0.75rem] font-bold text-slate-400">내가 입력한 오답</span>
-            <span id="pixel-tries-text" class="text-[0.75rem] font-extrabold text-amber-600 dark:text-amber-400">남은 기회 5번</span>
+        <div id="br-stem" class="rounded-3xl p-4 bg-slate-50 dark:bg-slate-200 text-slate-900 border border-slate-200/70 dark:border-slate-600 flex items-center justify-center min-h-[140px]"></div>
+        <div id="br-hint-box" class="hidden bg-yellow-50 dark:bg-yellow-500/15 border border-yellow-200 dark:border-yellow-500/30 rounded-2xl px-4 py-2.5 text-xs font-bold text-yellow-900 dark:text-yellow-200 animate-fade-up break-keep"></div>
+        <form id="br-form" onsubmit="submitBrainy(event)" class="space-y-2">
+          <div class="flex gap-2">
+            <input id="br-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"
+              class="flex-1 min-w-0 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-[1.0625rem] font-bold text-slate-900 dark:text-white focus:outline-none focus:border-yellow-500" placeholder="정답 입력" />
+            <button type="submit" class="tactile shrink-0 px-5 rounded-2xl bg-slate-900 dark:bg-yellow-400 text-white dark:text-slate-900 font-extrabold text-sm">확인</button>
           </div>
-          <div id="pixel-wrong-chips" class="flex flex-wrap gap-1.5"></div>
+          <div id="br-tries" class="text-xs px-1"></div>
+        </form>
+        <div id="br-review" class="hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-2 animate-fade-up">
+          <div id="br-review-title" class="text-[0.9375rem] font-extrabold"></div>
+          <p id="br-review-ex" class="text-[0.8125rem] text-slate-600 dark:text-slate-300 leading-relaxed break-keep"></p>
+          <button id="br-next-btn" onclick="nextBrainy()" class="tactile w-full py-3 rounded-2xl bg-blue-600 text-white font-extrabold text-sm">다음 문제 ▶</button>
         </div>
+        <button id="br-ad-hint-btn" onclick="triggerAd('brainy')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5 mb-4">
+          <span>📺</span>
+          <span>광고 보고 힌트 보기</span>
+        </button>
+      </div>
+    </div>
 
-        <div class="space-y-2 pb-4">
-          <form onsubmit="submitPixelGuess(event)" class="flex gap-2">
-            <input id="pixel-input" type="text" placeholder="정답을 입력하세요" autocomplete="off"
-              class="flex-1 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 rounded-2xl px-4 py-3.5 text-sm font-bold outline-none transition" />
-            <button type="submit" class="tactile px-5 py-3.5 rounded-2xl bg-amber-500 text-white font-extrabold text-sm shadow-sm shrink-0">제출</button>
-          </form>
-          <button id="pixel-ad-hint-btn" onclick="triggerAd('pixel')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
+    <!-- ==================== 공간 지각 4종 (공용 화면) ==================== -->
+    <div id="screen-mc" class="hidden flex-1 flex-col min-h-screen">
+      <header class="sticky top-0 z-10 glass-bar px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+        <button onclick="goHub()" class="tactile px-2.5 py-1.5 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 font-bold text-sm">← 허브</button>
+        <div class="text-center">
+          <span id="mc-title" class="text-sm font-extrabold">🔄 도형 돌리기</span>
+          <span id="mc-step-badge" class="ml-1 text-xs font-bold text-violet-600 dark:text-violet-400">1/5</span>
+        </div>
+        <span id="mc-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
+      </header>
+      <div class="flex-1 px-4 py-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <span id="mc-diff-badge" class="text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-md bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 mr-1">EASY</span>
+            <span id="mc-prompt" class="text-xs font-bold text-slate-600 dark:text-slate-300 break-keep"></span>
+          </div>
+          <div id="mc-dots" class="flex gap-1.5 shrink-0 pt-1"></div>
+        </div>
+        <div id="mc-stem" class="rounded-3xl p-3 bg-slate-50 dark:bg-slate-200 border border-slate-200/70 dark:border-slate-600 flex flex-wrap items-center justify-center gap-1.5 min-h-[140px]"></div>
+        <div id="mc-hint-box" class="hidden bg-violet-50 dark:bg-violet-500/15 border border-violet-200 dark:border-violet-500/30 rounded-2xl px-4 py-2.5 text-xs font-bold text-violet-800 dark:text-violet-200 animate-fade-up break-keep"></div>
+        <div class="space-y-2.5 pb-4">
+          <div id="mc-choices" class="grid grid-cols-2 gap-2.5"></div>
+          <button id="mc-ad-hint-btn" onclick="triggerAd('mc')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
             <span>📺</span>
-            <span>광고 보고 1단계 선명하게 보기 (기회 차감 없음)</span>
+            <span>광고 보고 힌트 보기</span>
           </button>
         </div>
       </div>
@@ -535,7 +525,7 @@
         <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-lg bg-slate-950">
           <img id="share-card-img" alt="성적표 카드 미리보기" class="w-full h-auto block" />
         </div>
-        <canvas id="share-card-canvas" width="800" height="1000" class="hidden"></canvas>
+        <canvas id="share-card-canvas" width="800" height="1330" class="hidden"></canvas>
         <div class="mt-4 grid grid-cols-2 gap-2">
           <button onclick="downloadShareCard()" class="tactile py-3 rounded-2xl bg-blue-600 text-white font-extrabold text-sm">⬇️ PNG 다운로드</button>
           <button onclick="closeImageModal()" class="tactile py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm">닫기</button>
@@ -584,7 +574,7 @@
         <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">업적 배지 (6종)</h3>
         <div id="badges-grid" class="grid grid-cols-2 gap-2 mb-5"></div>
 
-        <p class="text-[0.6875rem] text-slate-400 text-center leading-relaxed mb-3">맞춤법 문제: 바른말 톡톡 · 어휘 문제: 말뿌리<br/>(국립국어원 표준국어대사전·우리말샘을 참고해 작성)<br/>픽셀 그림: Twemoji (CC-BY 4.0)</p>
+        <p class="text-[0.6875rem] text-slate-400 text-center leading-relaxed mb-3">맞춤법 문제: 바른말 톡톡 · 어휘 문제: 말뿌리<br/>(국립국어원 표준국어대사전·우리말샘을 참고해 작성)</p>
 
         <!-- Developer / Test Tools (주소 끝에 ?dev=1 을 붙였을 때만 표시) -->
         <div id="dev-tools" class="hidden border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
@@ -604,7 +594,7 @@
       <div class="w-full max-w-[360px] bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl animate-pop text-center">
         <div class="text-4xl mb-2">🔒</div>
         <h3 id="unlock-title" class="text-lg font-extrabold">지난 회차 잠금 해제</h3>
-        <p id="unlock-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">짧은 보상형 광고를 시청하면 이 날짜의 5종 퍼즐을 모두 플레이할 수 있습니다.</p>
+        <p id="unlock-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">짧은 보상형 광고를 시청하면 이 날짜의 9종 퍼즐을 모두 플레이할 수 있습니다.</p>
 
         <div class="mt-5 space-y-2.5">
           <button onclick="confirmArchiveAdUnlock()" class="tactile w-full py-3.5 rounded-2xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm">
@@ -629,7 +619,7 @@
         <p class="text-xs text-slate-300 mt-1.5">광고 없이 모든 지난 회차와 무제한 힌트를 즐기세요</p>
         <ul class="mt-4 text-left text-xs space-y-2 bg-white/5 rounded-2xl p-4 text-slate-200">
           <li>✅ 지난 모든 회차(아카이브) 즉시 잠금 해제</li>
-          <li>✅ 5종 게임 모든 힌트 광고 없이 무료 이용</li>
+          <li>✅ 9종 게임 모든 힌트 광고 없이 무료 이용</li>
           <li>✅ 프리미엄 골드 성적표 이미지 프레임</li>
         </ul>
         <div class="mt-5 space-y-2">
@@ -668,10 +658,13 @@
   </div>
 
   <!-- 문제 데이터 (index.html과 같은 위치의 data 폴더) -->
-  <script src="data/words.js"></script>
   <script src="data/quiz.js"></script>
   <script src="data/quiz_bank.js"></script>
-  <script src="data/pixel.js"></script>
+  <!-- 게임 모듈 -->
+  <script src="games/sudoku.js"></script>
+  <script src="games/spatial.js"></script>
+  <script src="data/brainy.js"></script>
+  <script src="games/brainy.js"></script>
   <script>
     /* =========================================================================
        1. PROCEDURAL WEB AUDIO API SOUND ENGINE & HAPTICS
@@ -805,7 +798,7 @@
     const BASE_DATE = new Date(2026, 11, 4); // #001 기준일 (2026-12-04, 공개일)
     // ⚠️ 출제 순서를 결정하는 값입니다. 출시 후에는 절대 바꾸지 마세요 (바꾸면 모든 회차의 문제가 바뀝니다).
     const SEED_SALT = 'd3m-2026';
-    const GAME_KEYS = ['word', 'pattern', 'quiz', 'number', 'pixel'];
+    const GAME_KEYS = ['brainy', 'sudoku', 'pattern', 'number', 'quiz', 'rotate', 'fold', 'cube', 'blocks'];
 
     function formatDateKey(dateObj) {
       const y = dateObj.getFullYear();
@@ -973,15 +966,7 @@
 
     function getDayData(dateKey = activeDateKey) {
       if (!appState.days[dateKey]) {
-        appState.days[dateKey] = {
-          word: null,
-          pattern: null,
-          quiz: null,
-          number: null,
-          pixel: null,
-          allClearRecorded: false,
-          progress: {}
-        };
+        appState.days[dateKey] = { allClearRecorded: false, progress: {} };
       }
       if (!appState.days[dateKey].progress) appState.days[dateKey].progress = {};
       return appState.days[dateKey];
@@ -1014,8 +999,8 @@
 
     const BADGE_DEFS = [
       { id: 'first_step', icon: '👣', name: '첫 발걸음', desc: '첫 퍼즐 1개 클리어' },
-      { id: 'all_clear', icon: '🏆', name: '올클리어 마스터', desc: '하루 5종 퍼즐 모두 완료' },
-      { id: 'no_hint', icon: '🧠', name: '노힌트 천재', desc: '힌트 없이 초성/픽셀 정답' },
+      { id: 'all_clear', icon: '🏆', name: '올클리어 마스터', desc: '하루 9종 퍼즐 모두 완료' },
+      { id: 'no_hint', icon: '🧠', name: '노힌트 천재', desc: '힌트 없이 스도쿠 완성' },
       { id: 'speedrunner', icon: '⚡', name: '스피드러너', desc: '숫자조합 15초 이내 클리어' },
       { id: 'streak_3', icon: '🔥', name: '3일 연속 출석', desc: '3일 연속 챌린지 참여' },
       { id: 'archive_exp', icon: '🕰️', name: '아카이브 탐험가', desc: '지난 회차 1회 이상 해제' }
@@ -1054,14 +1039,14 @@
         unlockBadge('first_step');
       }
 
-      if ((gameKey === 'word' || gameKey === 'pixel') && resultObj.won && !resultObj.usedAd) {
+      if (gameKey === 'sudoku' && resultObj.won && !resultObj.usedAd) {
         unlockBadge('no_hint');
       }
       if (gameKey === 'number' && resultObj.won && parseFloat(resultObj.timeSec) <= 15) {
         unlockBadge('speedrunner');
       }
 
-      if (countDone(dayData) === 5 && !dayData.allClearRecorded) {
+      if (countDone(dayData) === GAME_KEYS.length && !dayData.allClearRecorded) {
         dayData.allClearRecorded = true;
         appState.allClearCount = (appState.allClearCount || 0) + 1;
         unlockBadge('all_clear');
@@ -1137,7 +1122,7 @@
     }
 
     function switchScreen(screenId) {
-      ['screen-main', 'screen-word', 'screen-pattern', 'screen-quiz', 'screen-number', 'screen-pixel'].forEach(id => {
+      ['screen-main', 'screen-pattern', 'screen-quiz', 'screen-number', 'screen-sudoku', 'screen-mc', 'screen-brainy'].forEach(id => {
         const el = document.getElementById(id);
         if (id === screenId) {
           el.classList.remove('hidden');
@@ -1151,7 +1136,10 @@
     }
 
     function stopAllTimers() {
-      clearInterval(wordState.timerId);
+      clearInterval(sudokuState.timerId);
+      clearInterval(mcState.timerId);
+      clearTimeout(mcState.advanceTimer);
+      clearInterval(brState.timerId);
       clearInterval(patternState.timerId);
       clearTimeout(patternState.advanceTimer);
       clearInterval(quizState.timerId);
@@ -1226,10 +1214,11 @@
     // 지금 이 보상을 받을 수 있는 상태인지 (연타·게임 종료 후 보상 방지)
     function canReceiveReward(action) {
       switch (action) {
-        case 'word': return !wordState.finished && wordState.unlockedHints < 5;
+        case 'sudoku': return !sudokuState.finished && sudokuState.hints < SDK_MAX_HINTS && sudokuHintTarget() !== null;
+        case 'mc': return !mcState.finished && !mcState.busy && !mcState.hintShown;
+        case 'brainy': return !brState.finished && brState.phase === 'answer' && !brState.hintShown;
         case 'pattern': return !patternState.finished && !patternState.busy && !patternState.hintShown;
         case 'number': return !numberState.finished && !numberState.hintShown;
-        case 'pixel': return !pixelState.finished && pixelState.stage < 5;
         case 'quiz-retry': {
           const q = getDayData().quiz;
           return Boolean(q) && !q.retried && q.score < 5 && !getProgress('quiz');
@@ -1253,10 +1242,11 @@
 
     function completeAdReward(action) {
       Sound.hint();
-      if (action === 'word') applyWordAdHint();
+      if (action === 'sudoku') applySudokuHint();
+      else if (action === 'mc') applyMcHint();
+      else if (action === 'brainy') applyBrainyHint();
       else if (action === 'pattern') applyPatternAdHint();
       else if (action === 'number') applyNumberAdHint();
-      else if (action === 'pixel') applyPixelAdHint();
       else if (action === 'quiz-retry') retryQuizAfterAd();
       else if (action === 'archive-unlock' && pendingUnlockDateKey) {
         if (!appState.unlockedArchives.includes(pendingUnlockDateKey)) {
@@ -1275,18 +1265,87 @@
     /* =========================================================================
        6. HUB & ARCHIVE RENDERING
     ========================================================================= */
-    function calcBrainTier(dayData) {
-      const done = countDone(dayData);
-      if (done === 0) return { label: '측정 전', pct: null };
-      let pts = 0;
-      if (dayData.word && dayData.word.won) pts += Math.max(10, 22 - dayData.word.tries * 2);
-      if (dayData.pattern) pts += Math.round((dayData.pattern.score / 3) * 20);
-      if (dayData.quiz) pts += Math.round((dayData.quiz.score / 5) * 20);
-      if (dayData.number && dayData.number.won) pts += parseFloat(dayData.number.timeSec) < 20 ? 20 : 15;
-      if (dayData.pixel && dayData.pixel.won) pts += Math.max(10, 22 - dayData.pixel.stage * 2);
+    /* ---------- 게임 목록: 허브 카드·공유 문구·성적표·통계·등급이 모두 이 목록을 따름 ---------- */
+    const SPATIAL_INFO = {
+      rotate: { bg: 'bg-violet-50 dark:bg-violet-500/15', idle: '돌려서 같은 모양 찾기 · 5문제' },
+      fold: { bg: 'bg-amber-50 dark:bg-amber-500/15', idle: '접어서 뚫은 구멍, 펼치면? · 5문제' },
+      cube: { bg: 'bg-orange-50 dark:bg-orange-500/15', idle: '전개도를 접으면 어떤 주사위? · 5문제' },
+      blocks: { bg: 'bg-teal-50 dark:bg-teal-500/15', idle: '쌓기나무는 모두 몇 개? · 5문제' }
+    };
+    const GAMES = [
+      {
+        key: 'brainy', group: 'brain', icon: '💡', bg: 'bg-yellow-50 dark:bg-yellow-500/15', name: '번뜩 사고력',
+        idle: () => '25가지 스타일 창의 문제 5개',
+        done: r => `${r.score}/${r.total || 3} 정답 · ${fmtClock(r.timeSec)}`,
+        share: r => `${r.emoji} (${r.score}/${r.total || 3})`,
+        score: r => (r.score + (r.firstTry || 0) * 0.1) / ((r.total || 3) * 1.1),
+        stat: rs => `평균 정답률 ${Math.round(rs.reduce((a, r) => a + r.score / (r.total || 3), 0) / rs.length * 100)}% · 만점 ${rs.filter(r => r.score === (r.total || 3)).length}회`,
+        show: r => showBrainyResultModal(r),
+        open: () => { if (initBrainyGame()) switchScreen('screen-brainy'); }
+      },
+      {
+        key: 'sudoku', group: 'brain', icon: '🧮', bg: 'bg-sky-50 dark:bg-sky-500/15', name: '스도쿠 9×9',
+        idle: () => '하·중·상 골라서 풀기 · 하루 3판',
+        done: r => { const L = r.levels || {}; const n = SDK_ORDER.filter(k => L[k]).length; return `${SDK_ORDER.filter(k => L[k]).map(k => `${SDK_LEVELS[k].short} ${fmtClock(L[k].timeSec)}`).join(' · ')}${n < 3 ? ` · ${3 - n}판 더 도전 가능` : ' · 3판 완주 👑'}`; },
+        share: r => sudokuShareLine(r),
+        score: r => { const L = r.levels || {}; const ks = SDK_ORDER.filter(k => L[k]); if (!ks.length) return 0;
+          const best = Math.max(...ks.map(k => SDK_LEVELS[k].weight * Math.max(0.4, 1 - 0.1 * L[k].mistakes - 0.15 * L[k].hints)));
+          return Math.min(1, best + 0.05 * (ks.length - 1)); },
+        stat: rs => { const all = rs.flatMap(r => Object.entries(r.levels || {})); const hard = all.filter(([k]) => k === 'hard').map(([, v]) => v.timeSec);
+          return `총 ${all.length}판${hard.length ? ` · 상 최고 ${fmtClock(Math.min(...hard))}` : ''}`; },
+        progressing: prog => SDK_ORDER.some(k => prog[`sudoku:${k}`]),
+        alwaysOpen: true,
+        show: () => {},
+        open: () => { initSudokuGame(); switchScreen('screen-sudoku'); }
+      },
+      {
+        key: 'pattern', group: 'brain', icon: '🧩', bg: 'bg-indigo-50 dark:bg-indigo-500/15', name: '3x3 도형·패턴 추리',
+        idle: () => '숨겨진 규칙을 찾는 IQ 3문제',
+        done: r => `${r.score}/3 정답 · ${r.timeSec}초`,
+        share: r => `${r.emoji} (${r.score}/3)`,
+        score: r => r.score / 3,
+        stat: rs => `평균 ${(rs.reduce((a, r) => a + r.score, 0) / rs.length).toFixed(1)}/3 · 만점 ${rs.filter(r => r.score === 3).length}회`,
+        show: r => showPatternResultModal(r),
+        open: () => { if (initPatternGame()) switchScreen('screen-pattern'); }
+      },
+      {
+        key: 'number', group: 'brain', icon: '🔢', bg: 'bg-emerald-50 dark:bg-emerald-500/15', name: '타겟 넘버 숫자조합',
+        idle: meta => `4개 숫자로 목표 만들기 · 오늘 ${numberLevelFor(meta.dateKey).label}`,
+        done: r => `${r.timeSec}초 컷 · 목표 ${r.target}`,
+        share: r => `⚡ ${r.timeSec}초`,
+        score: r => (r.won ? (parseFloat(r.timeSec) < 20 ? 1 : parseFloat(r.timeSec) < 60 ? 0.85 : 0.7) : 0),
+        stat: rs => { const t = rs.map(r => parseFloat(r.timeSec)); return `평균 ${(t.reduce((a, b) => a + b, 0) / t.length).toFixed(1)}초 · 최고 ${Math.min(...t).toFixed(1)}초`; },
+        show: r => showNumberResultModal(r),
+        open: () => { initNumberGame(); switchScreen('screen-number'); }
+      },
+      {
+        key: 'quiz', group: 'brain', icon: '📝', bg: 'bg-rose-50 dark:bg-rose-500/15', name: '헷갈리는 맞춤법·상식',
+        idle: () => '60초 안에 푸는 5문제 2지선다',
+        done: r => `${r.score}/5 정답 · ${r.timeSec}초${r.retried ? ' · 재도전' : ''}`,
+        share: r => `${r.emoji} (${r.score}/5)`,
+        score: r => r.score / 5,
+        stat: rs => `평균 ${(rs.reduce((a, r) => a + r.score, 0) / rs.length).toFixed(1)}/5 · 만점 ${rs.filter(r => r.score === 5).length}회`,
+        show: r => showQuizResultModal(r),
+        open: () => { if (initQuizGame(false)) switchScreen('screen-quiz'); }
+      },
+      ...['rotate', 'fold', 'cube', 'blocks'].map(k => ({
+        key: k, group: 'space', icon: SPATIAL[k].icon, bg: SPATIAL_INFO[k].bg, name: SPATIAL[k].name,
+        idle: () => SPATIAL_INFO[k].idle,
+        done: r => `${r.score}/${r.total || 3} 정답 · ${r.timeSec}초`,
+        share: r => `${r.emoji} (${r.score}/${r.total || 3})`,
+        score: r => r.score / (r.total || 3),
+        stat: rs => `평균 정답률 ${Math.round(rs.reduce((a, r) => a + r.score / (r.total || 3), 0) / rs.length * 100)}% · 만점 ${rs.filter(r => r.score === (r.total || 3)).length}회`,
+        show: r => showMcResultModal(k, r),
+        open: () => { if (initMcGame(k)) switchScreen('screen-mc'); }
+      }))
+    ];
+    const GAME_BY_KEY = Object.fromEntries(GAMES.map(g => [g.key, g]));
 
+    function calcBrainTier(dayData) {
+      const done = GAMES.filter(g => dayData && dayData[g.key]);
+      if (done.length === 0) return { label: '측정 전', pct: null };
       // 실제 사용자 분포가 없으므로 백분위 대신 점수 구간 등급으로 표시
-      const normalized = Math.round((pts / (done * 20)) * 100);
+      const normalized = Math.round((done.reduce((acc, g) => acc + g.score(dayData[g.key]), 0) / done.length) * 100);
       const grade = normalized >= 92 ? 'S' : normalized >= 80 ? 'A' : normalized >= 65 ? 'B' : normalized >= 50 ? 'C' : 'D';
       return { label: `${grade}등급 두뇌`, grade, score: normalized };
     }
@@ -1322,8 +1381,9 @@
       }
 
       const doneCount = countDone(t);
-      const pct = Math.round((doneCount / 5) * 100);
-      document.getElementById('hub-progress-text').textContent = `${doneCount} / 5 완료`;
+      const total = GAME_KEYS.length;
+      const pct = Math.round((doneCount / total) * 100);
+      document.getElementById('hub-progress-text').textContent = `${doneCount} / ${total} 완료`;
       document.getElementById('hub-progress-bar').style.width = `${pct}%`;
 
       const tier = calcBrainTier(t);
@@ -1333,27 +1393,29 @@
       const shareBtn = document.getElementById('hub-share-btn');
       const shareBtnText = document.getElementById('hub-share-btn-text');
 
-      if (doneCount === 5) {
-        msgEl.textContent = '🏆 5종 퍼즐 올클리어 달성!';
+      if (doneCount === total) {
+        msgEl.textContent = `🏆 ${total}종 퍼즐 올클리어 달성!`;
         shareBtn.className = 'tactile w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 text-slate-950 shadow-lg';
         shareBtnText.textContent = '오늘의 올클리어 성적표 공유 & 이미지 저장';
       } else {
-        msgEl.textContent = `5종 중 ${5 - doneCount}개 남았습니다`;
+        msgEl.textContent = `${total}종 중 ${total - doneCount}개 남았습니다`;
         shareBtn.className = 'tactile w-full py-3 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 bg-slate-900 dark:bg-blue-600 text-white shadow-md';
         shareBtnText.textContent = '오늘의 성적표 공유 & 이미지 저장';
       }
 
-      const setCard = (key, doneText, idleText) => {
-        document.getElementById(`status-${key}`).textContent = prog[key]
-          ? '진행 중 · 눌러서 이어 풀기'
-          : (t[key] ? doneText() : idleText);
-        document.getElementById(`badge-${key}`).innerHTML = renderBadgePill(t[key], Boolean(prog[key]));
-      };
-      setCard('word', () => (t.word.won ? `${t.word.tries}트 성공 · ${t.word.timeSec}초` : `실패 · 정답: ${t.word.answer}`), '5단계 힌트로 오늘의 단어 맞히기');
-      setCard('pattern', () => `${t.pattern.score}/3 정답 · ${t.pattern.timeSec}초`, '숨겨진 규칙을 찾는 IQ 3문제');
-      setCard('quiz', () => `${t.quiz.score}/5 정답 · ${t.quiz.timeSec}초${t.quiz.retried ? ' · 재도전' : ''}`, '60초 안에 푸는 5문제 2지선다');
-      setCard('number', () => `${t.number.timeSec}초 컷 · 목표 ${t.number.target}`, `4개 숫자로 목표 만들기 · 오늘 ${numberLevelFor(meta.dateKey).label}`);
-      setCard('pixel', () => (t.pixel.won ? `${t.pixel.stage}단계 정답 · ${t.pixel.answer}` : `실패 · 정답: ${t.pixel.answer}`), '모자이크 속 정체 5단계 추리');
+      const cardHtml = g => `
+          <div onclick="openGame('${g.key}')" class="tactile bg-white dark:bg-slate-800/90 rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl ${g.bg} flex items-center justify-center text-2xl shrink-0">${g.icon}</div>
+              <div class="min-w-0">
+                <h3 class="font-bold text-[0.9375rem] text-slate-900 dark:text-white">${g.name}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">${(g.progressing ? g.progressing(prog) : prog[g.key]) && !(g.alwaysOpen && t[g.key]) ? '진행 중 · 눌러서 이어 풀기' : (t[g.key] ? g.done(t[g.key]) : g.idle(meta))}</p>
+              </div>
+            </div>
+            <div class="shrink-0 ml-2">${renderBadgePill(t[g.key], Boolean(g.progressing ? g.progressing(prog) : prog[g.key]))}</div>
+          </div>`;
+      document.getElementById('cards-brain').innerHTML = GAMES.filter(g => g.group === 'brain').map(cardHtml).join('');
+      document.getElementById('cards-space').innerHTML = GAMES.filter(g => g.group === 'space').map(cardHtml).join('');
     }
 
     // 직접 플레이한 날은 광고 없이 다시 열람 가능
@@ -1377,14 +1439,14 @@
           <div onclick="handleArchiveClick('${key}')" class="tactile cursor-pointer bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between shadow-sm">
             <div class="flex items-center gap-3">
               <div class="w-11 h-11 rounded-2xl ${unlocked ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400'} flex items-center justify-center text-xl">
-                ${unlocked ? (doneCount === 5 ? '🏆' : '🔓') : '🔒'}
+                ${unlocked ? (doneCount === GAME_KEYS.length ? '🏆' : '🔓') : '🔒'}
               </div>
               <div>
                 <div class="flex items-center gap-1.5">
                   <span class="font-extrabold text-sm">${meta.episodeStr} 회차</span>
                   <span class="text-[0.75rem] text-slate-400">${meta.dateKey}</span>
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${unlocked ? `${doneCount} / 5 완료` : '광고 시청 후 무료 해제'}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${unlocked ? `${doneCount} / ${GAME_KEYS.length} 완료` : '광고 시청 후 무료 해제'}</p>
               </div>
             </div>
             <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${unlocked ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
@@ -1525,31 +1587,22 @@
         d.setDate(d.getDate() - i);
         const key = formatDateKey(d);
         const n = countDone(appState.days[key]);
+        const shade = n === 0 ? 0 : Math.max(1, Math.round((n / GAME_KEYS.length) * 5));
         const today = i === 0 ? ' ring-2 ring-amber-400' : '';
-        cells.push(`<div title="${key} · ${n}/5" class="aspect-square rounded-md ${CAL_SHADES[n]}${today}"></div>`);
+        cells.push(`<div title="${key} · ${n}/${GAME_KEYS.length}" class="aspect-square rounded-md ${CAL_SHADES[shade]}${today}"></div>`);
       }
       document.getElementById('stats-calendar').innerHTML = cells.join('');
 
       // 게임별 기록
       const days = Object.values(appState.days);
-      const of = k => days.map(d => d && d[k]).filter(Boolean);
-      const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-      const avg = (arr, f) => (arr.length ? arr.reduce((acc, x) => acc + f(x), 0) / arr.length : null);
-      const fmt = (v, digits = 1) => (v === null ? '-' : v.toFixed(digits));
-      const w = of('word'), p = of('pattern'), q = of('quiz'), n = of('number'), x = of('pixel');
-      const wWon = w.filter(r => r.won), xWon = x.filter(r => r.won);
-      const nTimes = n.map(r => parseFloat(r.timeSec)).filter(v => !Number.isNaN(v));
-      const rows = [
-        { icon: '🧠', name: '초성·연상', plays: w.length, a: `성공 ${pct(wWon.length, w.length)}%`, b: `평균 ${fmt(avg(wWon, r => r.tries))}트` },
-        { icon: '🧩', name: '도형·패턴', plays: p.length, a: `평균 ${fmt(avg(p, r => r.score))}/3`, b: `만점 ${p.filter(r => r.score === 3).length}회` },
-        { icon: '📝', name: '맞춤법·상식', plays: q.length, a: `평균 ${fmt(avg(q, r => r.score))}/5`, b: `만점 ${q.filter(r => r.score === 5).length}회` },
-        { icon: '🔢', name: '타겟 넘버', plays: n.length, a: `평균 ${fmt(avg(nTimes, v => v))}초`, b: `최고 ${nTimes.length ? Math.min(...nTimes).toFixed(1) : '-'}초` },
-        { icon: '🔍', name: '픽셀 줌아웃', plays: x.length, a: `성공 ${pct(xWon.length, x.length)}%`, b: `평균 ${fmt(avg(xWon, r => r.stage))}단계` }
-      ];
+      const rows = GAMES.map(g => {
+        const rs = days.map(d => d && d[g.key]).filter(Boolean);
+        return { icon: g.icon, name: g.name, plays: rs.length, text: rs.length ? g.stat(rs) : '' };
+      });
       document.getElementById('stats-games').innerHTML = rows.map(r => `
         <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
           <span class="font-extrabold">${r.icon} ${r.name}</span>
-          <span class="text-slate-500 dark:text-slate-400">${r.plays ? `${r.plays}회 · ${r.a} · ${r.b}` : '아직 기록 없음'}</span>
+          <span class="text-slate-500 dark:text-slate-400 text-right">${r.plays ? `${r.plays}회 · ${r.text}` : '아직 기록 없음'}</span>
         </div>`).join('');
     }
 
@@ -1617,28 +1670,24 @@
       Sound.click();
       const meta = getActiveMeta();
       const t = getDayData(activeDateKey);
-      const doneCount = ['word', 'pattern', 'quiz', 'number', 'pixel'].filter(k => Boolean(t[k])).length;
+      const doneCount = countDone(t);
+      const total = GAME_KEYS.length;
       if (doneCount === 0) {
         showToast('먼저 1개 이상의 퍼즐을 플레이해 주세요!');
         return;
       }
 
-      const lineWord = t.word ? `1. 초성추리: ${t.word.emoji} (${t.word.won ? `${t.word.tries}트` : '실패'})` : `1. 초성추리: ⬜ 미도전`;
-      const linePattern = t.pattern ? `2. 도형추리: ${t.pattern.emoji} (${t.pattern.score}/3)` : `2. 도형추리: ⬜ 미도전`;
-      const lineQuiz = t.quiz ? `3. 상식퀴즈: ${t.quiz.emoji} (${t.quiz.score}/5)` : `3. 상식퀴즈: ⬜ 미도전`;
-      const lineNumber = t.number ? `4. 숫자조합: ⚡ ${t.number.timeSec}초` : `4. 숫자조합: ⬜ 미도전`;
-      const linePixel = t.pixel ? `5. 픽셀퀴즈: ${t.pixel.emoji} (${t.pixel.won ? `${t.pixel.stage}단계` : '실패'})` : `5. 픽셀퀴즈: ⬜ 미도전`;
-
+      const lines = GAMES.map((g, k) => `${k + 1}. ${g.icon} ${g.name}: ${t[g.key] ? g.share(t[g.key]) : '⬜ 미도전'}`);
       const tier = calcBrainTier(t);
-      const header = doneCount === 5
-        ? `🏆 데일리 3분 챌린지 ${meta.episodeStr} 올클리어!`
-        : `🧠 데일리 3분 챌린지 ${meta.episodeStr} (${doneCount}/5)`;
+      const header = doneCount === total
+        ? `🏆 데일리 챌린지 ${meta.episodeStr} 올클리어!`
+        : `🧠 데일리 챌린지 ${meta.episodeStr} (${doneCount}/${total})`;
 
-      const shareText = `${header}\n🔥 연속 출석: ${appState.streak}일째\n${lineWord}\n${linePattern}\n${lineQuiz}\n${lineNumber}\n${linePixel}\n🏅 종합 등급: ${tier.label}\n👉 ${GAME_URL}`;
+      const shareText = `${header}\n🔥 연속 출석: ${appState.streak}일째\n${lines.join('\n')}\n🏅 종합 등급: ${tier.label}\n👉 ${GAME_URL}`;
 
       openResultModal({
-        icon: doneCount === 5 ? '🏆' : '📋',
-        title: doneCount === 5 ? '5종 올클리어 성적표!' : `오늘의 성적표 (${doneCount}/5)`,
+        icon: doneCount === total ? '🏆' : '📋',
+        title: doneCount === total ? `${total}종 올클리어 성적표!` : `오늘의 성적표 (${doneCount}/${total})`,
         subtitle: `${meta.displayDate} · ${tier.label}`,
         shareText,
         cardContext: { mode: 'hub', meta, dayData: t, tier }
@@ -1650,7 +1699,7 @@
       try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
       const canvas = document.getElementById('share-card-canvas');
       const ctx = canvas.getContext('2d');
-      const W = 800, H = 1000;
+      const W = 800, H = 1330;
       const meta = getActiveMeta();
       const t = getDayData(activeDateKey);
       const tier = calcBrainTier(t);
@@ -1680,11 +1729,11 @@
       // Header branding
       ctx.fillStyle = '#93c5fd';
       ctx.font = '800 24px Pretendard, sans-serif';
-      ctx.fillText(`DAILY 3-MIN CHALLENGE  ${meta.episodeStr}`, 72, 110);
+      ctx.fillText(`DAILY CHALLENGE  ${meta.episodeStr}`, 72, 110);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 46px Pretendard, sans-serif';
-      ctx.fillText('데일리 3분 챌린지 성적표', 72, 172);
+      ctx.fillText('데일리 챌린지 성적표', 72, 172);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 24px Pretendard, sans-serif';
@@ -1702,20 +1751,14 @@
       ctx.font = '800 28px Pretendard, sans-serif';
       ctx.fillText(`🧠 ${tier.label}`, 100, 292);
 
-      // 5 Game Result Rows
-      const rows = [
-        { icon: '🧠', name: '초성·연상 추리', val: t.word ? `${t.word.emoji}  ${t.word.won ? `${t.word.tries}트 (${t.word.timeSec}초)` : '실패'}` : '미도전' },
-        { icon: '🧩', name: '3x3 도형·패턴', val: t.pattern ? `${t.pattern.emoji}  ${t.pattern.score}/3 (${t.pattern.timeSec}초)` : '미도전' },
-        { icon: '📝', name: '맞춤법·상식', val: t.quiz ? `${t.quiz.emoji}  ${t.quiz.score}/5 (${t.quiz.timeSec}초)` : '미도전' },
-        { icon: '🔢', name: '타겟 넘버', val: t.number ? `⚡ ${t.number.timeSec}초 컷 (목표 ${t.number.target})` : '미도전' },
-        { icon: '🔍', name: '픽셀 줌아웃', val: t.pixel ? `${t.pixel.emoji}  ${t.pixel.won ? `${t.pixel.stage}단계 정답` : '실패'}` : '미도전' }
-      ];
+      // 게임별 결과 (8줄)
+      const rows = GAMES.map(g => ({ icon: g.icon, name: g.name, val: t[g.key] ? g.share(t[g.key]) : '미도전' }));
 
       rows.forEach((r, i) => {
-        const y = 360 + i * 96;
+        const y = 350 + i * 92;
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
         ctx.beginPath();
-        ctx.roundRect(72, y, W - 144, 78, 22);
+        ctx.roundRect(72, y, W - 144, 76, 22);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
@@ -1732,7 +1775,7 @@
       // Footer
       ctx.fillStyle = '#64748b';
       ctx.font = '700 22px Pretendard, sans-serif';
-      ctx.fillText('나보다 잘할 수 있어? 데일리 3분 챌린지에서 도전해 봐!', 72, 915);
+      ctx.fillText('나보다 잘할 수 있어? 데일리 챌린지에서 도전해 봐!', 72, H - 90);
 
       const dataUrl = canvas.toDataURL('image/png');
       document.getElementById('share-card-img').src = dataUrl;
@@ -1753,7 +1796,7 @@
         if (blob && navigator.canShare) {
           const file = new File([blob], fileName, { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: '데일리 3분 챌린지 성적표' });
+            await navigator.share({ files: [file], title: '데일리 챌린지 성적표' });
             showToast('성적표 이미지를 공유했어요! 🖼️');
             return;
           }
@@ -1770,192 +1813,15 @@
 
     function openGame(type) {
       Sound.click();
+      const g = GAME_BY_KEY[type];
+      if (!g) return;
       const t = getDayData(activeDateKey);
-      const inProgress = Boolean(t.progress[type]);
-      if (t[type] && !inProgress) {
-        ({
-          word: showWordResultModal,
-          pattern: showPatternResultModal,
-          quiz: showQuizResultModal,
-          number: showNumberResultModal,
-          pixel: showPixelResultModal
-        })[type](t[type]);
-        return;
-      }
-      if (type === 'word') { initWordGame(); switchScreen('screen-word'); }
-      else if (type === 'pattern') { if (initPatternGame()) switchScreen('screen-pattern'); }
-      else if (type === 'quiz') { if (initQuizGame(false)) switchScreen('screen-quiz'); }
-      else if (type === 'number') { initNumberGame(); switchScreen('screen-number'); }
-      else if (type === 'pixel') { initPixelGame(); switchScreen('screen-pixel'); }
+      if (t[type] && !t.progress[type] && !g.alwaysOpen) { g.show(t[type]); return; }
+      g.open();
     }
 
     /* =========================================================================
-       9. GAME 1: 초성·연상 추리 (25+ Rich Korean Words)
-    ========================================================================= */
-    const WORD_POOL = window.D3_WORDS || [];
-
-    let wordState = { puzzle: null, unlockedHints: 1, wrongGuesses: [], history: [], triesLeft: 5, usedAd: false, startTime: 0, timerId: null, finished: true };
-
-    function saveWordProgress() {
-      const s = wordState;
-      setProgress('word', {
-        unlockedHints: s.unlockedHints,
-        wrongGuesses: s.wrongGuesses,
-        history: s.history,
-        triesLeft: s.triesLeft,
-        usedAd: s.usedAd,
-        startTime: s.startTime
-      });
-    }
-
-    function updateWordTimer() {
-      const sec = Math.floor((Date.now() - wordState.startTime) / 1000);
-      document.getElementById('word-timer').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    }
-
-    function initWordGame() {
-      const meta = getActiveMeta();
-      const puzzle = WORD_POOL[pickDaily('word', WORD_POOL)[0]];
-      const saved = getProgress('word');
-      wordState = Object.assign(
-        { unlockedHints: 1, wrongGuesses: [], history: [], triesLeft: 5, usedAd: false, startTime: Date.now() },
-        saved || {},
-        { puzzle, finished: false, timerId: null }
-      );
-      if (saved) showToast('⏸️ 이어서 진행합니다');
-      else saveWordProgress();
-
-      document.getElementById('word-ep-badge').textContent = meta.episodeStr;
-      document.getElementById('word-input').value = '';
-      renderWordUI();
-
-      clearInterval(wordState.timerId);
-      updateWordTimer();
-      wordState.timerId = setInterval(updateWordTimer, 250);
-    }
-
-    function renderWordUI() {
-      const p = wordState.puzzle;
-      const hints = [
-        { label: '1단계 · 기본 정보', text: p.h1 },
-        { label: '2단계 · 연상 힌트 1', text: p.h2 },
-        { label: '3단계 · 초성 공개', text: p.h3 },
-        { label: '4단계 · 결정적 힌트', text: p.h4 },
-        { label: '5단계 · 첫 글자 공개', text: p.h5 }
-      ];
-
-      document.getElementById('word-hints-container').innerHTML = hints.map((h, i) => {
-        if (i < wordState.unlockedHints) {
-          return `
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-blue-200/80 dark:border-blue-500/30 shadow-sm animate-flip">
-              <div class="text-[0.75rem] font-extrabold text-blue-600 dark:text-blue-400 mb-0.5">${h.label}</div>
-              <div class="text-[0.9375rem] font-extrabold">${h.text}</div>
-            </div>
-          `;
-        }
-        return `
-          <div class="bg-slate-100/80 dark:bg-slate-800/40 rounded-2xl p-3 border border-slate-200/60 dark:border-slate-700/50 flex items-center justify-between text-slate-400">
-            <span class="text-xs font-bold">${h.label}</span>
-            <span class="text-xs font-bold">🔒 잠김</span>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('word-tries-left').textContent = `남은 기회 ${wordState.triesLeft}번`;
-      const chipsEl = document.getElementById('word-wrong-chips');
-      chipsEl.innerHTML = wordState.wrongGuesses.length === 0
-        ? `<span class="text-xs text-slate-400">아직 오답이 없습니다.</span>`
-        : wordState.wrongGuesses.map(w => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold line-through">${esc(w)}</span>`).join('');
-
-      const btn = document.getElementById('word-ad-hint-btn');
-      const off = wordState.finished || wordState.unlockedHints >= 5;
-      btn.disabled = off;
-      btn.classList.toggle('opacity-50', off);
-    }
-
-    function applyWordAdHint() {
-      if (wordState.finished || wordState.unlockedHints >= 5) return;
-      wordState.unlockedHints += 1;
-      wordState.usedAd = true;
-      wordState.history.push('H');
-      saveWordProgress();
-      renderWordUI();
-      showToast('다음 단계 힌트가 열렸습니다! 💡');
-    }
-
-    function submitWordGuess(e) {
-      e.preventDefault();
-      if (wordState.finished) return;
-      const inputEl = document.getElementById('word-input');
-      const raw = inputEl.value.trim();
-      if (!raw) return;
-
-      const norm = s => s.replace(/\s+/g, '').toLowerCase();
-      const guess = norm(raw);
-      inputEl.value = '';
-      const p = wordState.puzzle;
-      const valid = [p.answer, ...(p.aliases || [])].map(norm);
-
-      if (wordState.wrongGuesses.some(w => norm(w) === guess)) {
-        showToast('이미 입력한 답이에요 (기회 차감 없음)');
-        return;
-      }
-
-      if (valid.includes(guess)) {
-        wordState.finished = true;
-        inputEl.blur();
-        clearInterval(wordState.timerId);
-        wordState.history.push('G');
-        const timeSec = Math.max(1, Math.floor((Date.now() - wordState.startTime) / 1000));
-        const tries = 6 - wordState.triesLeft;
-        const emoji = wordState.history.map(k => ({ R: '🟥', G: '🟩', H: '💡' }[k])).join('') + '⬜'.repeat(Math.max(0, wordState.triesLeft - 1));
-        const res = { won: true, tries, timeSec, emoji, usedAd: wordState.usedAd, answer: p.answer, trivia: p.trivia };
-        recordGameCompletion('word', res);
-        showWordResultModal(res);
-      } else {
-        Sound.wrong();
-        wordState.wrongGuesses.push(raw);
-        wordState.history.push('R');
-        wordState.triesLeft -= 1;
-        inputEl.classList.add('animate-shake', 'border-rose-500');
-        setTimeout(() => inputEl.classList.remove('animate-shake', 'border-rose-500'), 380);
-
-        if (wordState.triesLeft <= 0) {
-          wordState.finished = true;
-          inputEl.blur();
-          clearInterval(wordState.timerId);
-          const timeSec = Math.max(1, Math.floor((Date.now() - wordState.startTime) / 1000));
-          const emoji = wordState.history.map(k => ({ R: '🟥', G: '🟩', H: '💡' }[k])).join('');
-          const res = { won: false, tries: 5, timeSec, emoji, usedAd: wordState.usedAd, answer: p.answer, trivia: p.trivia };
-          recordGameCompletion('word', res);
-          showWordResultModal(res);
-        } else {
-          if (wordState.unlockedHints < 5) wordState.unlockedHints += 1;
-          saveWordProgress();
-          renderWordUI();
-        }
-      }
-    }
-
-    function showWordResultModal(res) {
-      const meta = getActiveMeta();
-      let grade = '눈치 백단', comment = '초성도 안 보고 바로 맞힘 😎';
-      if (!res.won) { grade = '아쉬운 실패'; comment = '오늘 문제 난이도 실화냐... 나 대신 맞혀줄 사람?'; }
-      else if (res.tries >= 4) { grade = '턱걸이 생존'; comment = '오늘 거 진짜 헷갈리네... 이거 맞히는 사람?'; }
-      else if (res.tries === 3) { grade = '센스 만점'; comment = '초성 보자마자 감 잡았다 ㅋㅋ'; }
-
-      const shareText = `🧠 데일리 초성추리 ${meta.episodeStr}\n${res.emoji} (${res.won ? `${res.tries}/5 · ${res.timeSec}초` : '실패 💀'})\n🏆 오늘의 등급: ${grade}\n\n${comment}\n👉 ${GAME_URL}`;
-      openResultModal({
-        icon: res.won ? '🎉' : '😅',
-        title: res.won ? `${res.tries}번 만에 정답! (${res.answer})` : `정답은 '${res.answer}'`,
-        subtitle: `소요 시간 ${res.timeSec}초 · ${grade}`,
-        trivia: res.trivia || '',
-        shareText
-      });
-    }
-
-    /* =========================================================================
-       10. GAME 2: 3x3 도형·패턴 추리 (Deterministic Seeded SVG Matrix)
+       GAME: 3x3 도형·패턴 추리 (Deterministic Seeded SVG Matrix)
     ========================================================================= */
     function svgArrow(deg, color) {
       return `<svg viewBox="0 0 64 64" class="w-11 h-11"><g transform="rotate(${deg} 32 32)"><path d="M32 10 L50 30 H38 V54 H26 V30 H14 Z" fill="${color}"/></g></svg>`;
@@ -2266,7 +2132,7 @@
     }
 
     /* =========================================================================
-       11. GAME 3: 헷갈리는 맞춤법·상식 5문제 (30 Curated Questions)
+       GAME: 헷갈리는 맞춤법·상식 5문제
     ========================================================================= */
     const QUIZ_POOL = window.D3_QUIZ || [];
 
@@ -2481,7 +2347,7 @@
     }
 
     /* =========================================================================
-       12. GAME 4: 타겟 넘버 숫자조합 (15 Verified Solvable Puzzles)
+       GAME: 타겟 넘버 숫자조합 (날짜별 자동 생성)
     ========================================================================= */
     /* --- 타겟 넘버 자동 생성기 ---
        날짜 시드로 숫자 4개를 뽑고, 정수만 쓰는 풀이가 존재하는 목표 숫자를 고릅니다.
@@ -2731,201 +2597,11 @@
     }
 
     /* =========================================================================
-       13. GAME 5: 픽셀 줌아웃 퀴즈 (18 Distinct Subjects)
-    ========================================================================= */
-    const PIXEL_POOL = window.D3_PIXEL || [];
-
-    const PIXEL_STAGES = [7, 11, 16, 24, 36];
-    let pixelState = { puzzle: null, stage: 1, lives: 5, wrongGuesses: [], history: [], usedAd: false, startTime: 0, finished: true };
-
-    // 그림: img/px/<이모지 코드>.svg (Twemoji, CC-BY 4.0) — 기기와 관계없이 같은 그림
-    const pixelImgCache = {};
-    function pixelImgSrc(p) {
-      return 'img/px/' + [...p.emoji].map(ch => ch.codePointAt(0)).filter(cp => cp !== 0xfe0f).map(cp => cp.toString(16)).join('-') + '.svg';
-    }
-    function getPixelImage(p) {
-      const src = pixelImgSrc(p);
-      if (!pixelImgCache[src]) {
-        const im = new Image();
-        im.src = src;
-        pixelImgCache[src] = im;
-      }
-      return pixelImgCache[src];
-    }
-
-    function drawPixelCanvas(p, resolution) {
-      const img = getPixelImage(p);
-      if (!img.complete) {
-        const redraw = () => drawPixelCanvas(p, resolution);
-        img.addEventListener('load', redraw, { once: true });
-        img.addEventListener('error', redraw, { once: true });
-        return;
-      }
-      const canvas = document.getElementById('pixel-canvas');
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
-
-      const off = document.createElement('canvas');
-      off.width = W; off.height = H;
-      const octx = off.getContext('2d');
-      octx.fillStyle = p.bg;
-      octx.fillRect(0, 0, W, H);
-      if (img.naturalWidth) {
-        const size = 176;
-        octx.drawImage(img, (W - size) / 2, (H - size) / 2, size, size);
-      } else {
-        // 그림 파일을 못 불러온 경우 기기 이모지로 대신 그림
-        octx.font = '168px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-        octx.textAlign = 'center';
-        octx.textBaseline = 'middle';
-        octx.fillText(p.emoji, W / 2, H / 2 + 10);
-      }
-
-      if (!resolution) {
-        ctx.imageSmoothingEnabled = true;
-        ctx.clearRect(0, 0, W, H);
-        ctx.drawImage(off, 0, 0, W, H);
-        return;
-      }
-
-      const small = document.createElement('canvas');
-      small.width = resolution; small.height = resolution;
-      const sctx = small.getContext('2d');
-      sctx.imageSmoothingEnabled = true;
-      sctx.drawImage(off, 0, 0, resolution, resolution);
-
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(small, 0, 0, resolution, resolution, 0, 0, W, H);
-    }
-
-    function savePixelProgress() {
-      const s = pixelState;
-      setProgress('pixel', { stage: s.stage, lives: s.lives, wrongGuesses: s.wrongGuesses, history: s.history, usedAd: s.usedAd, startTime: s.startTime });
-    }
-
-    function initPixelGame() {
-      const meta = getActiveMeta();
-      const puzzle = PIXEL_POOL[pickDaily('pixel', PIXEL_POOL)[0]];
-      const saved = getProgress('pixel');
-      pixelState = Object.assign(
-        { stage: 1, lives: 5, wrongGuesses: [], history: [], usedAd: false, startTime: Date.now() },
-        saved || {},
-        { puzzle, finished: false }
-      );
-      if (saved) showToast('⏸️ 이어서 진행합니다');
-      else savePixelProgress();
-
-      document.getElementById('pixel-ep-badge').textContent = meta.episodeStr;
-      document.getElementById('pixel-input').value = '';
-      renderPixelUI();
-    }
-
-    function renderPixelUI() {
-      const p = pixelState.puzzle;
-      const res = PIXEL_STAGES[Math.min(pixelState.stage - 1, PIXEL_STAGES.length - 1)];
-      drawPixelCanvas(p, res);
-
-      document.getElementById('pixel-category-badge').textContent = `카테고리: ${p.cat}`;
-      document.getElementById('pixel-stage-badge').textContent = `${pixelState.stage}단계 (${res}×${res})`;
-      document.getElementById('pixel-hearts').textContent = '♥'.repeat(pixelState.lives) + '♡'.repeat(5 - pixelState.lives);
-      document.getElementById('pixel-tries-text').textContent = `남은 기회 ${pixelState.lives}번`;
-
-      const chipsEl = document.getElementById('pixel-wrong-chips');
-      chipsEl.innerHTML = pixelState.wrongGuesses.length === 0
-        ? `<span class="text-xs text-slate-400">아직 오답이 없습니다.</span>`
-        : pixelState.wrongGuesses.map(w => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold line-through">${esc(w)}</span>`).join('');
-
-      const btn = document.getElementById('pixel-ad-hint-btn');
-      const off = pixelState.finished || pixelState.stage >= 5;
-      btn.disabled = off;
-      btn.classList.toggle('opacity-50', off);
-    }
-
-    function applyPixelAdHint() {
-      if (pixelState.finished || pixelState.stage >= 5) return;
-      pixelState.stage += 1;
-      pixelState.usedAd = true;
-      pixelState.history.push('H');
-      savePixelProgress();
-      renderPixelUI();
-      showToast('모자이크가 한 단계 더 선명해졌습니다! 🔍');
-    }
-
-    function submitPixelGuess(e) {
-      e.preventDefault();
-      if (pixelState.finished) return;
-      const inputEl = document.getElementById('pixel-input');
-      const raw = inputEl.value.trim();
-      if (!raw) return;
-
-      const normFn = s => s.replace(/\s+/g, '').toLowerCase();
-      const norm = normFn(raw);
-      const p = pixelState.puzzle;
-      const valid = [p.answer, ...p.aliases].map(normFn);
-      inputEl.value = '';
-
-      if (pixelState.wrongGuesses.some(w => normFn(w) === norm)) {
-        showToast('이미 입력한 답이에요 (기회 차감 없음)');
-        return;
-      }
-
-      if (valid.includes(norm)) {
-        pixelState.finished = true;
-        inputEl.blur();
-        drawPixelCanvas(p, null);
-        pixelState.history.push('G');
-        const timeSec = Math.max(1, Math.floor((Date.now() - pixelState.startTime) / 1000));
-        const emoji = pixelState.history.map(k => ({ B: '⬛', G: '🟩', H: '💡' }[k])).join('') + '⬜'.repeat(Math.max(0, pixelState.lives - 1));
-        const res = { won: true, stage: pixelState.stage, timeSec, emoji, usedAd: pixelState.usedAd, answer: p.answer };
-        recordGameCompletion('pixel', res);
-        renderPixelUI();
-        drawPixelCanvas(p, null);
-        setTimeout(() => showPixelResultModal(res), 450);
-      } else {
-        Sound.wrong();
-        pixelState.wrongGuesses.push(raw);
-        pixelState.history.push('B');
-        pixelState.lives -= 1;
-        inputEl.classList.add('animate-shake', 'border-rose-500');
-        setTimeout(() => inputEl.classList.remove('animate-shake', 'border-rose-500'), 380);
-
-        if (pixelState.lives <= 0) {
-          pixelState.finished = true;
-          inputEl.blur();
-          const timeSec = Math.max(1, Math.floor((Date.now() - pixelState.startTime) / 1000));
-          const emoji = pixelState.history.map(k => ({ B: '⬛', G: '🟩', H: '💡' }[k])).join('');
-          const res = { won: false, stage: 5, timeSec, emoji, usedAd: pixelState.usedAd, answer: p.answer };
-          recordGameCompletion('pixel', res);
-          renderPixelUI();
-          drawPixelCanvas(p, null);
-          setTimeout(() => showPixelResultModal(res), 450);
-        } else {
-          if (pixelState.stage < 5) pixelState.stage += 1;
-          savePixelProgress();
-          renderPixelUI();
-        }
-      }
-    }
-
-    function showPixelResultModal(res) {
-      const meta = getActiveMeta();
-      const grade = !res.won ? '아쉬운 실패' : res.stage <= 2 ? '매의 눈 🦅' : res.stage === 3 ? '눈썰미 만점' : '턱걸이 생존';
-      const shareText = `🔍 데일리 픽셀퀴즈 ${meta.episodeStr}\n${res.emoji} (${res.won ? `${res.stage}단계 만에 정답!` : '실패 💀'})\n👀 눈썰미 등급: ${grade}\n\n1단계만 보고 맞히면 진짜 천재임 ㅋㅋ\n👉 ${GAME_URL}`;
-      openResultModal({
-        icon: res.won ? '🔍' : '😅',
-        title: res.won ? `${res.stage}단계 만에 정답! (${res.answer})` : `정답은 '${res.answer}'`,
-        subtitle: `소요 시간 ${res.timeSec}초 · ${grade}`,
-        shareText
-      });
-    }
-
-    /* =========================================================================
-       14. INIT
+       INIT
     ========================================================================= */
     window.onload = function () {
-      if (!WORD_POOL.length || !QUIZ_POOL.length || !PIXEL_POOL.length || !window.D3_QUIZ_BANK) {
-        alert('문제 데이터(data 폴더)를 찾을 수 없습니다. index.html과 data 폴더를 같은 위치에 두세요.');
+      if (!QUIZ_POOL.length || !window.D3_QUIZ_BANK || typeof SPATIAL === 'undefined' || typeof generateSudoku === 'undefined') {
+        alert('게임 파일(data·games 폴더)을 찾을 수 없습니다. index.html과 data·games 폴더를 같은 위치에 두세요.');
         return;
       }
       if (new URLSearchParams(location.search).has('dev')) document.getElementById('dev-tools').classList.remove('hidden');
@@ -2934,8 +2610,6 @@
       renderHub();
       updateMidnightCountdown();
       setInterval(updateMidnightCountdown, 1000);
-      // 오늘의 픽셀 그림을 미리 받아 둠 (오프라인에서도 보이도록)
-      try { getPixelImage(PIXEL_POOL[pickDaily('pixel', PIXEL_POOL)[0]]); } catch (e) {}
       // 홈 화면 설치·오프라인용 서비스 워커 (웹 서버에서 열었을 때만)
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('sw.js').catch(() => {});

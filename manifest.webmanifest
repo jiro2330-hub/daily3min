@@ -1,7 +1,7 @@
 {
-  "name": "데일리 3분 챌린지",
-  "short_name": "3분 챌린지",
-  "description": "매일 자정에 열리는 5종 두뇌 퍼즐",
+  "name": "데일리 챌린지",
+  "short_name": "데일리 챌린지",
+  "description": "매일 자정에 열리는 두뇌 퍼즐 5종 + 공간 지각 4종",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

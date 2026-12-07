@@ -1,0 +1,353 @@
+/* =========================================================================
+   데일리 챌린지 — 스도쿠 9×9
+   날짜 시드로 완성판을 만들고, 풀이가 하나뿐일 때만 칸을 지워 문제를 만듭니다.
+   하루 3판: 하(쉬움)·중(보통)·상(어려움)을 골라서 풀고, 세 판 모두 풀 수 있음.
+   한 판이라도 완성하면 허브에서 '완료'로 칩니다.
+========================================================================= */
+
+const SDK_LEVELS = {
+  easy: { short: '하', label: '하 · 쉬움', clues: 38, weight: 0.8 },
+  normal: { short: '중', label: '중 · 보통', clues: 32, weight: 0.9 },
+  hard: { short: '상', label: '상 · 어려움', clues: 27, weight: 1 }
+};
+const SDK_ORDER = ['easy', 'normal', 'hard'];
+const SDK_MAX_HINTS = 3; // 판마다
+
+const sdkBox = i => Math.floor(Math.floor(i / 9) / 3) * 3 + Math.floor((i % 9) / 3);
+const sdkBits = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+
+// 풀이 개수 세기 (limit개까지만) — 후보가 가장 적은 칸부터 채우는 백트래킹
+function sudokuCount(grid, limit = 2) {
+  const g = grid.slice(), row = new Array(9).fill(0), col = new Array(9).fill(0), box = new Array(9).fill(0);
+  for (let i = 0; i < 81; i++) if (g[i]) {
+    const b = 1 << g[i], r = Math.floor(i / 9), c = i % 9, x = sdkBox(i);
+    if ((row[r] | col[c] | box[x]) & b) return 0;
+    row[r] |= b; col[c] |= b; box[x] |= b;
+  }
+  let count = 0;
+  (function rec() {
+    let best = -1, bestMask = 0, bestN = 10;
+    for (let i = 0; i < 81; i++) if (!g[i]) {
+      const mask = ~(row[Math.floor(i / 9)] | col[i % 9] | box[sdkBox(i)]) & 0x3fe;
+      const n = sdkBits(mask);
+      if (n === 0) return;
+      if (n < bestN) { best = i; bestMask = mask; bestN = n; if (n === 1) break; }
+    }
+    if (best < 0) { count++; return; }
+    const r = Math.floor(best / 9), c = best % 9, x = sdkBox(best);
+    for (let v = 1; v <= 9 && count < limit; v++) {
+      const b = 1 << v;
+      if (!(bestMask & b)) continue;
+      g[best] = v; row[r] |= b; col[c] |= b; box[x] |= b;
+      rec();
+      g[best] = 0; row[r] &= ~b; col[c] &= ~b; box[x] &= ~b;
+    }
+  })();
+  return count;
+}
+
+// 완성판 만들기 (숫자 순서를 시드로 섞은 백트래킹)
+function sudokuFill(rng) {
+  const g = new Array(81).fill(0);
+  const ok = (i, v) => {
+    const r = Math.floor(i / 9), c = i % 9;
+    for (let k = 0; k < 9; k++) if (g[r * 9 + k] === v || g[k * 9 + c] === v) return false;
+    const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) if (g[(br + dr) * 9 + bc + dc] === v) return false;
+    return true;
+  };
+  (function rec(i) {
+    if (i === 81) return true;
+    for (const v of seededShuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng)) {
+      if (ok(i, v)) { g[i] = v; if (rec(i + 1)) return true; g[i] = 0; }
+    }
+    return false;
+  })(0);
+  return g;
+}
+
+function generateSudoku(seedKey, levelKey) {
+  const rng = rngFor('sudoku', seedKey, levelKey);
+  const level = { key: levelKey, ...SDK_LEVELS[levelKey] };
+  const solution = sudokuFill(rng);
+  const puzzle = solution.slice();
+  let clues = 81;
+  // 가운데를 기준으로 대칭인 두 칸씩 지움 (보기 좋은 모양) — 풀이가 하나일 때만
+  for (const i of seededShuffle([...Array(41).keys()], rng)) {
+    if (clues <= level.clues) break;
+    const j = 80 - i;
+    const a = puzzle[i], b = puzzle[j];
+    puzzle[i] = 0; puzzle[j] = 0;
+    if (sudokuCount(puzzle, 2) === 1) clues -= i === j ? 1 : 2;
+    else { puzzle[i] = a; puzzle[j] = b; }
+  }
+  return { puzzle, solution, clues, level };
+}
+
+/* ---------------------------------------------------------------------
+   화면
+--------------------------------------------------------------------- */
+let sudokuState = { finished: true };
+
+function fmtClock(sec) {
+  sec = Math.floor(sec);
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+}
+function sudokuDayLevels(dayData = getDayData()) {
+  return (dayData.sudoku && dayData.sudoku.levels) || {};
+}
+function sudokuInProgress(dayData = getDayData()) {
+  return SDK_ORDER.filter(k => (dayData.progress || {})[`sudoku:${k}`]);
+}
+function saveSudokuProgress() {
+  const s = sudokuState;
+  if (s.finished) return;
+  setProgress(`sudoku:${s.levelKey}`, { values: s.values, notes: s.notes, mistakes: s.mistakes, hints: s.hints, startTime: s.startTime });
+}
+function updateSudokuTimer() {
+  document.getElementById('sudoku-timer').textContent = fmtClock((Date.now() - sudokuState.startTime) / 1000);
+}
+
+function initSudokuGame(levelKey) {
+  const meta = getActiveMeta();
+  const done = sudokuDayLevels();
+  if (!levelKey) {
+    // 진행 중인 판 → 아직 안 푼 가장 쉬운 판 → 하
+    levelKey = sudokuInProgress()[0] || SDK_ORDER.find(k => !done[k]) || 'easy';
+  }
+  if (sudokuState && sudokuState.timerId) clearInterval(sudokuState.timerId);
+  const gen = generateSudoku(meta.seedKey, levelKey);
+  const saved = getProgress(`sudoku:${levelKey}`);
+  const finishedRes = done[levelKey];
+  sudokuState = {
+    levelKey, puzzle: gen.puzzle, solution: gen.solution, level: gen.level,
+    values: finishedRes ? gen.solution.slice() : saved ? saved.values.slice() : gen.puzzle.slice(),
+    notes: saved && !finishedRes ? saved.notes.slice() : new Array(81).fill(0),
+    mistakes: finishedRes ? finishedRes.mistakes : saved ? saved.mistakes : 0,
+    hints: finishedRes ? finishedRes.hints : saved ? saved.hints : 0,
+    startTime: saved ? saved.startTime : Date.now(),
+    selected: null, noteMode: false, finished: Boolean(finishedRes), timerId: null
+  };
+  document.getElementById('sudoku-ep-badge').textContent = meta.episodeStr;
+  if (finishedRes) {
+    document.getElementById('sudoku-timer').textContent = fmtClock(finishedRes.timeSec);
+  } else {
+    if (saved) showToast(`⏸️ ${gen.level.short} 단계를 이어서 진행합니다`);
+    else saveSudokuProgress();
+    const firstEmpty = sudokuState.values.findIndex((v, i) => v !== sudokuState.solution[i]);
+    sudokuState.selected = firstEmpty >= 0 ? firstEmpty : null;
+    updateSudokuTimer();
+    sudokuState.timerId = setInterval(updateSudokuTimer, 500);
+  }
+  renderSudoku();
+}
+
+function switchSudokuLevel(levelKey) {
+  if (sudokuState.levelKey === levelKey) return;
+  Sound.click();
+  initSudokuGame(levelKey);
+}
+
+function renderSudokuLevels() {
+  const done = sudokuDayLevels(), prog = sudokuInProgress();
+  document.getElementById('sudoku-levels').innerHTML = SDK_ORDER.map(k => {
+    const lv = SDK_LEVELS[k], cur = sudokuState.levelKey === k, r = done[k];
+    const sub = r ? `✅ ${fmtClock(r.timeSec)}` : prog.includes(k) ? '⏸️ 진행 중' : `빈칸 ${81 - lv.clues}개`;
+    return `<button onclick="switchSudokuLevel('${k}')" class="tactile flex-1 rounded-2xl py-2 border-2 ${cur ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'}">
+      <div class="text-[0.9375rem] font-black ${cur ? 'text-sky-700 dark:text-sky-300' : 'text-slate-700 dark:text-slate-200'}">${lv.short} <span class="text-[0.6875rem] font-bold opacity-70">${lv.label.split(' · ')[1]}</span></div>
+      <div class="text-[0.6875rem] font-bold ${r ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${sub}</div>
+    </button>`;
+  }).join('');
+}
+
+function renderSudoku() {
+  renderSudokuLevels();
+  const s = sudokuState, sel = s.selected;
+  const selVal = sel !== null ? s.values[sel] : 0;
+  const cells = [];
+  for (let i = 0; i < 81; i++) {
+    const r = Math.floor(i / 9), c = i % 9, v = s.values[i];
+    const given = s.puzzle[i] !== 0;
+    const wrong = !given && v && v !== s.solution[i];
+    const related = sel !== null && (Math.floor(sel / 9) === r || sel % 9 === c || sdkBox(sel) === sdkBox(i));
+    const same = selVal && v === selVal;
+    let bg = '#ffffff';
+    if (related) bg = '#eef2ff';
+    if (same) bg = '#c7d2fe';
+    if (i === sel) bg = '#a5b4fc';
+    const bt = r % 3 === 0 ? 2.5 : 0.6, bl = c % 3 === 0 ? 2.5 : 0.6, bb = r === 8 ? 2.5 : 0, br = c === 8 ? 2.5 : 0;
+    const style = `background:${bg};border-top:${bt}px solid #334155;border-left:${bl}px solid #334155;border-bottom:${bb}px solid #334155;border-right:${br}px solid #334155;`;
+    let inner = '';
+    if (v) inner = `<span class="sdk-v" style="color:${given ? '#0f172a' : wrong ? '#e11d48' : '#2563eb'};font-weight:${given ? 800 : 700}">${v}</span>`;
+    else if (s.notes[i]) {
+      inner = `<span class="sdk-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${s.notes[i] & (1 << n) ? n : ''}</i>`).join('')}</span>`;
+    }
+    cells.push(`<button class="sdk-cell" style="${style}" onclick="selectSudokuCell(${i})" aria-label="${r + 1}행 ${c + 1}열">${inner}</button>`);
+  }
+  document.getElementById('sudoku-grid').innerHTML = cells.join('');
+
+  // 숫자판: 다 채운 숫자는 흐리게
+  const counts = new Array(10).fill(0);
+  s.values.forEach((v, i) => { if (v && v === s.solution[i]) counts[v]++; });
+  document.getElementById('sudoku-pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `
+    <button onclick="inputSudoku(${n})" class="tactile sdk-key ${counts[n] >= 9 ? 'opacity-30' : ''}">
+      <b>${n}</b><small>${9 - counts[n]}</small>
+    </button>`).join('');
+  document.getElementById('sudoku-mistakes').textContent = s.finished ? `완성! 실수 ${s.mistakes} · 힌트 ${s.hints}` : `실수 ${s.mistakes} · 힌트 ${s.hints}/${SDK_MAX_HINTS}`;
+  const noteBtn = document.getElementById('sudoku-note-btn');
+  noteBtn.textContent = s.noteMode ? '✏️ 메모 켜짐' : '✏️ 메모';
+  noteBtn.classList.toggle('ring-2', s.noteMode);
+  noteBtn.classList.toggle('ring-indigo-400', s.noteMode);
+  const hintBtn = document.getElementById('sudoku-ad-hint-btn');
+  const noHint = s.finished || s.hints >= SDK_MAX_HINTS;
+  hintBtn.disabled = noHint;
+  hintBtn.classList.toggle('opacity-50', noHint);
+}
+
+function selectSudokuCell(i) {
+  if (sudokuState.finished) return;
+  sudokuState.selected = i;
+  renderSudoku();
+}
+
+function toggleSudokuNotes() {
+  if (sudokuState.finished) return;
+  Sound.click();
+  sudokuState.noteMode = !sudokuState.noteMode;
+  renderSudoku();
+}
+
+function clearPeerNotes(i, v) {
+  const s = sudokuState, r = Math.floor(i / 9), c = i % 9, b = sdkBox(i);
+  for (let k = 0; k < 81; k++) {
+    if (Math.floor(k / 9) === r || k % 9 === c || sdkBox(k) === b) s.notes[k] &= ~(1 << v);
+  }
+}
+
+function inputSudoku(n) {
+  const s = sudokuState;
+  if (s.finished || s.selected === null) return;
+  const i = s.selected;
+  if (s.puzzle[i]) { showToast('처음부터 있던 숫자는 바꿀 수 없어요'); return; }
+  if (s.values[i] && s.values[i] === s.solution[i]) return; // 이미 맞힌 칸
+  if (s.noteMode) {
+    Sound.click();
+    s.values[i] = 0;
+    s.notes[i] ^= 1 << n;
+  } else {
+    s.values[i] = n;
+    s.notes[i] = 0;
+    if (n !== s.solution[i]) {
+      s.mistakes += 1;
+      Sound.wrong();
+    } else {
+      Sound.click();
+      clearPeerNotes(i, n);
+    }
+  }
+  saveSudokuProgress();
+  renderSudoku();
+  checkSudokuDone();
+}
+
+function eraseSudoku() {
+  const s = sudokuState;
+  if (s.finished || s.selected === null) return;
+  const i = s.selected;
+  if (s.puzzle[i] || (s.values[i] && s.values[i] === s.solution[i])) return;
+  Sound.click();
+  s.values[i] = 0;
+  s.notes[i] = 0;
+  saveSudokuProgress();
+  renderSudoku();
+}
+
+function sudokuHintTarget() {
+  const s = sudokuState;
+  if (s.selected !== null && s.values[s.selected] !== s.solution[s.selected]) return s.selected;
+  const k = s.values.findIndex((v, i) => v !== s.solution[i]);
+  return k >= 0 ? k : null;
+}
+
+function applySudokuHint() {
+  const s = sudokuState;
+  if (s.finished || s.hints >= SDK_MAX_HINTS) return;
+  const i = sudokuHintTarget();
+  if (i === null) return;
+  s.values[i] = s.solution[i];
+  s.notes[i] = 0;
+  clearPeerNotes(i, s.solution[i]);
+  s.hints += 1;
+  s.selected = i;
+  saveSudokuProgress();
+  renderSudoku();
+  showToast(`💡 ${Math.floor(i / 9) + 1}행 ${i % 9 + 1}열을 채웠어요`);
+  checkSudokuDone();
+}
+
+function checkSudokuDone() {
+  const s = sudokuState;
+  if (s.finished || !s.values.every((v, i) => v === s.solution[i])) return;
+  s.finished = true;
+  clearInterval(s.timerId);
+  const lvRes = { timeSec: Math.max(1, Math.floor((Date.now() - s.startTime) / 1000)), mistakes: s.mistakes, hints: s.hints };
+  recordSudokuLevel(s.levelKey, lvRes);
+  renderSudoku();
+  setTimeout(() => showSudokuResultModal(s.levelKey), 400);
+}
+
+// 첫 판: 오늘 기록(연속 출석·완료 수)에 반영. 두 번째 판부터는 단계 기록만 추가.
+function recordSudokuLevel(levelKey, lvRes) {
+  const dayData = getDayData(activeDateKey);
+  clearProgress(`sudoku:${levelKey}`);
+  if (!dayData.sudoku) {
+    recordGameCompletion('sudoku', {
+      won: true, levels: { [levelKey]: lvRes }, level: SDK_LEVELS[levelKey].label,
+      timeSec: lvRes.timeSec, mistakes: lvRes.mistakes, hints: lvRes.hints, usedAd: lvRes.hints > 0
+    });
+    return;
+  }
+  if (!dayData.sudoku.levels) dayData.sudoku.levels = {};
+  if (dayData.sudoku.levels[levelKey]) return;
+  dayData.sudoku.levels[levelKey] = lvRes;
+  if (lvRes.hints === 0) unlockBadge('no_hint');
+  Sound.correct();
+  Confetti.fire(SDK_ORDER.every(k => dayData.sudoku.levels[k]) ? 110 : 55);
+  saveState();
+  renderHub();
+}
+
+function sudokuShareLine(r) {
+  const L = (r && r.levels) || {};
+  const cleared = SDK_ORDER.filter(k => L[k]);
+  return `${SDK_ORDER.map(k => (L[k] ? '🟩' : '⬜')).join('')} ${cleared.map(k => `${SDK_LEVELS[k].short} ${fmtClock(L[k].timeSec)}`).join(' · ')}`;
+}
+
+function showSudokuResultModal(levelKey) {
+  const meta = getActiveMeta();
+  const L = sudokuDayLevels(getDayData(activeDateKey)), res = L[levelKey];
+  const left = SDK_ORDER.filter(k => !L[k]).map(k => SDK_LEVELS[k].short);
+  const grade = res.mistakes === 0 && res.hints === 0 ? '완벽한 풀이 🏅' : res.mistakes + res.hints <= 2 ? '깔끔한 풀이' : '완주 성공';
+  openResultModal({
+    icon: left.length ? '🧮' : '👑',
+    title: `스도쿠 ${SDK_LEVELS[levelKey].short} 완성! ${fmtClock(res.timeSec)}`,
+    subtitle: `${SDK_LEVELS[levelKey].label} · 실수 ${res.mistakes} · 힌트 ${res.hints} · ${grade}` +
+      (left.length ? ` · 남은 단계: ${left.join('·')} (허브에서 스도쿠를 다시 누르면 이어서 도전)` : ' · 하·중·상 3판 완주!'),
+    shareText: `🧮 데일리 챌린지 스도쿠 ${meta.episodeStr}\n${sudokuShareLine(getDayData(activeDateKey).sudoku)}\n🏆 ${grade}\n\n오늘 스도쿠 상 단계, 몇 분 만에 풀 수 있어? ⏱\n👉 ${GAME_URL}`
+  });
+}
+
+// 키보드(PC): 숫자, 지우기, 방향키, N=메모
+document.addEventListener('keydown', e => {
+  const scr = document.getElementById('screen-sudoku');
+  if (!scr || scr.classList.contains('hidden') || sudokuState.finished) return;
+  if (/^[1-9]$/.test(e.key)) { inputSudoku(Number(e.key)); e.preventDefault(); }
+  else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { eraseSudoku(); e.preventDefault(); }
+  else if (e.key === 'n' || e.key === 'N') toggleSudokuNotes();
+  else if (e.key.startsWith('Arrow') && sudokuState.selected !== null) {
+    const i = sudokuState.selected, r = Math.floor(i / 9), c = i % 9;
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    selectSudokuCell(((r + d[0] + 9) % 9) * 9 + ((c + d[1] + 9) % 9));
+    e.preventDefault();
+  }
+});
