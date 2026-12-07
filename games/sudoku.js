@@ -12,6 +12,7 @@ const SDK_LEVELS = {
 };
 const SDK_ORDER = ['easy', 'normal', 'hard'];
 const SDK_MAX_HINTS = 3; // 판마다
+const SDK_MISTAKE_STEP = 3; // 실수 3번마다 광고를 봐야 이어서 풀 수 있음
 
 const sdkBox = i => Math.floor(Math.floor(i / 9) / 3) * 3 + Math.floor((i % 9) / 3);
 const sdkBits = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
@@ -102,7 +103,7 @@ function sudokuInProgress(dayData = getDayData()) {
 function saveSudokuProgress() {
   const s = sudokuState;
   if (s.finished) return;
-  setProgress(`sudoku:${s.levelKey}`, { values: s.values, notes: s.notes, mistakes: s.mistakes, hints: s.hints, startTime: s.startTime });
+  setProgress(`sudoku:${s.levelKey}`, { values: s.values, notes: s.notes, mistakes: s.mistakes, hints: s.hints, startTime: s.startTime, mistakeLimit: s.mistakeLimit });
 }
 function updateSudokuTimer() {
   document.getElementById('sudoku-timer').textContent = fmtClock((Date.now() - sudokuState.startTime) / 1000);
@@ -126,6 +127,7 @@ function initSudokuGame(levelKey) {
     mistakes: finishedRes ? finishedRes.mistakes : saved ? saved.mistakes : 0,
     hints: finishedRes ? finishedRes.hints : saved ? saved.hints : 0,
     startTime: saved ? saved.startTime : Date.now(),
+    mistakeLimit: saved && saved.mistakeLimit ? saved.mistakeLimit : SDK_MISTAKE_STEP,
     selected: null, noteMode: false, finished: Boolean(finishedRes), timerId: null
   };
   document.getElementById('sudoku-ep-badge').textContent = meta.episodeStr;
@@ -152,10 +154,10 @@ function renderSudokuLevels() {
   const done = sudokuDayLevels(), prog = sudokuInProgress();
   document.getElementById('sudoku-levels').innerHTML = SDK_ORDER.map(k => {
     const lv = SDK_LEVELS[k], cur = sudokuState.levelKey === k, r = done[k];
-    const sub = r ? `✅ ${fmtClock(r.timeSec)}` : prog.includes(k) ? '⏸️ 진행 중' : `빈칸 ${81 - lv.clues}개`;
-    return `<button onclick="switchSudokuLevel('${k}')" class="tactile flex-1 rounded-2xl py-2 border-2 ${cur ? 'border-sky-500 bg-sky-50 dark:bg-sky-500/15' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'}">
-      <div class="text-[0.9375rem] font-black ${cur ? 'text-sky-700 dark:text-sky-300' : 'text-slate-700 dark:text-slate-200'}">${lv.short} <span class="text-[0.6875rem] font-bold opacity-70">${lv.label.split(' · ')[1]}</span></div>
-      <div class="text-[0.6875rem] font-bold ${r ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${sub}</div>
+    const sub = r ? `✅ ${fmtClock(r.timeSec)}` : prog.includes(k) ? '⏸ 진행 중' : `빈칸 ${81 - lv.clues}`;
+    return `<button onclick="switchSudokuLevel('${k}')" class="tactile ${cur ? 'on' : ''}">
+      <div class="text-[0.875rem] font-black ${cur ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-500 dark:text-slate-400'}">${lv.short} <span class="text-[0.6875rem] font-bold opacity-75">${lv.label.split(' · ')[1]}</span></div>
+      <div class="text-[0.625rem] font-bold ${r ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${sub}</div>
     </button>`;
   }).join('');
 }
@@ -164,42 +166,47 @@ function renderSudoku() {
   renderSudokuLevels();
   const s = sudokuState, sel = s.selected;
   const selVal = sel !== null ? s.values[sel] : 0;
-  const cells = [];
-  for (let i = 0; i < 81; i++) {
+  const cellHtml = i => {
     const r = Math.floor(i / 9), c = i % 9, v = s.values[i];
     const given = s.puzzle[i] !== 0;
     const wrong = !given && v && v !== s.solution[i];
     const related = sel !== null && (Math.floor(sel / 9) === r || sel % 9 === c || sdkBox(sel) === sdkBox(i));
     const same = selVal && v === selVal;
-    let bg = '#ffffff';
-    if (related) bg = '#eef2ff';
-    if (same) bg = '#c7d2fe';
-    if (i === sel) bg = '#a5b4fc';
-    const bt = r % 3 === 0 ? 2.5 : 0.6, bl = c % 3 === 0 ? 2.5 : 0.6, bb = r === 8 ? 2.5 : 0, br = c === 8 ? 2.5 : 0;
-    const style = `background:${bg};border-top:${bt}px solid #334155;border-left:${bl}px solid #334155;border-bottom:${bb}px solid #334155;border-right:${br}px solid #334155;`;
+    const cls = ['sdk-cell', i === sel ? 'sel' : wrong ? 'bad' : same ? 'same' : related ? 'rel' : ''].join(' ');
     let inner = '';
-    if (v) inner = `<span class="sdk-v" style="color:${given ? '#0f172a' : wrong ? '#e11d48' : '#2563eb'};font-weight:${given ? 800 : 700}">${v}</span>`;
+    if (v) inner = `<span class="sdk-v${given ? ' given' : wrong ? ' wrong' : ''}">${v}</span>`;
     else if (s.notes[i]) {
-      inner = `<span class="sdk-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${s.notes[i] & (1 << n) ? n : ''}</i>`).join('')}</span>`;
+      inner = `<span class="sdk-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i${s.notes[i] & (1 << n) && n === selVal ? ' class="sdk-note-hit"' : ''}>${s.notes[i] & (1 << n) ? n : ''}</i>`).join('')}</span>`;
     }
-    cells.push(`<button class="sdk-cell" style="${style}" onclick="selectSudokuCell(${i})" aria-label="${r + 1}행 ${c + 1}열">${inner}</button>`);
+    return `<button class="${cls}" onclick="selectSudokuCell(${i})" aria-label="${r + 1}행 ${c + 1}열">${inner}</button>`;
+  };
+  const boxes = [];
+  for (let b = 0; b < 9; b++) {
+    const br = Math.floor(b / 3) * 3, bc = (b % 3) * 3, idx = [];
+    for (let k = 0; k < 9; k++) idx.push((br + Math.floor(k / 3)) * 9 + bc + (k % 3));
+    boxes.push(`<div class="sdk-box">${idx.map(cellHtml).join('')}</div>`);
   }
-  document.getElementById('sudoku-grid').innerHTML = cells.join('');
+  const grid = document.getElementById('sudoku-grid');
+  grid.innerHTML = boxes.join('');
+  grid.classList.toggle('sdk-solved', Boolean(s.finished));
 
   // 숫자판: 다 채운 숫자는 흐리게
   const counts = new Array(10).fill(0);
   s.values.forEach((v, i) => { if (v && v === s.solution[i]) counts[v]++; });
+  const locked = sudokuLocked();
   document.getElementById('sudoku-pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `
-    <button onclick="inputSudoku(${n})" class="tactile sdk-key ${counts[n] >= 9 ? 'opacity-30' : ''}">
+    <button onclick="inputSudoku(${n})" ${counts[n] >= 9 || locked || s.finished ? 'disabled' : ''} class="${counts[n] >= 9 || locked || s.finished ? '' : 'tactile '}sdk-key ${counts[n] >= 9 ? 'sdk-key-done' : locked ? 'opacity-40' : ''}">
       <b>${n}</b><small>${9 - counts[n]}</small>
     </button>`).join('');
-  document.getElementById('sudoku-mistakes').textContent = s.finished ? `완성! 실수 ${s.mistakes} · 힌트 ${s.hints}` : `실수 ${s.mistakes} · 힌트 ${s.hints}/${SDK_MAX_HINTS}`;
+  document.getElementById('sudoku-mistakes').textContent = s.finished ? `완성! 실수 ${s.mistakes} · 힌트 ${s.hints}` : `실수 ${s.mistakes}/${s.mistakeLimit} · 힌트 ${s.hints}/${SDK_MAX_HINTS}`;
+  const lockBox = document.getElementById('sudoku-lock');
+  lockBox.classList.toggle('hidden', !locked || s.finished);
+  document.getElementById('sudoku-lock-count').textContent = s.mistakes;
   const noteBtn = document.getElementById('sudoku-note-btn');
-  noteBtn.textContent = s.noteMode ? '✏️ 메모 켜짐' : '✏️ 메모';
-  noteBtn.classList.toggle('ring-2', s.noteMode);
-  noteBtn.classList.toggle('ring-indigo-400', s.noteMode);
+  document.getElementById('sudoku-note-label').textContent = s.noteMode ? '메모 ON' : '메모';
+  noteBtn.classList.toggle('on', s.noteMode);
   const hintBtn = document.getElementById('sudoku-ad-hint-btn');
-  const noHint = s.finished || s.hints >= SDK_MAX_HINTS;
+  const noHint = s.finished || locked || s.hints >= SDK_MAX_HINTS;
   hintBtn.disabled = noHint;
   hintBtn.classList.toggle('opacity-50', noHint);
 }
@@ -224,9 +231,27 @@ function clearPeerNotes(i, v) {
   }
 }
 
+function sudokuLocked() {
+  const s = sudokuState;
+  return Boolean(s && !s.finished && s.mistakeLimit && s.mistakes >= s.mistakeLimit);
+}
+function sudokuDigitDone(n) {
+  const s = sudokuState;
+  return s.values.filter((v, i) => v === n && v === s.solution[i]).length >= 9;
+}
+function continueSudokuAfterAd() {
+  const s = sudokuState;
+  if (!sudokuLocked()) return;
+  s.mistakeLimit = s.mistakes + SDK_MISTAKE_STEP;
+  saveSudokuProgress();
+  renderSudoku();
+  showToast(`실수 ${SDK_MISTAKE_STEP}번을 더 할 수 있어요. 힘내세요! 💪`);
+}
 function inputSudoku(n) {
   const s = sudokuState;
   if (s.finished || s.selected === null) return;
+  if (sudokuLocked()) { showToast('실수 한도에 닿았어요. 광고를 보면 이어서 풀 수 있어요'); return; }
+  if (sudokuDigitDone(n)) return;
   const i = s.selected;
   if (s.puzzle[i]) { showToast('처음부터 있던 숫자는 바꿀 수 없어요'); return; }
   if (s.values[i] && s.values[i] === s.solution[i]) return; // 이미 맞힌 칸
@@ -240,6 +265,7 @@ function inputSudoku(n) {
     if (n !== s.solution[i]) {
       s.mistakes += 1;
       Sound.wrong();
+      if (sudokuLocked()) showToast(`실수 ${s.mistakes}번! 이어서 풀려면 광고를 봐 주세요`);
     } else {
       Sound.click();
       clearPeerNotes(i, n);
@@ -252,7 +278,7 @@ function inputSudoku(n) {
 
 function eraseSudoku() {
   const s = sudokuState;
-  if (s.finished || s.selected === null) return;
+  if (s.finished || s.selected === null || sudokuLocked()) return;
   const i = s.selected;
   if (s.puzzle[i] || (s.values[i] && s.values[i] === s.solution[i])) return;
   Sound.click();

@@ -990,7 +990,7 @@ let brState = { finished: true, questions: [], results: [] };
 
 function saveBrainyProgress() {
   const s = brState;
-  setProgress('brainy', { results: s.results, wrongs: s.wrongs, hintShown: s.hintShown, startTime: s.startTime, phase: s.phase });
+  setProgress('brainy', { results: s.results, wrongs: s.wrongs, log: s.log, hintShown: s.hintShown, startTime: s.startTime, phase: s.phase });
 }
 function updateBrainyTimer() {
   const sec = Math.floor((Date.now() - brState.startTime) / 1000);
@@ -1003,6 +1003,7 @@ function initBrainyGame() {
     questions: generateBrainy(rngFor('brainy', meta.seedKey)),
     results: saved ? saved.results.slice() : [],
     wrongs: saved ? saved.wrongs.slice() : [],
+    log: saved && saved.log ? saved.log.slice() : [],
     hintShown: saved ? Boolean(saved.hintShown) : false,
     startTime: saved ? saved.startTime : Date.now(),
     phase: saved ? saved.phase || 'answer' : 'answer',
@@ -1011,17 +1012,25 @@ function initBrainyGame() {
   if (brState.results.length >= brState.questions.length && brState.phase !== 'review') { finishBrainyGame(); return false; }
   if (saved) showToast('⏸️ 이어서 진행합니다'); else saveBrainyProgress();
   renderBrainy();
+  setBrainyPadTool('pen');
+  clearBrainyPad();
+  requestAnimationFrame(() => { setupBrainyPad(); clearBrainyPad(); });
   clearInterval(brState.timerId);
   updateBrainyTimer();
   brState.timerId = setInterval(updateBrainyTimer, 250);
   return true;
 }
 function brCurrentStep() {
+  if (brState.reviewMode) return brState.reviewStep;
   return brState.phase === 'review' ? brState.results.length - 1 : brState.results.length;
 }
 function renderBrainy() {
   const s = brState, step = brCurrentStep(), q = s.questions[step];
   document.getElementById('br-step-badge').textContent = `${step + 1}/${s.questions.length}`;
+  document.getElementById('br-progress').style.width = `${((s.reviewMode ? step + 1 : s.results.length) / s.questions.length) * 100}%`;
+  document.getElementById('br-review-nav').classList.toggle('hidden', !s.reviewMode);
+  document.getElementById('br-next-btn').classList.toggle('hidden', Boolean(s.reviewMode));
+  document.getElementById('br-ad-hint-btn').classList.toggle('hidden', Boolean(s.reviewMode));
   document.getElementById('br-diff-badge').textContent = q.diff;
   document.getElementById('br-type').textContent = q.type;
   document.getElementById('br-prompt').textContent = q.prompt;
@@ -1050,7 +1059,8 @@ function renderBrainy() {
     document.getElementById('br-review-title').innerHTML = r === 'fail'
       ? `<span class="text-rose-500">😵 아쉬워요! 정답은 <b>${esc(q.display)}</b></span>`
       : `<span class="text-emerald-600 dark:text-emerald-400">🎉 정답! <b>${esc(q.display)}</b>${r === 'retry' ? ' <small class="text-amber-500">(재도전 성공)</small>' : ''}</span>`;
-    document.getElementById('br-review-ex').textContent = q.ex;
+    const mine = s.log && s.log[step] && s.log[step].wrongs && s.log[step].wrongs.length ? `\n✍️ 내가 쓴 오답: ${s.log[step].wrongs.join(', ')}` : '';
+    document.getElementById('br-review-ex').textContent = q.ex + (s.reviewMode ? mine : '');
     document.getElementById('br-next-btn').textContent = s.results.length >= s.questions.length ? '결과 보기 🏁' : '다음 문제 ▶';
   }
   const adBtn = document.getElementById('br-ad-hint-btn');
@@ -1068,6 +1078,7 @@ function submitBrainy(e) {
   const q = s.questions[s.results.length];
   if (brIsCorrect(q, raw)) {
     s.results.push(s.wrongs.length === 0 ? 'first' : 'retry');
+    s.log.push({ wrongs: s.wrongs.slice() });
     s.phase = 'review';
     Sound.correct();
   } else {
@@ -1076,7 +1087,7 @@ function submitBrainy(e) {
     Sound.wrong();
     const box = document.getElementById('br-form');
     box.classList.remove('animate-shake'); void box.offsetWidth; box.classList.add('animate-shake');
-    if (s.wrongs.length >= BR_MAX_TRIES) { s.results.push('fail'); s.phase = 'review'; }
+    if (s.wrongs.length >= BR_MAX_TRIES) { s.results.push('fail'); s.log.push({ wrongs: s.wrongs.slice() }); s.phase = 'review'; }
     else showToast(`땡! 기회가 ${BR_MAX_TRIES - s.wrongs.length}번 남았어요`);
   }
   saveBrainyProgress();
@@ -1091,6 +1102,7 @@ function nextBrainy() {
   s.phase = 'answer'; s.wrongs = []; s.hintShown = false;
   saveBrainyProgress();
   renderBrainy();
+  clearBrainyPad();
 }
 function applyBrainyHint() {
   if (brState.finished || brState.hintShown || brState.phase !== 'answer') return;
@@ -1109,6 +1121,7 @@ function finishBrainyGame() {
     firstTry: results.filter(r => r === 'first').length,
     timeSec: Math.max(1, Math.floor((Date.now() - brState.startTime) / 1000)),
     emoji: results.map(r => (r === 'first' ? '🟦' : r === 'retry' ? '🟨' : '🟥')).join(''),
+    results, log: (brState.log || []).slice(0, total),
     grade: score === total && results.every(r => r === 'first') ? '번뜩 천재 💡' : score === total ? 'S등급' : score >= total - 1 ? 'A등급' : score >= Math.ceil(total * 0.6) ? 'B등급' : 'C등급 · 내일 다시!'
   };
   recordGameCompletion('brainy', res);
@@ -1117,9 +1130,82 @@ function finishBrainyGame() {
 function showBrainyResultModal(res) {
   const meta = getActiveMeta();
   openResultModal({
+    review: () => reviewBrainy(res),
     icon: res.score === res.total ? '💡' : '🤔',
     title: `번뜩 사고력 ${res.score} / ${res.total} 정답!`,
     subtitle: `소요 시간 ${fmtClock(res.timeSec)} · ${res.grade}`,
     shareText: `💡 데일리 챌린지 번뜩 사고력 ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${fmtClock(res.timeSec)})\n🏆 ${res.grade}\n\n마지막 문제, 너는 한 번에 풀 수 있을까? 🤔\n👉 ${GAME_URL}`
   });
+}
+
+/* ---------- 손글씨 메모장 ---------- */
+const brPad = { tool: 'pen', drawing: false, last: null, ready: false };
+function setupBrainyPad() {
+  const cv = document.getElementById('br-pad');
+  if (!cv) return;
+  const fit = () => {
+    const r = cv.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (cv.width === w && cv.height === h) return;
+    const keep = cv.width ? cv.toDataURL() : null;
+    cv.width = w; cv.height = h;
+    if (keep && brPad.ready) { const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, w, h); img.src = keep; }
+  };
+  brPad.fit = fit;
+  if (brPad.ready) { fit(); return; }
+  brPad.ready = true;
+  const pos = e => { const r = cv.getBoundingClientRect(), dpr = cv.width / r.width; return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  const line = (a, b) => {
+    const ctx = cv.getContext('2d'), dpr = cv.width / cv.getBoundingClientRect().width;
+    ctx.globalCompositeOperation = brPad.tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = (brPad.tool === 'eraser' ? 22 : 3) * dpr;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); fit(); cv.setPointerCapture(e.pointerId); brPad.drawing = true; brPad.last = pos(e); line(brPad.last, [brPad.last[0] + 0.1, brPad.last[1]]); });
+  cv.addEventListener('pointermove', e => { if (!brPad.drawing) return; e.preventDefault(); const p = pos(e); line(brPad.last, p); brPad.last = p; });
+  const end = () => { brPad.drawing = false; brPad.last = null; };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  window.addEventListener('resize', () => { if (!document.getElementById('screen-brainy').classList.contains('hidden')) fit(); });
+  fit();
+}
+function setBrainyPadTool(tool) {
+  brPad.tool = tool;
+  const on = 'bg-slate-900 text-white dark:bg-yellow-400 dark:text-slate-900', off = 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
+  [['pen', 'br-pad-pen'], ['eraser', 'br-pad-eraser']].forEach(([t, id]) => {
+    const b = document.getElementById(id);
+    (t === tool ? off : on).split(' ').forEach(c => b.classList.remove(c));
+    (t === tool ? on : off).split(' ').forEach(c => b.classList.add(c));
+  });
+}
+function clearBrainyPad() {
+  const cv = document.getElementById('br-pad');
+  if (cv && cv.width) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+}
+
+/* ---------- 다 푼 문제 다시 보기 ---------- */
+function reviewBrainy(res) {
+  const meta = getActiveMeta();
+  clearInterval(brState.timerId);
+  const questions = generateBrainy(rngFor('brainy', meta.seedKey));
+  const fromEmoji = [...(res.emoji || '')].filter(ch => ch.trim()).map(ch => (ch === '🟦' ? 'first' : ch === '🟨' ? 'retry' : 'fail'));
+  brState = {
+    questions, results: res.results || fromEmoji, log: res.log || [], wrongs: [], hintShown: false,
+    phase: 'review', reviewMode: true, reviewStep: 0, finished: true, timerId: null, startTime: Date.now()
+  };
+  document.getElementById('br-timer').textContent = fmtClock(res.timeSec || 0);
+  renderBrainy();
+  switchScreen('screen-brainy');
+  requestAnimationFrame(() => { setupBrainyPad(); clearBrainyPad(); });
+}
+function stepBrainyReview(d) {
+  if (!brState.reviewMode) return;
+  const n = brState.questions.length;
+  brState.reviewStep = (brState.reviewStep + d + n) % n;
+  Sound.click();
+  renderBrainy();
 }
