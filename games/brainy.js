@@ -1,6 +1,6 @@
 /* =========================================================================
    데일리 챌린지 — 💡 번뜩 사고력 (문제적 남자 스타일 창의 문제, 답 직접 입력)
-   하루 5문제(쉬움·쉬움·보통·보통·어려움). 스타일 25가지(BR_STYLES) 중 서로 다른 5가지를
+   하루 5문제(쉬움·쉬움·보통·보통·어려움). 스타일 45가지(BR_STYLES, 20가지는 2026-12-09부터) 중 서로 다른 5가지를
    날마다 무작위로 골라 아무 칸에나 배치 — 같은 스타일이 같은 자리에 고정되지 않음.
    각 스타일은 칸의 난이도에 맞춰 쉬움·보통·어려움으로 만들어짐.
    생성 문제는 모두 날짜 시드로 만들고, 답이 하나뿐인지 검사한 것만 냅니다.
@@ -904,6 +904,507 @@ function brAgeQuestion(rng, diff) {
   return null;
 }
 
+/* =========================================================================
+   추가 스타일 12가지 (2026-12-09부터 출제)
+========================================================================= */
+const brTimeAnswers = (h24, m) => {
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12, mm = String(m).padStart(2, '0');
+  const ampm = h24 < 12 ? '오전' : '오후';
+  return [`${ampm}${h12}시${m ? m + '분' : ''}`, `${ampm}${h12}:${mm}`, `${h24}:${mm}`, `${h24}시${m ? m + '분' : ''}`, `${String(h24).padStart(2, '0')}:${mm}`];
+};
+const brTimeText = (h24, m) => `${h24 < 12 ? '오전' : '오후'} ${h24 % 12 === 0 ? 12 : h24 % 12}시${m ? ` ${m}분` : ''}`;
+
+/* ---------- 25. 시간 계산 ---------- */
+function brTimeCalcQuestion(rng, diff) {
+  const start = brInt(rng, 0, 23) * 60 + brPick(rng, [0, 10, 15, 20, 30, 40, 45, 50]);
+  let add, text, ex;
+  if (diff === 'EASY') { add = brInt(rng, 2, 9) * 60 + brPick(rng, [15, 30, 45]); }
+  else if (diff === 'MEDIUM') { add = brInt(rng, 10, 20) * 60 + brPick(rng, [5, 25, 35, 55]); }
+  else { add = brInt(rng, 25, 50) * 60 + brInt(rng, 1, 59); }
+  const end = (start + add) % 1440, sh = Math.floor(start / 60), sm = start % 60, eh = Math.floor(end / 60), em = end % 60;
+  const ah = Math.floor(add / 60), am = add % 60;
+  text = `지금은 ${brTimeText(sh, sm)}입니다. ${ah}시간 ${am}분 뒤는 몇 시 몇 분일까요?`;
+  ex = `${brTimeText(sh, sm)} + ${ah}시간 ${am}분 → ${brTimeText(eh, em)}${add >= 1440 ? ' (하루가 지남)' : ''}`;
+  return {
+    diff, type: '시간 계산', numeric: false, answers: brTimeAnswers(eh, em), display: brTimeText(eh, em), inputMode: 'text', placeholder: '예: 오후 3시 20분',
+    prompt: '오전·오후를 붙여 쓰세요. (24시 표기 15:20도 됨)', stem: `<div class="br-text">${text}</div>`,
+    hint: '분끼리 먼저 더해서 60분이 넘으면 1시간으로 올리고, 시간이 12시·24시를 넘는지 확인하세요.', ex
+  };
+}
+
+/* ---------- 26. 거울 시계 ---------- */
+function brMirrorClockQuestion(rng, diff) {
+  const h = brInt(rng, 1, 11), m = diff === 'EASY' ? brPick(rng, [0, 30]) : diff === 'MEDIUM' ? brInt(rng, 1, 11) * 5 : brInt(rng, 1, 59);
+  let total = (12 * 60 - (h * 60 + m)) % 720;
+  if (total === 0) total = 720;
+  const rh = Math.floor(total / 60) || 12, rm = total % 60;
+  const svg = brClockSvg(h, m).replace('<svg ', '<svg style="transform:scaleX(-1)" ');
+  const ans = [`${rh}시${rm ? rm + '분' : ''}`, `${rh}:${String(rm).padStart(2, '0')}`, `${rh + 12}:${String(rm).padStart(2, '0')}`];
+  return {
+    diff, type: '거울 시계', numeric: false, answers: ans, display: `${rh}시${rm ? ` ${rm}분` : ''}`, inputMode: 'text', placeholder: '예: 4시 20분',
+    prompt: '숫자가 없는 벽시계를 거울로 본 모습입니다. 실제 시각은 몇 시 몇 분일까요?', stem: svg,
+    hint: '거울에 비친 시각과 실제 시각을 더하면 항상 12시가 됩니다.',
+    ex: `거울 속 바늘은 ${h}시${m ? ` ${m}분` : ''}을 가리킵니다. 12시 − ${h}시${m ? ` ${m}분` : ''} = ${rh}시${rm ? ` ${rm}분` : ''}`
+  };
+}
+
+/* ---------- 27. 만남 문제 (속력) ---------- */
+function brMeetQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    const a = brInt(rng, 2, 9) * 10, b = brInt(rng, 2, 9) * 10;
+    let text, ans, ex;
+    if (diff === 'EASY') {
+      const tm = brInt(rng, 2, 6), D = (a + b) * tm;
+      text = `${D}m 떨어진 두 사람이 마주 보고 동시에 걷기 시작합니다. 한 사람은 1분에 ${a}m, 다른 사람은 1분에 ${b}m를 걷습니다. 몇 분 뒤에 만날까요?`;
+      ans = tm; ex = `1분에 ${a} + ${b} = ${a + b}m씩 가까워짐 → ${D} ÷ ${a + b} = ${tm}분`;
+    } else if (diff === 'MEDIUM') {
+      if (a === b) continue;
+      const fast = Math.max(a, b), slow = Math.min(a, b), head = brInt(rng, 2, 6) * (fast - slow);
+      text = `동생이 1분에 ${slow}m로 먼저 출발해 ${head}m 앞서 있을 때, 형이 같은 길을 1분에 ${fast}m로 따라가기 시작합니다. 형은 몇 분 뒤에 동생을 따라잡을까요?`;
+      ans = head / (fast - slow); ex = `1분에 ${fast} − ${slow} = ${fast - slow}m씩 좁혀짐 → ${head} ÷ ${fast - slow} = ${ans}분`;
+    } else {
+      const L = brInt(rng, 6, 20) * 50, v = brInt(rng, 10, 25), tt = brInt(rng, 20, 60), T = v * tt - L;
+      if (T < 100) continue;
+      text = `길이 ${L}m인 기차가 초속 ${v}m로 달려 터널을 완전히 빠져나오는 데(기차 앞이 들어갈 때부터 꼬리가 나올 때까지) ${tt}초가 걸렸습니다. 터널의 길이는 몇 m일까요?`;
+      ans = T; ex = `달린 거리 = ${v} × ${tt} = ${v * tt}m = 터널 + 기차 길이 → 터널 = ${v * tt} − ${L} = ${T}m`;
+    }
+    return {
+      diff, type: '속력 계산', numeric: true, answers: [String(ans)], display: String(ans),
+      prompt: '거리 = 빠르기 × 시간을 이용해 보세요.', stem: `<div class="br-text">${text}</div>`,
+      hint: '마주 볼 때는 두 빠르기를 더하고, 따라갈 때는 빼요. 기차는 자기 길이만큼 더 달려야 다 빠져나옵니다.', ex
+    };
+  }
+  return null;
+}
+
+/* ---------- 28. 로마 숫자 ---------- */
+function brToRoman(n) {
+  const T = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let s = '';
+  for (const [v, r] of T) while (n >= v) { s += r; n -= v; }
+  return s;
+}
+function brRomanQuestion(rng, diff) {
+  const n = diff === 'EASY' ? brInt(rng, 12, 39) : diff === 'MEDIUM' ? brInt(rng, 40, 399) : brInt(rng, 400, 2999);
+  if (diff === 'HARD' && rng() < 0.5) {
+    const a = brInt(rng, 40, 999), b = brInt(rng, 40, 999);
+    return {
+      diff, type: '로마 숫자', numeric: true, answers: [String(a + b)], display: String(a + b),
+      prompt: '로마 숫자 두 개를 더한 값을 아라비아 숫자로 쓰세요.',
+      stem: `<div class="br-text" style="text-align:center">I=1, V=5, X=10, L=50, C=100, D=500, M=1000<br>(작은 수가 큰 수 앞에 오면 뺌: IV=4, XC=90)</div>${brBig(`${brToRoman(a)} + ${brToRoman(b)} = <span class="br-q">?</span>`)}`,
+      hint: '큰 자리부터 끊어 읽으세요. 예: CDXLIV = CD(400) + XL(40) + IV(4)',
+      ex: `${brToRoman(a)} = ${a}, ${brToRoman(b)} = ${b} → ${a + b}`
+    };
+  }
+  return {
+    diff, type: '로마 숫자', numeric: true, answers: [String(n)], display: String(n),
+    prompt: '로마 숫자를 아라비아 숫자로 쓰세요.',
+    stem: `<div class="br-text" style="text-align:center">I=1, V=5, X=10, L=50, C=100, D=500, M=1000<br>(작은 수가 큰 수 앞에 오면 뺌: IV=4, XC=90)</div>${brBig(`${brToRoman(n)} = <span class="br-q">?</span>`)}`,
+    hint: '왼쪽부터 읽되, 바로 오른쪽에 더 큰 글자가 오면 그 작은 글자는 빼세요.',
+    ex: `${brToRoman(n)} = ${n}`
+  };
+}
+
+/* ---------- 29. 수 추리 (조건에 맞는 수 하나 찾기) ---------- */
+function brNumberGuessQuestion(rng, diff) {
+  const lo = diff === 'HARD' ? 100 : 10, hi = diff === 'HARD' ? 999 : 99;
+  const ds = n => [...String(n)].map(Number);
+  const conds = [
+    { t: '홀수입니다', f: n => n % 2 === 1 }, { t: '짝수입니다', f: n => n % 2 === 0 },
+    ...[3, 4, 5, 6, 7, 9].map(k => ({ t: `${k}의 배수입니다`, f: n => n % k === 0 })),
+    ...[3, 4, 6, 7].map(k => ({ t: `${k}의 배수가 아닙니다`, f: n => n % k !== 0 })),
+    ...[5, 8, 10, 12, 15, 18].map(k => ({ t: `각 자리 숫자의 합이 ${k}입니다`, f: n => ds(n).reduce((a, b) => a + b, 0) === k })),
+    { t: '각 자리 숫자가 모두 다릅니다', f: n => new Set(String(n)).size === String(n).length },
+    { t: '숫자를 거꾸로 써도 같은 수입니다', f: n => String(n) === [...String(n)].reverse().join('') },
+    { t: '일의 자리 숫자가 십의 자리 숫자보다 큽니다', f: n => ds(n).slice(-1)[0] > ds(n).slice(-2)[0] },
+    { t: '십의 자리 숫자가 일의 자리 숫자보다 큽니다', f: n => ds(n).slice(-2)[0] > ds(n).slice(-1)[0] },
+    ...[30, 50, 70, 200, 500, 800].map(k => ({ t: `${k}보다 큽니다`, f: n => n > k })),
+    ...[40, 60, 80, 300, 600].map(k => ({ t: `${k}보다 작습니다`, f: n => n < k })),
+    { t: '어떤 자연수를 두 번 곱한 수(제곱수)입니다', f: n => Number.isInteger(Math.sqrt(n)) }
+  ];
+  for (let t = 0; t < 400; t++) {
+    const target = brInt(rng, lo, hi);
+    const ok = conds.filter(c => c.f(target));
+    let cands = [];
+    for (let n = lo; n <= hi; n++) cands.push(n);
+    const used = [];
+    for (const c of seededShuffle(ok, rng)) {
+      const next = cands.filter(c.f);
+      if (next.length < cands.length) { cands = next; used.push(c); }
+      if (cands.length === 1) break;
+    }
+    const maxN = diff === 'EASY' ? 3 : diff === 'MEDIUM' ? 4 : 6;
+    if (cands.length !== 1 || used.length > maxN || used.length < 3) continue;
+    return {
+      diff, type: '수 추리', numeric: true, answers: [String(target)], display: String(target),
+      prompt: `조건을 모두 만족하는 ${lo === 10 ? '두' : '세'} 자리 수는 하나뿐입니다. 그 수는?`,
+      stem: `<div class="br-text">${used.map(c => `· ${c.t}.`).join('<br>')}</div>`,
+      hint: '가장 범위를 많이 줄이는 조건(합, 배수)부터 후보를 적어 보세요.',
+      ex: `모든 조건을 대입하면 남는 수는 ${target} 하나입니다.`
+    };
+  }
+  return null;
+}
+
+/* ---------- 30. 달력 퍼즐 ---------- */
+function brCalendarQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    let text, ans, ex;
+    if (diff === 'EASY') {
+      const mid = brInt(rng, 8, 24);
+      text = `달력에서 <b>세로로</b> 이어진 세 날짜를 더했더니 ${3 * mid}입니다. 가운데 날짜는?`;
+      ans = mid; ex = `세로로 이어진 날짜는 7씩 차이 납니다: (□−7) + □ + (□+7) = 3 × □ = ${3 * mid} → ${mid}일`;
+    } else if (diff === 'MEDIUM') {
+      const a = brInt(rng, 1, 23);
+      if (a % 7 === 0) continue;
+      const S = a + (a + 1) + (a + 7) + (a + 8);
+      text = `달력에서 2×2 네모 칸(가로 2칸 × 세로 2칸) 안의 네 날짜를 더했더니 ${S}입니다. 네모의 왼쪽 위 날짜는?`;
+      ans = a; ex = `왼쪽 위를 □라 하면 □ + (□+1) + (□+7) + (□+8) = 4□ + 16 = ${S} → □ = ${a}`;
+    } else {
+      const a = brInt(rng, 1, 15);
+      if (a % 7 > 5 || a % 7 === 0) continue;
+      const S = [0, 1, 2, 7, 8, 9, 14, 15, 16].reduce((acc, d) => acc + a + d, 0);
+      text = `달력에서 3×3 네모 칸 안의 아홉 날짜를 모두 더했더니 ${S}입니다. 네모의 한가운데 날짜는?`;
+      ans = a + 8; ex = `3×3 칸은 가운데 날짜를 중심으로 대칭이라 합 = 가운데 × 9 → ${S} ÷ 9 = ${a + 8}`;
+    }
+    return {
+      diff, type: '달력 퍼즐', numeric: true, answers: [String(ans)], display: `${ans}일`,
+      prompt: '달력은 한 주가 7일입니다.', stem: `<div class="br-text">${text}</div>`,
+      hint: '세로로 한 칸 내려가면 7, 가로로 한 칸 가면 1이 커집니다. 모르는 날짜를 □로 놓아 보세요.', ex
+    };
+  }
+  return null;
+}
+
+/* ---------- 31. 최단 경로 경우의 수 ---------- */
+function brPathsQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    const W = diff === 'EASY' ? brInt(rng, 2, 3) : brInt(rng, 3, 4), H = diff === 'EASY' ? 2 : brInt(rng, 2, 3);
+    const block = diff === 'HARD' ? [brInt(rng, 1, W - 1), brInt(rng, 1, H - 1)] : null; // 지나갈 수 없는 점
+    const ways = Array.from({ length: H + 1 }, () => new Array(W + 1).fill(0));
+    for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
+      if (block && x === block[0] && y === block[1]) { ways[y][x] = 0; continue; }
+      ways[y][x] = x === 0 && y === 0 ? 1 : (x ? ways[y][x - 1] : 0) + (y ? ways[y - 1][x] : 0);
+    }
+    const ans = ways[H][W];
+    if (ans < 3) continue;
+    const c = 40, P = (x, y) => [10 + x * c, 10 + (H - y) * c];
+    let g = '';
+    for (let x = 0; x <= W; x++) g += `<line x1="${P(x, 0)[0]}" y1="${P(x, 0)[1]}" x2="${P(x, H)[0]}" y2="${P(x, H)[1]}" stroke="#334155" stroke-width="2.5"/>`;
+    for (let y = 0; y <= H; y++) g += `<line x1="${P(0, y)[0]}" y1="${P(0, y)[1]}" x2="${P(W, y)[0]}" y2="${P(W, y)[1]}" stroke="#334155" stroke-width="2.5"/>`;
+    g += `<circle cx="${P(0, 0)[0]}" cy="${P(0, 0)[1]}" r="7" fill="#2563eb"/><text x="${P(0, 0)[0] - 4}" y="${P(0, 0)[1] + 22}" font-size="12" font-weight="800" fill="#2563eb">출발</text>`;
+    g += `<circle cx="${P(W, H)[0]}" cy="${P(W, H)[1]}" r="7" fill="#e11d48"/><text x="${P(W, H)[0] - 14}" y="${P(W, H)[1] - 12}" font-size="12" font-weight="800" fill="#e11d48">도착</text>`;
+    if (block) g += `<text x="${P(...block)[0]}" y="${P(...block)[1] + 6}" text-anchor="middle" font-size="18" font-weight="900" fill="#e11d48">✕</text>`;
+    return {
+      diff, type: '길 찾기', numeric: true, answers: [String(ans)], display: `${ans}가지`,
+      prompt: `선을 따라 오른쪽이나 위쪽으로만 가서 출발에서 도착까지 가는 방법은 모두 몇 가지일까요?${block ? ' (✕ 점은 지나갈 수 없음)' : ''}`,
+      stem: `<svg viewBox="0 0 ${W * c + 40} ${H * c + 40}" width="${W * c + 40}" height="${H * c + 40}">${g}</svg>`,
+      hint: '각 교차점까지 가는 방법 수 = 왼쪽 점의 방법 수 + 아래쪽 점의 방법 수. 출발점에서부터 차례로 적어 보세요.',
+      ex: `교차점마다 왼쪽과 아래쪽의 방법 수를 더해 가면 도착점은 ${ans}가지입니다.`
+    };
+  }
+  return null;
+}
+
+/* ---------- 32. 배수 세기 ---------- */
+function brMultiplesQuestion(rng, diff) {
+  const N = diff === 'EASY' ? brInt(rng, 3, 9) * 10 : diff === 'MEDIUM' ? brInt(rng, 10, 30) * 10 : brInt(rng, 20, 99) * 10;
+  const [a, b] = brPick(rng, [[2, 3], [3, 5], [2, 5], [3, 4], [4, 6], [3, 7]]);
+  const cnt = k => Math.floor(N / k);
+  const gcd = (x, y) => (y ? gcd(y, x % y) : x), l = a * b / gcd(a, b);
+  let text, ans, ex;
+  if (diff === 'EASY') { text = `1부터 ${N}까지의 수 중 ${a}의 배수이면서 ${b}의 배수인 수는 몇 개일까요?`; ans = cnt(l); ex = `${a}와 ${b}의 공배수 = ${l}의 배수 → ${N} ÷ ${l} = ${ans}개`; }
+  else if (diff === 'MEDIUM') { text = `1부터 ${N}까지의 수 중 ${a}의 배수이거나 ${b}의 배수인 수는 몇 개일까요?`; ans = cnt(a) + cnt(b) - cnt(l); ex = `${cnt(a)} + ${cnt(b)} − (둘 다인 ${l}의 배수 ${cnt(l)}개) = ${ans}개`; }
+  else { text = `1부터 ${N}까지의 수 중 ${a}의 배수도 아니고 ${b}의 배수도 아닌 수는 몇 개일까요?`; ans = N - (cnt(a) + cnt(b) - cnt(l)); ex = `${N} − (${cnt(a)} + ${cnt(b)} − ${cnt(l)}) = ${ans}개`; }
+  return {
+    diff, type: '배수 세기', numeric: true, answers: [String(ans)], display: `${ans}개`,
+    prompt: '개수를 구하세요.', stem: `<div class="br-text">${text}</div>`,
+    hint: `두 수의 배수를 각각 세고, 겹치는 수(${l}의 배수)를 한 번 빼 주세요.`, ex
+  };
+}
+
+/* ---------- 33. 일의 자리 ---------- */
+function brLastDigitQuestion(rng, diff) {
+  const base = brPick(rng, diff === 'EASY' ? [2, 3, 7, 8] : [2, 3, 4, 7, 8, 9, 13, 17]);
+  const exp = diff === 'EASY' ? brInt(rng, 6, 15) : diff === 'MEDIUM' ? brInt(rng, 20, 60) : brInt(rng, 100, 2026);
+  let d = 1;
+  for (let i = 0; i < exp; i++) d = (d * base) % 10;
+  const cyc = []; let x = base % 10;
+  do { cyc.push(x); x = (x * base) % 10; } while (x !== base % 10 && cyc.length < 5);
+  return {
+    diff, type: '일의 자리', numeric: true, answers: [String(d)], display: String(d),
+    prompt: `${base}을(를) ${exp}번 곱한 수의 일의 자리 숫자는?`,
+    stem: brBig(`${base}<sup style="font-size:0.6em">${exp}</sup> 의 일의 자리 = <span class="br-q">?</span>`),
+    hint: `${base}을 계속 곱하면 일의 자리가 몇 개씩 반복되는지 처음 몇 번만 계산해 보세요.`,
+    ex: `일의 자리는 ${cyc.join(' → ')} 로 ${cyc.length}개씩 반복. ${exp}를 ${cyc.length}로 나눈 나머지 ${exp % cyc.length || cyc.length}번째 → ${d}`
+  };
+}
+
+/* ---------- 34. 경기 수 ---------- */
+function brMatchCountQuestion(rng, diff) {
+  const n = diff === 'EASY' ? brInt(rng, 5, 8) : brInt(rng, 8, 16);
+  let text, ans, ex;
+  if (diff === 'EASY') { text = `${n}팀이 서로 한 번씩 모두 경기를 하는 리그전을 합니다. 경기는 모두 몇 번일까요?`; ans = n * (n - 1) / 2; ex = `${n} × ${n - 1} ÷ 2 = ${ans}번`; }
+  else if (diff === 'MEDIUM') { text = `${n}팀이 서로 두 번씩(홈·원정) 경기를 합니다. 경기는 모두 몇 번일까요?`; ans = n * (n - 1); ex = `한 번씩이면 ${n * (n - 1) / 2}번, 두 번씩이므로 ${ans}번`; }
+  else { const m = brInt(rng, 20, 64); text = `${m}팀이 한 번 지면 바로 떨어지는 토너먼트를 해서 우승팀 하나를 가립니다. 부전승은 경기로 치지 않을 때, 경기는 모두 몇 번일까요?`; ans = m - 1; ex = `경기 한 번마다 한 팀씩 떨어지고, 우승팀을 빼고 ${m - 1}팀이 떨어져야 하므로 ${m - 1}번`; }
+  return {
+    diff, type: '경기 수', numeric: true, answers: [String(ans)], display: `${ans}번`,
+    prompt: '경기 수를 구하세요.', stem: `<div class="br-text">${text}</div>`,
+    hint: diff === 'HARD' ? '대진표를 그리지 말고, 경기 한 번에 몇 팀이 떨어지는지 생각해 보세요.' : '한 팀이 몇 번 경기하는지 세고, 같은 경기를 두 번 세지 않았는지 보세요.', ex
+  };
+}
+
+/* ---------- 35. 계단 오르기 ---------- */
+function brStairsQuestion(rng, diff) {
+  const n = diff === 'EASY' ? brInt(rng, 4, 6) : diff === 'MEDIUM' ? brInt(rng, 7, 10) : brInt(rng, 6, 9);
+  const steps = diff === 'HARD' ? [1, 2, 3] : [1, 2];
+  const w = [1];
+  for (let i = 1; i <= n; i++) w[i] = steps.reduce((a, s) => a + (i - s >= 0 ? w[i - s] : 0), 0);
+  return {
+    diff, type: '계단 오르기', numeric: true, answers: [String(w[n])], display: `${w[n]}가지`,
+    prompt: '오르는 방법의 수를 구하세요.',
+    stem: `<div class="br-text">계단 ${n}칸을 한 번에 ${steps.join('칸 또는 ')}칸씩 오를 수 있습니다. 맨 위까지 오르는 방법은 모두 몇 가지일까요? (순서가 다르면 다른 방법)</div>`,
+    hint: `□칸까지 오르는 방법 = ${steps.map(s => `(□−${s})칸까지 오르는 방법`).join(' + ')}. 1칸, 2칸부터 차례로 적어 보세요.`,
+    ex: `1칸부터 차례로: ${w.slice(1).join(', ')} → ${n}칸은 ${w[n]}가지`
+  };
+}
+
+/* ---------- 36. 키 순서 (비교 추리) ---------- */
+function brRankQuestion(rng, diff) {
+  const n = diff === 'EASY' ? 4 : 5;
+  const perms = [];
+  const gen = (a, r) => { if (!r.length) { perms.push(a); return; } r.forEach((x, i) => gen(a.concat(x), r.filter((_, k) => k !== i))); };
+  gen([], [...Array(n).keys()]);
+  for (let t = 0; t < 300; t++) {
+    const names = seededShuffle(BR_NAMES, rng).slice(0, n);
+    const order = brPick(rng, perms); // 키 큰 순서
+    const rk = []; order.forEach((p, i) => { rk[p] = i; });
+    let cands = perms.slice();
+    const clues = [];
+    for (let k = 0; k < 60 && cands.length > 1; k++) {
+      const a = brInt(rng, 0, n - 1), b = brInt(rng, 0, n - 1);
+      if (a === b) continue;
+      const kind = diff === 'HARD' ? brPick(rng, ['cmp', 'cmp', 'between']) : 'cmp';
+      let test, text;
+      if (kind === 'cmp') {
+        const [x, y] = rk[a] < rk[b] ? [a, b] : [b, a];
+        test = p => { const r = []; p.forEach((q, i) => { r[q] = i; }); return r[x] < r[y]; };
+        text = `${brJ(names[x], '은는')} ${names[y]}보다 키가 크다.`;
+      } else {
+        const c = brInt(rng, 0, n - 1);
+        if (c === a || c === b) continue;
+        const between = (rk[c] - rk[a]) * (rk[c] - rk[b]) < 0;
+        if (!between) continue;
+        test = p => { const r = []; p.forEach((q, i) => { r[q] = i; }); return (r[c] - r[a]) * (r[c] - r[b]) < 0; };
+        text = `${names[c]}의 키는 ${brJ(names[a], '과와')} ${names[b]} 사이이다.`;
+      }
+      if (!test(order)) continue;
+      const next = cands.filter(test);
+      if (next.length === cands.length) continue;
+      cands = next; clues.push(text);
+    }
+    if (cands.length !== 1 || clues.length > n + 2) continue;
+    const ask = brPick(rng, diff === 'EASY' ? [0, n - 1] : [1, 2, n - 2]);
+    const who = names[order[ask]];
+    const askText = ask === 0 ? '가장 키가 큰 사람' : ask === n - 1 ? '가장 키가 작은 사람' : `키가 ${ask + 1}번째로 큰 사람`;
+    return {
+      diff, type: '키 순서', numeric: false, answers: [who, who + '이', who + '가'], display: who, inputMode: 'text', placeholder: '이름',
+      prompt: `${n}명의 키를 비교했습니다. ${askText}은 누구일까요?`,
+      stem: `<div class="br-text">${clues.map(c => `· ${c}`).join('<br>')}</div>`,
+      hint: '"누구보다 크다"를 화살표로 이어 한 줄로 세워 보세요.',
+      ex: `키 큰 순서: ${order.map(i => names[i]).join(' > ')}`
+    };
+  }
+  return null;
+}
+
+/* =========================================================================
+   추가 스타일 8가지 (2026-12-09부터 출제) — 37 → 45가지
+========================================================================= */
+/* ---------- 37. 가위바위보 계단 ---------- */
+function brRpsQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    const n = diff === 'EASY' ? brInt(rng, 6, 10) : brInt(rng, 10, 20);
+    const up = diff === 'EASY' ? 2 : brInt(rng, 2, 4), down = diff === 'HARD' ? brInt(rng, 1, 2) : 1;
+    const w = brInt(rng, 1, n - 1), pos = up * w - down * (n - w);
+    const start = diff === 'HARD' ? brInt(rng, 10, 20) : 0;
+    if (start + pos < 0) continue;
+    const text = diff === 'HARD'
+      ? `계단 ${start}번째 칸에서 가위바위보를 ${n}번 했습니다(비긴 것은 다시 함). 이기면 ${up}칸 올라가고 지면 ${down}칸 내려갑니다. 끝나고 보니 ${start + pos}번째 칸에 있었습니다. 몇 번 이겼을까요?`
+      : `가위바위보를 ${n}번 해서(비긴 것은 다시 함) 이기면 ${up}칸 올라가고 지면 ${down}칸 내려갑니다. 처음 자리보다 ${pos >= 0 ? `${pos}칸 위` : `${-pos}칸 아래`}에 있게 되었다면 몇 번 이겼을까요?`;
+    return {
+      diff, type: '가위바위보', numeric: true, answers: [String(w)], display: `${w}번`,
+      prompt: '이긴 횟수를 구하세요.', stem: `<div class="br-text">${text}</div>`,
+      hint: `모두 졌다면 어디에 있을까요? 한 번 이길 때마다 ${up} + ${down} = ${up + down}칸씩 차이가 나요.`,
+      ex: `모두 지면 −${down * n}칸. 실제 ${pos}칸이므로 (${pos} + ${down * n}) ÷ ${up + down} = ${w}번 이김`
+    };
+  }
+  return null;
+}
+
+/* ---------- 38. 나무 심기 ---------- */
+function brTreesQuestion(rng, diff) {
+  const d = brPick(rng, [3, 4, 5, 6, 8, 10]), k = brInt(rng, 6, 25), L = d * k;
+  const kind = diff === 'EASY' ? 'both' : diff === 'MEDIUM' ? brPick(rng, ['both2', 'none']) : brPick(rng, ['circle', 'square']);
+  let text, ans, ex;
+  if (kind === 'both') { text = `길이 ${L}m인 길의 한쪽에 처음부터 끝까지 ${d}m 간격으로 나무를 심습니다(양 끝에도 심음). 나무는 몇 그루?`; ans = k + 1; ex = `간격 ${L} ÷ ${d} = ${k}개 → 나무는 간격보다 1그루 많은 ${k + 1}그루`; }
+  else if (kind === 'both2') { text = `길이 ${L}m인 길의 양쪽에 처음부터 끝까지 ${d}m 간격으로 나무를 심습니다(양 끝에도 심음). 나무는 모두 몇 그루?`; ans = 2 * (k + 1); ex = `한쪽 ${k + 1}그루 × 2 = ${ans}그루`; }
+  else if (kind === 'none') { text = `길이 ${L}m인 길의 한쪽에 ${d}m 간격으로 나무를 심는데, 양 끝에는 심지 않습니다. 나무는 몇 그루?`; ans = k - 1; ex = `간격 ${k}개 → 양 끝을 빼면 ${k - 1}그루`; }
+  else if (kind === 'circle') { text = `둘레가 ${L}m인 둥근 호숫가에 ${d}m 간격으로 나무를 심습니다. 나무는 몇 그루?`; ans = k; ex = `둥글게 이어진 길은 처음과 끝이 만나므로 간격 수 = 나무 수 = ${k}그루`; }
+  else { const s = brInt(rng, 3, 8), side = s * d; text = `한 변이 ${side}m인 정사각형 땅의 둘레에 ${d}m 간격으로 말뚝을 박습니다(네 꼭짓점에도 박음). 말뚝은 몇 개?`; ans = 4 * s; ex = `둘레 ${4 * side}m ÷ ${d}m = ${4 * s}개 (닫힌 둘레라 간격 수와 같음)`; }
+  return {
+    diff, type: '나무 심기', numeric: true, answers: [String(ans)], display: String(ans),
+    prompt: '개수를 구하세요.', stem: `<div class="br-text">${text}</div>`,
+    hint: '곧은 길은 "간격 수 + 1", 둥근 길(닫힌 둘레)은 "간격 수"와 같아요.', ex
+  };
+}
+
+/* ---------- 39. 평균 ---------- */
+function brAverageQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    let text, ans, ex;
+    if (diff === 'EASY') {
+      const xs = Array.from({ length: 4 }, () => brInt(rng, 60, 100));
+      const s = xs.reduce((a, b) => a + b, 0);
+      if (s % 4) continue;
+      text = `네 번의 시험 점수가 ${xs.join('점, ')}점입니다. 평균은 몇 점일까요?`; ans = s / 4; ex = `${s} ÷ 4 = ${ans}점`;
+    } else if (diff === 'MEDIUM') {
+      const n = brInt(rng, 3, 5), avg = brInt(rng, 70, 88), target = avg + brInt(rng, 2, 4);
+      const need = target * (n + 1) - avg * n;
+      if (need > 100) continue;
+      text = `${n}번의 시험 평균이 ${avg}점입니다. 다음 시험에서 몇 점을 받아야 평균이 ${target}점이 될까요?`; ans = need; ex = `${n + 1}번 총점 ${target * (n + 1)} − 지금까지 ${avg * n} = ${need}점`;
+    } else {
+      const nb = brInt(rng, 10, 20), ng = brInt(rng, 10, 20), ab = brInt(rng, 60, 80), ag = brInt(rng, 60, 85);
+      const tot = nb * ab + ng * ag;
+      if (tot % (nb + ng)) continue;
+      text = `한 반에서 남학생 ${nb}명의 평균은 ${ab}점, 여학생 ${ng}명의 평균은 ${ag}점입니다. 반 전체의 평균은 몇 점일까요?`; ans = tot / (nb + ng); ex = `총점 ${nb * ab} + ${ng * ag} = ${tot}, ÷ ${nb + ng}명 = ${ans}점`;
+    }
+    return {
+      diff, type: '평균', numeric: true, answers: [String(ans)], display: `${ans}점`,
+      prompt: '점수를 구하세요.', stem: `<div class="br-text">${text}</div>`,
+      hint: '평균 × 개수 = 총점. 총점으로 바꿔서 생각하세요.', ex
+    };
+  }
+  return null;
+}
+
+/* ---------- 40. 비례 배분 ---------- */
+function brRatioQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    let text, ans, ex;
+    if (diff === 'EASY') {
+      const a = brInt(rng, 1, 4), b = brInt(rng, 1, 5), u = brInt(rng, 3, 12);
+      if (a === b) continue;
+      text = `구슬 ${(a + b) * u}개를 형과 동생이 ${a} : ${brNumRo(b)} 나누어 가집니다. 형은 몇 개를 가질까요?`; ans = a * u; ex = `${(a + b) * u} ÷ (${a} + ${b}) = ${u}, 형은 ${a} × ${u} = ${ans}개`;
+    } else if (diff === 'MEDIUM') {
+      const a = brInt(rng, 2, 5), b = brInt(rng, 1, 4), c = brInt(rng, 1, 3), u = brInt(rng, 2, 9);
+      text = `사탕 ${(a + b + c) * u}개를 세 사람이 ${a} : ${b} : ${brNumRo(c)} 나눕니다. 가장 많이 받는 사람과 가장 적게 받는 사람의 차이는 몇 개일까요?`;
+      const mx = Math.max(a, b, c), mn = Math.min(a, b, c);
+      if (mx === mn) continue;
+      ans = (mx - mn) * u; ex = `한 몫 = ${(a + b + c) * u} ÷ ${a + b + c} = ${u}, 차이 (${mx} − ${mn}) × ${u} = ${ans}개`;
+    } else {
+      const a = brInt(rng, 2, 5), b = brInt(rng, 2, 5), u = brInt(rng, 3, 9), give = brInt(rng, 1, a * u - 1);
+      if (a === b) continue;
+      const A = a * u, B = b * u;
+      text = `형과 동생의 구슬 수의 비는 ${a} : ${b}이고, 형이 동생보다 ${Math.abs(A - B)}개 ${A > B ? '많' : '적'}습니다. 두 사람의 구슬은 모두 몇 개일까요?`;
+      ans = A + B; ex = `비의 차 ${Math.abs(a - b)}칸 = ${Math.abs(A - B)}개 → 한 칸 ${u}개, 전체 ${a + b}칸 = ${ans}개`;
+      void give;
+    }
+    return {
+      diff, type: '비례 배분', numeric: true, answers: [String(ans)], display: `${ans}개`,
+      prompt: '개수를 구하세요.', stem: `<div class="br-text">${text}</div>`,
+      hint: '비의 수를 모두 더한 만큼 똑같이 나눈 "한 몫"부터 구하세요.', ex
+    };
+  }
+  return null;
+}
+
+/* ---------- 41. 간격 계산 (종·통나무·계단) ---------- */
+function brIntervalQuestion(rng, diff) {
+  const kind = diff === 'EASY' ? 'log' : diff === 'MEDIUM' ? 'bell' : 'floor';
+  let text, ans, ex;
+  if (kind === 'log') {
+    const p = brInt(rng, 3, 6), per = brInt(rng, 2, 6), q = brInt(rng, p + 2, 12);
+    text = `통나무를 ${p}도막으로 자르는 데 ${(p - 1) * per}분이 걸렸습니다. 같은 빠르기로 ${q}도막으로 자르려면 몇 분이 걸릴까요?`;
+    ans = (q - 1) * per; ex = `${p}도막 = ${p - 1}번 자름 → 한 번에 ${per}분. ${q}도막 = ${q - 1}번 → ${ans}분`;
+  } else if (kind === 'bell') {
+    const a = brInt(rng, 3, 5), gap = brInt(rng, 2, 4), b = brInt(rng, a + 2, 12);
+    text = `종을 ${a}번 치는 데 ${(a - 1) * gap}초가 걸립니다. 같은 간격으로 ${b}번 치려면 몇 초가 걸릴까요?`;
+    ans = (b - 1) * gap; ex = `${a}번 = 간격 ${a - 1}개 → 간격 하나 ${gap}초. ${b}번 = 간격 ${b - 1}개 → ${ans}초`;
+  } else {
+    const f1 = brInt(rng, 3, 5), per = brInt(rng, 8, 20), f2 = brInt(rng, f1 + 3, 15);
+    text = `1층에서 ${f1}층까지 계단으로 올라가는 데 ${(f1 - 1) * per}초가 걸립니다. 같은 빠르기로 1층에서 ${f2}층까지는 몇 초가 걸릴까요?`;
+    ans = (f2 - 1) * per; ex = `1층→${f1}층은 ${f1 - 1}개 층 → 한 층에 ${per}초. 1층→${f2}층은 ${f2 - 1}개 층 → ${ans}초`;
+  }
+  return {
+    diff, type: '간격 계산', numeric: true, answers: [String(ans)], display: `${ans}`,
+    prompt: '시간을 구하세요.', stem: `<div class="br-text">${text}</div>`,
+    hint: '세는 것(도막·종소리·층)과 실제로 시간이 드는 것(자르기·간격·계단 한 층)의 개수가 1 차이 나요.', ex
+  };
+}
+
+/* ---------- 42. 다각형 (각도·대각선) ---------- */
+function brPolygonQuestion(rng, diff) {
+  const names = { 3: '삼각형', 4: '사각형', 5: '오각형', 6: '육각형', 7: '칠각형', 8: '팔각형', 9: '구각형', 10: '십각형', 12: '십이각형' };
+  let text, ans, ex;
+  if (diff === 'EASY') {
+    const a = brInt(rng, 30, 90), b = brInt(rng, 20, 150 - a);
+    text = `삼각형의 두 각이 ${a}°와 ${b}°입니다. 나머지 한 각은 몇 도일까요?`; ans = 180 - a - b; ex = `삼각형 세 각의 합 180° − ${a}° − ${b}° = ${ans}°`;
+  } else if (diff === 'MEDIUM') {
+    const n = brPick(rng, [5, 6, 8, 9, 10, 12]);
+    if (rng() < 0.5) { text = `정${names[n]}의 한 내각은 몇 도일까요?`; ans = 180 * (n - 2) / n; ex = `내각의 합 180° × (${n} − 2) = ${180 * (n - 2)}°, ÷ ${n} = ${ans}°`; }
+    else { text = `${names[n]}에 그을 수 있는 대각선은 모두 몇 개일까요?`; ans = n * (n - 3) / 2; ex = `한 꼭짓점에서 ${n - 3}개 × ${n}개 ÷ 2 = ${ans}개`; }
+  } else {
+    const n = brPick(rng, [5, 6, 8, 9, 10, 12, 15, 18, 20]);
+    if (rng() < 0.5) { const ext = 360 / n; text = `한 외각이 ${ext}°인 정다각형이 있습니다. 이 도형은 몇 각형일까요?`; ans = n; ex = `정다각형의 외각을 모두 더하면 360° → 360 ÷ ${ext} = ${n}각형`; }
+    else { text = `내각의 합이 ${180 * (n - 2)}°인 다각형의 대각선은 모두 몇 개일까요?`; ans = n * (n - 3) / 2; ex = `${180 * (n - 2)} ÷ 180 + 2 = ${n}각형 → 대각선 ${n} × ${n - 3} ÷ 2 = ${ans}개`; }
+  }
+  return {
+    diff, type: '다각형', numeric: true, answers: [String(ans)], display: String(ans),
+    prompt: '답을 구하세요.', stem: `<div class="br-text">${text}</div>`,
+    hint: 'n각형 내각의 합 = 180° × (n − 2), 외각의 합 = 360°, 대각선 = n × (n − 3) ÷ 2', ex
+  };
+}
+
+/* ---------- 43. 이진수 ---------- */
+function brBinaryQuestion(rng, diff) {
+  if (diff === 'HARD') {
+    const n = brInt(rng, 20, 120);
+    return {
+      diff, type: '이진수', numeric: false, answers: [n.toString(2)], display: n.toString(2), inputMode: 'numeric', placeholder: '0과 1로',
+      prompt: '컴퓨터는 0과 1만 씁니다(이진수). 1, 10, 11, 100, 101 … 처럼 셀 때, 다음 수를 이진수로 쓰세요.',
+      stem: brBig(`${n} = <span class="br-q">?</span><sub style="font-size:0.55em">(2)</sub>`),
+      hint: '2로 계속 나누고 나머지를 아래에서 위로 읽어요. 또는 64, 32, 16, 8, 4, 2, 1 중 어떤 수를 더하면 되는지 찾으세요.',
+      ex: `${n} = ${[64, 32, 16, 8, 4, 2, 1].filter(v => n & v).join(' + ')} → ${n.toString(2)}`
+    };
+  }
+  const n = diff === 'EASY' ? brInt(rng, 5, 15) : brInt(rng, 16, 63);
+  const b = n.toString(2);
+  return {
+    diff, type: '이진수', numeric: true, answers: [String(n)], display: String(n),
+    prompt: '이진수(0과 1만 쓰는 수)를 우리가 쓰는 수로 바꾸세요. 오른쪽 자리부터 1, 2, 4, 8, 16, 32 … 를 나타냅니다.',
+    stem: brBig(`${b}<sub style="font-size:0.55em">(2)</sub> = <span class="br-q">?</span>`),
+    hint: '1이 있는 자리의 값만 더하세요. 예: 101 = 4 + 1 = 5',
+    ex: `${[...b].map((d, i) => (d === '1' ? 2 ** (b.length - 1 - i) : 0)).filter(Boolean).join(' + ')} = ${n}`
+  };
+}
+
+/* ---------- 44. 시저 암호 ---------- */
+const BR_CAESAR_WORDS = ['CAT', 'DOG', 'SUN', 'MOON', 'STAR', 'BOOK', 'MILK', 'BIRD', 'FISH', 'TREE', 'APPLE', 'HAPPY', 'MUSIC', 'PIZZA', 'TIGER', 'HOUSE', 'WATER', 'SMILE', 'DREAM', 'LEMON', 'ROBOT', 'PIANO', 'SNOW', 'RAIN', 'FROG', 'KING', 'GAME', 'CAKE'];
+function brCaesarQuestion(rng, diff) {
+  const word = brPick(rng, BR_CAESAR_WORDS), k = diff === 'EASY' ? 1 : diff === 'MEDIUM' ? brInt(rng, 2, 4) : brInt(rng, 5, 13);
+  const enc = w => [...w].map(c => String.fromCharCode((c.charCodeAt(0) - 65 + k) % 26 + 65)).join('');
+  let example = brPick(rng, BR_CAESAR_WORDS.filter(w => w !== word));
+  const showKey = diff !== 'HARD';
+  return {
+    diff, type: '시저 암호', numeric: false, answers: [word], display: word, inputMode: 'text', placeholder: '영어 단어',
+    prompt: '알파벳을 정해진 칸 수만큼 뒤로 밀어 쓴 암호입니다. 원래 단어를 쓰세요.',
+    stem: `<div class="br-text" style="text-align:center">${showKey ? `${k}칸씩 밀어 씀 (A → ${String.fromCharCode(65 + k)}, Z → ${String.fromCharCode(64 + k)})<br>` : `예: ${example} → ${enc(example)}<br>`}<span class="br-big">${enc(word)} → <span class="br-q">?</span></span></div>`,
+    hint: showKey ? `각 글자를 알파벳 순서에서 ${k}칸 앞으로 되돌리세요.` : '예시 단어의 첫 글자가 몇 칸 밀렸는지 세어 보세요.',
+    ex: `${enc(word)}의 각 글자를 ${k}칸 되돌리면 ${word}`
+  };
+}
+
 /* ---------- 7. 직접 쓴 문제 ---------- */
 function brBankQuestion(rng, diff = 'HARD') {
   const idx = pickDaily('brainy', BRAINY_BANK, 1)[0];
@@ -944,12 +1445,34 @@ const BR_STYLES = [
   { key: 'remainder', w: 0.8, make: brRemainderQuestion },
   { key: 'crypt', w: 1, make: brCryptQuestion },
   { key: 'cards', w: 0.8, make: brCardsQuestion },
-  { key: 'age', w: 0.8, make: brAgeQuestion }
+  { key: 'age', w: 0.8, make: brAgeQuestion },
+  // 2026-12-09부터 나오는 스타일 (이전 날짜의 문제는 그대로 유지)
+  { key: 'time', w: 0.8, make: brTimeCalcQuestion, since: '2026-12-09' },
+  { key: 'mclock', w: 0.8, make: brMirrorClockQuestion, since: '2026-12-09' },
+  { key: 'meet', w: 0.9, make: brMeetQuestion, since: '2026-12-09' },
+  { key: 'roman', w: 0.7, make: brRomanQuestion, since: '2026-12-09' },
+  { key: 'guess', w: 1, make: brNumberGuessQuestion, since: '2026-12-09' },
+  { key: 'calendar', w: 0.9, make: brCalendarQuestion, since: '2026-12-09' },
+  { key: 'paths', w: 1, make: brPathsQuestion, since: '2026-12-09' },
+  { key: 'multiples', w: 0.8, make: brMultiplesQuestion, since: '2026-12-09' },
+  { key: 'lastdigit', w: 0.9, make: brLastDigitQuestion, since: '2026-12-09' },
+  { key: 'games', w: 0.7, make: brMatchCountQuestion, since: '2026-12-09' },
+  { key: 'stairs', w: 0.8, make: brStairsQuestion, since: '2026-12-09' },
+  { key: 'rank', w: 1, make: brRankQuestion, since: '2026-12-09' },
+  { key: 'rps', w: 0.9, make: brRpsQuestion, since: '2026-12-09' },
+  { key: 'trees', w: 0.8, make: brTreesQuestion, since: '2026-12-09' },
+  { key: 'average', w: 0.7, make: brAverageQuestion, since: '2026-12-09' },
+  { key: 'ratio', w: 0.8, make: brRatioQuestion, since: '2026-12-09' },
+  { key: 'interval', w: 0.8, make: brIntervalQuestion, since: '2026-12-09' },
+  { key: 'polygon', w: 0.8, make: brPolygonQuestion, since: '2026-12-09' },
+  { key: 'binary', w: 0.8, make: brBinaryQuestion, since: '2026-12-09' },
+  { key: 'caesar', w: 0.9, make: brCaesarQuestion, since: '2026-12-09' }
 ];
 const BR_SLOT_DIFF = ['EASY', 'EASY', 'MEDIUM', 'MEDIUM', 'HARD'];
 function generateBrainy(rng) {
   // 가중치를 두고 서로 다른 스타일 5개를 뽑음 → 칸(난이도)은 뽑힌 순서대로
-  const pool = BR_STYLES.filter(st => st.key !== 'bank' || BRAINY_BANK.length);
+  const today = getActiveMeta().dateKey;
+  const pool = BR_STYLES.filter(st => (st.key !== 'bank' || BRAINY_BANK.length) && (!st.since || st.since <= today));
   const picked = [];
   while (picked.length < BR_SLOT_DIFF.length) {
     const left = pool.filter(st => !picked.includes(st));
