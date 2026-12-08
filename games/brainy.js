@@ -1015,6 +1015,7 @@ function initBrainyGame() {
   setBrainyPadTool('pen');
   clearBrainyPad();
   requestAnimationFrame(() => { setupBrainyPad(); clearBrainyPad(); });
+  setupBrainyCalc(); brCalc.expr = ''; brCalcRender(); toggleBrainyCalc(false);
   clearInterval(brState.timerId);
   updateBrainyTimer();
   brState.timerId = setInterval(updateBrainyTimer, 250);
@@ -1138,38 +1139,84 @@ function showBrainyResultModal(res) {
   });
 }
 
-/* ---------- 손글씨 메모장 ---------- */
-const brPad = { tool: 'pen', drawing: false, last: null, ready: false };
+/* ---------- 손글씨 메모장 ----------
+   부드럽게: 브라우저가 모아 둔 중간 점(getCoalescedEvents)까지 모두 쓰고, 점과 점 사이를 곡선(중점 2차 곡선)으로 이음.
+   펜(애플펜슬 등)은 누르는 힘에 따라 굵기가 바뀌고, 펜으로 쓰는 동안 손바닥(터치)은 무시함. */
+const brPad = { tool: 'pen', ready: false, id: null, type: null, pts: [], w: 3 };
 function setupBrainyPad() {
   const cv = document.getElementById('br-pad');
   if (!cv) return;
   const fit = () => {
     const r = cv.getBoundingClientRect();
     if (!r.width) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (cv.width === w && cv.height === h) return;
-    const keep = cv.width ? cv.toDataURL() : null;
+    const keep = cv.width && brPad.ready ? cv.toDataURL() : null;
     cv.width = w; cv.height = h;
-    if (keep && brPad.ready) { const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, w, h); img.src = keep; }
+    if (keep) { const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, w, h); img.src = keep; }
   };
   brPad.fit = fit;
   if (brPad.ready) { fit(); return; }
   brPad.ready = true;
-  const pos = e => { const r = cv.getBoundingClientRect(), dpr = cv.width / r.width; return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
-  const line = (a, b) => {
-    const ctx = cv.getContext('2d'), dpr = cv.width / cv.getBoundingClientRect().width;
-    ctx.globalCompositeOperation = brPad.tool === 'eraser' ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = (brPad.tool === 'eraser' ? 22 : 3) * dpr;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  const ctx = () => cv.getContext('2d', { desynchronized: true });
+  const scale = () => cv.width / cv.getBoundingClientRect().width;
+  const pos = e => { const r = cv.getBoundingClientRect(), k = cv.width / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, p: e.pressure }; };
+  const widthFor = pt => {
+    const k = scale();
+    if (brPad.tool === 'eraser') return 22 * k;
+    if (brPad.type === 'pen') return (1.2 + 3.2 * Math.max(0.05, pt.p || 0.5)) * k; // 힘을 줄수록 굵게
+    return 3 * k;
   };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); fit(); cv.setPointerCapture(e.pointerId); brPad.drawing = true; brPad.last = pos(e); line(brPad.last, [brPad.last[0] + 0.1, brPad.last[1]]); });
-  cv.addEventListener('pointermove', e => { if (!brPad.drawing) return; e.preventDefault(); const p = pos(e); line(brPad.last, p); brPad.last = p; });
-  const end = () => { brPad.drawing = false; brPad.last = null; };
+  const style = c => {
+    c.globalCompositeOperation = brPad.tool === 'eraser' ? 'destination-out' : 'source-over';
+    c.strokeStyle = '#1e293b'; c.fillStyle = '#1e293b';
+    c.lineCap = 'round'; c.lineJoin = 'round';
+  };
+  const addPoint = pt => {
+    const P = brPad.pts;
+    P.push(pt);
+    const c = ctx();
+    style(c);
+    // 굵기는 조금씩만 바뀌게(떨림 방지)
+    brPad.w = brPad.w * 0.6 + widthFor(pt) * 0.4;
+    c.lineWidth = brPad.w;
+    const n = P.length;
+    if (n === 1) { c.beginPath(); c.arc(pt.x, pt.y, brPad.w / 2, 0, Math.PI * 2); c.fill(); return; }
+    if (n === 2) { c.beginPath(); c.moveTo(P[0].x, P[0].y); c.lineTo((P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2); c.stroke(); return; }
+    const a = P[n - 3], b = P[n - 2], d = P[n - 1];
+    c.beginPath();
+    c.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2);
+    c.quadraticCurveTo(b.x, b.y, (b.x + d.x) / 2, (b.y + d.y) / 2);
+    c.stroke();
+    if (n > 4) P.shift();
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (brPad.id !== null) { if (brPad.type === 'pen' && e.pointerType === 'touch') return; } // 펜으로 쓰는 중 손바닥 무시
+    e.preventDefault();
+    fit();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    brPad.id = e.pointerId; brPad.type = e.pointerType; brPad.pts = [];
+    brPad.w = widthFor(pos(e));
+    addPoint(pos(e));
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== brPad.id) return;
+    e.preventDefault();
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    (list.length ? list : [e]).forEach(ev => addPoint(pos(ev)));
+  });
+  const end = e => {
+    if (e.pointerId !== brPad.id) return;
+    const P = brPad.pts;
+    if (P.length >= 2) { const c = ctx(); style(c); c.lineWidth = brPad.w; const a = P[P.length - 2], b = P[P.length - 1]; c.beginPath(); c.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); c.lineTo(b.x, b.y); c.stroke(); }
+    brPad.id = null; brPad.pts = [];
+  };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
+  // iOS 사파리에서 길게 누를 때 확대경·선택 메뉴가 뜨지 않게
+  cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('resize', () => { if (!document.getElementById('screen-brainy').classList.contains('hidden')) fit(); });
   fit();
 }
@@ -1201,6 +1248,7 @@ function reviewBrainy(res) {
   renderBrainy();
   switchScreen('screen-brainy');
   requestAnimationFrame(() => { setupBrainyPad(); clearBrainyPad(); });
+  setupBrainyCalc(); brCalc.expr = ''; brCalcRender(); toggleBrainyCalc(false);
 }
 function stepBrainyReview(d) {
   if (!brState.reviewMode) return;
@@ -1208,4 +1256,65 @@ function stepBrainyReview(d) {
   brState.reviewStep = (brState.reviewStep + d + n) % n;
   Sound.click();
   renderBrainy();
+}
+
+/* ---------- 간단 계산기 (eval 없이 직접 계산) ---------- */
+const brCalc = { expr: '' };
+const BR_CALC_KEYS = [['C', 'fn'], ['(', 'fn'], [')', 'fn'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['0'], ['.'], ['⌫'], ['=', 'eq']];
+function brCalcEval(src) {
+  const t = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+  let i = 0;
+  const peek = () => t[i], eat = c => (t[i] === c ? (i++, true) : false);
+  const num = () => { const m = t.slice(i).match(/^\d+(\.\d*)?|^\.\d+/); if (!m) throw new Error('num'); i += m[0].length; return parseFloat(m[0]); };
+  const factor = () => {
+    if (eat('-')) return -factor();
+    if (eat('+')) return factor();
+    if (eat('(')) { const v = expr(); eat(')'); return v; }
+    return num();
+  };
+  const term = () => { let v = factor(); for (;;) { if (eat('*')) v *= factor(); else if (eat('/')) { const d = factor(); if (d === 0) throw new Error('div0'); v /= d; } else return v; } };
+  const expr = () => { let v = term(); for (;;) { if (eat('+')) v += term(); else if (eat('-')) v -= term(); else return v; } };
+  const v = expr();
+  if (i < t.length) throw new Error('trail');
+  return Math.round(v * 1e10) / 1e10;
+}
+function brCalcRender() {
+  document.getElementById('br-calc-expr').textContent = brCalc.expr;
+  let shown = brCalc.expr || '0';
+  if (brCalc.expr) { try { shown = String(brCalcEval(brCalc.expr)); } catch (e) { shown = brCalc.expr; } }
+  document.getElementById('br-calc-val').textContent = shown;
+  document.getElementById('br-calc-peek').textContent = brCalc.expr ? `= ${shown}` : '';
+}
+function toggleBrainyCalc(force) {
+  const shell = document.querySelector('.calc-shell');
+  const open = typeof force === 'boolean' ? force : !shell.classList.contains('open');
+  shell.classList.toggle('open', open);
+  document.getElementById('br-calc-toggle').setAttribute('aria-expanded', String(open));
+  if (typeof force !== 'boolean') Sound.click();
+  if (open) setTimeout(() => shell.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
+}
+function brCalcPress(k) {
+  Sound.click();
+  if (k === 'C') brCalc.expr = '';
+  else if (k === '⌫') brCalc.expr = brCalc.expr.slice(0, -1);
+  else if (k === '=') {
+    try { brCalc.expr = String(brCalcEval(brCalc.expr)); } catch (e) { showToast('식을 다시 확인해 주세요'); }
+  } else if (brCalc.expr.length < 40) brCalc.expr += k;
+  brCalcRender();
+}
+function setupBrainyCalc() {
+  const box = document.getElementById('br-calc-keys');
+  if (!box || box.childElementCount) return;
+  box.innerHTML = BR_CALC_KEYS.map(([k, cls]) => `<button type="button" class="tactile calc-key ${cls || ''}" data-k="${k}">${k}</button>`).join('');
+  box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) brCalcPress(b.dataset.k); });
+  brCalcRender();
+}
+function calcToAnswer() {
+  if (brState.finished || brState.phase !== 'answer') { showToast('답을 입력할 때만 넣을 수 있어요'); return; }
+  let v;
+  try { v = brCalc.expr ? String(brCalcEval(brCalc.expr)) : ''; } catch (e) { showToast('식을 다시 확인해 주세요'); return; }
+  if (!v) return;
+  document.getElementById('br-input').value = v;
+  showToast(`답 칸에 ${v}을(를) 넣었어요. 확인을 누르세요`);
+  document.getElementById('br-input').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }

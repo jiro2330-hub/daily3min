@@ -198,6 +198,25 @@
     .br-lock-code i { font-style: normal; width: 1.9rem; height: 2.2rem; display: flex; align-items: center; justify-content: center; border-radius: 0.45rem; background: #1e293b; color: #fff; font-size: 1.125rem; font-weight: 800; }
     .br-pad { display: block; height: 260px; touch-action: none; cursor: crosshair;
       background-color: #fffef7; background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px); background-size: 22px 22px; }
+    /* 계산기 — 펼치는 유리 카드 */
+    .calc-shell { border-radius: 24px; overflow: hidden; background: linear-gradient(160deg, #1e1b4b, #312e81 55%, #4c1d95); color: #fff;
+      box-shadow: 0 18px 36px -20px rgba(49, 46, 129, 0.9); }
+    .calc-badge { width: 1.9rem; height: 1.9rem; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem;
+      background: linear-gradient(135deg, #818cf8, #e879f9); box-shadow: 0 6px 14px -6px rgba(232, 121, 249, 0.9); }
+    .calc-arrow { display: inline-block; font-size: 0.875rem; transition: transform 0.3s ease; }
+    .calc-shell.open .calc-arrow { transform: rotate(180deg); }
+    .calc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+    .calc-shell.open .calc-body { grid-template-rows: 1fr; }
+    .calc-inner { overflow: hidden; padding: 0 0.75rem; }
+    .calc-shell.open .calc-inner { padding-bottom: 0.75rem; }
+    .calc-screen { border-radius: 18px; padding: 0.6rem 0.9rem 0.5rem; background: rgba(15, 23, 42, 0.55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -12px 24px -18px rgba(167, 139, 250, 0.6); }
+    .calc-key { height: 3.1rem; border-radius: 9999px; font-size: 1.25rem; font-weight: 700; color: #fff; background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.08); -webkit-user-select: none; user-select: none; transition: transform 0.12s, background-color 0.15s; }
+    .calc-key:active { background: rgba(255, 255, 255, 0.2); }
+    .calc-key.op { background: rgba(167, 139, 250, 0.28); color: #e9d5ff; font-size: 1.375rem; }
+    .calc-key.fn { background: rgba(255, 255, 255, 0.85); color: #312e81; font-size: 1.0625rem; font-weight: 800; }
+    .calc-key.eq { background: linear-gradient(135deg, #f472b6, #a855f7); border: 0; box-shadow: 0 8px 18px -8px rgba(236, 72, 153, 0.9); font-size: 1.5rem; }
+    .calc-send { color: #fff; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.14); }
     .br-lock-tip { font-size: 0.8125rem; font-weight: 700; color: #334155; word-break: keep-all; }
   </style>
 </head>
@@ -519,7 +538,10 @@
               class="flex-1 min-w-0 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-[1.0625rem] font-bold text-slate-900 dark:text-white focus:outline-none focus:border-yellow-500" placeholder="정답 입력" />
             <button type="submit" class="tactile shrink-0 px-5 rounded-2xl bg-slate-900 dark:bg-yellow-400 text-white dark:text-slate-900 font-extrabold text-sm">확인</button>
           </div>
-          <div id="br-tries" class="text-xs px-1"></div>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div id="br-tries" class="text-xs min-w-0"></div>
+            <button id="br-ad-hint-btn" type="button" onclick="triggerAd('brainy')" class="tactile shrink-0 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-[0.6875rem] font-extrabold whitespace-nowrap">📺 힌트</button>
+          </div>
         </form>
         <div id="br-review" class="hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-2 animate-fade-up">
           <div id="br-review-title" class="text-[0.9375rem] font-extrabold"></div>
@@ -531,10 +553,6 @@
             <button onclick="stepBrainyReview(1)" class="tactile py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 font-extrabold text-sm">다음 ▶</button>
           </div>
         </div>
-        <button id="br-ad-hint-btn" onclick="triggerAd('brainy')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5 mb-4">
-          <span>📺</span>
-          <span>광고 보고 힌트 보기</span>
-        </button>
         <div class="pb-4">
           <div class="flex items-center justify-between px-1 mb-1.5">
             <span class="text-xs font-extrabold text-slate-500 dark:text-slate-400 whitespace-nowrap">✏️ 메모장</span>
@@ -545,6 +563,27 @@
             </div>
           </div>
           <canvas id="br-pad" class="br-pad w-full rounded-2xl border-2 border-slate-200 dark:border-slate-600"></canvas>
+          <!-- 간단 계산기 (눌러서 펼치기) -->
+          <div class="calc-shell mt-3">
+            <button type="button" id="br-calc-toggle" onclick="toggleBrainyCalc()" aria-expanded="false" class="tactile calc-toggle w-full flex items-center justify-between px-4 py-3">
+              <span class="flex items-center gap-2"><span class="calc-badge">🧮</span><span class="text-[0.875rem] font-extrabold">계산기</span></span>
+              <span class="flex items-center gap-2 min-w-0">
+                <span id="br-calc-peek" class="text-[0.75rem] font-mono font-bold opacity-70 truncate"></span>
+                <span id="br-calc-arrow" class="calc-arrow">▾</span>
+              </span>
+            </button>
+            <div id="br-calc-body" class="calc-body">
+              <div class="calc-inner">
+                <div class="calc-screen">
+                  <div id="br-calc-expr" class="text-right text-[0.8125rem] font-mono opacity-60 truncate h-5"></div>
+                  <div id="br-calc-val" class="text-right text-[2.125rem] font-black font-mono leading-tight truncate">0</div>
+                </div>
+                <div id="br-calc-keys" class="grid grid-cols-4 gap-2 mt-3"></div>
+                <button type="button" onclick="calcToAnswer()" class="tactile calc-send mt-2.5 w-full py-3 rounded-2xl text-[0.8125rem] font-extrabold">↑ 결과를 답 칸에 넣기</button>
+              </div>
+            </div>
+          </div>
+        </div>
         </div>
       </div>
     </div>
