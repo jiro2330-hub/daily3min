@@ -1098,7 +1098,7 @@ function initMcGame(type) {
   const saved = getProgress(type);
   mcState = {
     type,
-    questions: SPATIAL[type].generate(rngFor(type, meta.seedKey)),
+    questions: spGenerate(type, meta),
     results: saved ? saved.results.slice() : [],
     picks: saved && saved.picks ? saved.picks.slice() : [],
     hintShown: saved ? Boolean(saved.hintShown) : false,
@@ -1154,7 +1154,7 @@ function reviewMc(type, res) {
   const meta = getActiveMeta();
   clearInterval(mcState.timerId);
   mcState = {
-    type, review: true, questions: SPATIAL[type].generate(rngFor(type, meta.seedKey)),
+    type, review: true, questions: spGenerate(type, meta),
     results: (res && res.picks) ? res.picks.map((p, i) => p === undefined ? null : p === null ? null : true) : [],
     picks: (res && res.picks) || [], step: 0, hintShown: false, finished: true, busy: false, timerId: null
   };
@@ -1207,6 +1207,7 @@ function finishMcGame() {
   const res = {
     won: score >= Math.ceil(total * 0.6), score, total,
     timeSec: Math.max(1, Math.floor((Date.now() - mcState.startTime) / 1000)),
+    ms: Date.now() - mcState.startTime,
     emoji: results.map(r => (r ? '🟦' : '🟥')).join(''),
     picks: mcState.picks.slice(0, total),
     grade: score === total ? 'S등급' : score >= total - 1 ? 'A등급' : score >= Math.ceil(total * 0.6) ? 'B등급' : 'C등급 · 다시 도전!'

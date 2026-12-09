@@ -69,6 +69,36 @@
     .dock { background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(226, 232, 240, 0.9); box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
     html.dark .dock { background: rgba(15, 23, 42, 0.78); border-color: rgba(51, 65, 85, 0.8); }
     .seg-on { background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff !important; box-shadow: 0 6px 14px -6px rgba(99, 102, 241, 0.8); }
+    .soft-card { background: #fff; border-radius: 26px; border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 14px 30px -20px rgba(15, 23, 42, 0.45); }
+    html.dark .soft-card { background: #1e293b; border-color: #334155; box-shadow: 0 14px 30px -20px rgba(0, 0, 0, 0.8); }
+    .choice-card { background: #fff; border-radius: 20px; border: 2px solid transparent; box-shadow: 0 10px 22px -16px rgba(15, 23, 42, 0.55); transition: border-color 0.15s, transform 0.12s; }
+    .choice-card:hover { border-color: #818cf8; }
+    html.dark .choice-card { background: #1e293b; box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.9); }
+    .hint-pill { padding: 0.3rem 0.7rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 800; white-space: nowrap; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    html.dark .hint-pill { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    .pat-cell { border-radius: 18px; background: #f8fafc; display: flex; align-items: center; justify-content: center; }
+    html.dark .pat-cell { background: #0f172a; }
+    .pat-q { border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 900; color: #fff;
+      background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 10px 20px -10px rgba(99, 102, 241, 0.8); animation: pulse-q 1.6s ease-in-out infinite; }
+    @keyframes pulse-q { 50% { transform: scale(0.94); } }
+    .quiz-opt { padding: 1.4rem 0.75rem; border-radius: 22px; font-size: 1.0625rem; font-weight: 800; word-break: keep-all; background: #fff; color: #0f172a; border: 2px solid transparent;
+      box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.55); position: relative; }
+    html.dark .quiz-opt { background: #1e293b; color: #f1f5f9; }
+    .quiz-opt .tag { position: absolute; top: 0.5rem; left: 0.6rem; width: 1.35rem; height: 1.35rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 900; display: flex; align-items: center; justify-content: center; background: #ffe4e6; color: #e11d48; }
+    .quiz-opt.sent { font-size: 0.875rem; font-weight: 700; padding: 0.95rem 0.9rem 0.95rem 2.3rem; text-align: left; line-height: 1.45; }
+    .quiz-opt.ok { background: linear-gradient(135deg, #10b981, #14b8a6); color: #fff; }
+    .quiz-opt.bad { background: linear-gradient(135deg, #f43f5e, #ec4899); color: #fff; }
+    .quiz-opt.ans { border-color: #10b981; color: #047857; }
+    html.dark .quiz-opt.ans { color: #6ee7b7; }
+    .target-card { border-radius: 28px; color: #fff; background: linear-gradient(135deg, #059669, #0d9488 55%, #0891b2); box-shadow: 0 18px 36px -18px rgba(13, 148, 136, 0.8); }
+    .num-tile { height: 6rem; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: #fff; color: #0f172a; box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.55); transition: transform 0.12s; }
+    html.dark .num-tile { background: #1e293b; color: #f1f5f9; }
+    .num-tile.on { background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; transform: scale(1.04); box-shadow: 0 14px 26px -12px rgba(16, 185, 129, 0.8); }
+    .op-circle { height: 3.4rem; border-radius: 9999px; font-size: 1.5rem; font-weight: 900; background: #fff; color: #0f766e; box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.5); }
+    html.dark .op-circle { background: #1e293b; color: #5eead4; }
+    .op-circle.on { background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; }
+    .tool-card { display: flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.75rem 0; border-radius: 18px; font-size: 0.75rem; font-weight: 800; background: #fff; color: #475569; box-shadow: 0 2px 0 #e2e8f0; }
+    html.dark .tool-card { background: #1e293b; color: #cbd5e1; box-shadow: 0 2px 0 #0f172a; }
     .q-progress { height: 3px; background: rgba(148, 163, 184, 0.25); }
     .q-progress > div { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); transition: width 0.4s ease; }
 
@@ -136,6 +166,11 @@
     .sdk-box { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 14px; background: rgba(255, 255, 255, 0.55); }
     .sdk-cell { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: #fff;
       transition: background-color 0.12s, transform 0.12s, box-shadow 0.12s; -webkit-tap-highlight-color: transparent; }
+    .sdk-cell.sdk-diag { background: #ede9fe; box-shadow: inset 0 0 0 2px #c4b5fd; }
+    .sdk-cell.sdk-even::before { content: ''; position: absolute; inset: 12%; border-radius: 9999px; background: rgba(100, 116, 139, 0.22); pointer-events: none; }
+    .sdk-cell.sdk-even > * { position: relative; }
+    html.dark .sdk-cell.sdk-diag { background: #2e2350; box-shadow: inset 0 0 0 2px #6d28d9; }
+    html.dark .sdk-cell.sdk-even::before { background: rgba(148, 163, 184, 0.28); }
     .sdk-cell.rel { background: #eef2ff; }
     .sdk-cell.same { background: #ddd6fe; }
     .sdk-cell.bad { background: #ffe4e6; }
@@ -158,6 +193,8 @@
       background: #fff; box-shadow: 0 2px 0 #e2e8f0; }
     .sdk-tool span:first-child { font-size: 1.125rem; }
     .sdk-tool.on { color: #fff; background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 6px 14px -6px rgba(99, 102, 241, 0.8); }
+    .no-scrollbar { scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
     .sdk-seg { display: flex; gap: 4px; padding: 4px; border-radius: 18px; background: #e2e8f0; }
     .sdk-seg button { flex: 1; border-radius: 14px; padding: 0.4rem 0; }
     .sdk-seg button.on { background: #fff; box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.35); }
@@ -245,14 +282,18 @@
               <span>🔥</span>
               <span id="hub-streak">0일</span>
             </div>
-            <button onclick="toggleSound()" id="btn-sound" aria-label="사운드 토글" class="tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
+            <button onclick="toggleSound()" id="btn-sound" aria-label="사운드 토글" class="hidden tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
               🔊
             </button>
-            <button onclick="toggleTheme()" id="btn-theme" aria-label="테마 토글" class="tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
+            <button onclick="toggleTheme()" id="btn-theme" aria-label="테마 토글" class="hidden tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
               🌙
             </button>
+            <button onclick="openRanking()" aria-label="랭킹" class="tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">🏆</button>
             <button onclick="openStatsModal()" aria-label="통계 및 업적" class="tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
               📊
+            </button>
+            <button onclick="openSettings()" aria-label="설정" class="tactile w-9 h-9 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white dark:border-slate-700 flex items-center justify-center text-sm shadow-[0_6px_14px_-8px_rgba(15,23,42,0.45)]">
+              ⚙️
             </button>
           </div>
         </div>
@@ -292,6 +333,11 @@
                 <div class="hidden"><div id="hub-progress-bar"></div></div>
               </div>
             </div>
+            <div class="relative mt-3 flex items-center gap-2">
+              <span id="hub-level" class="chip bg-white text-indigo-700 shadow-sm">Lv.1</span>
+              <div class="flex-1 h-2 rounded-full bg-white/25 overflow-hidden"><div id="hub-xp-bar" class="h-full rounded-full bg-gradient-to-r from-amber-200 to-white transition-all duration-700" style="width:0%"></div></div>
+              <span id="hub-xp-text" class="text-[0.625rem] font-bold opacity-90 whitespace-nowrap">0 / 100 XP</span>
+            </div>
             <button id="hub-next-btn" onclick="openNextGame()" class="tactile relative mt-3.5 w-full py-2.5 rounded-2xl bg-white text-indigo-700 font-extrabold text-[0.875rem] flex items-center justify-center gap-1.5 shadow-lg">
               <span id="hub-next-text">▶ 시작하기</span>
             </button>
@@ -311,6 +357,16 @@
           </div>
           <div id="cards-space" class="grid grid-cols-2 gap-2.5"></div>
         </section>
+      </div>
+
+      <!-- TAB 3: 무한 연습 (기록에 남지 않음) -->
+      <div id="tab-practice" class="hidden flex-1 flex-col px-4 pt-4">
+        <div class="soft-card p-4 mb-4">
+          <h2 class="text-[1rem] font-black">🔁 무한 연습 모드</h2>
+          <p class="text-[0.75rem] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed break-keep">날짜와 상관없이 새 문제를 계속 풀 수 있어요. 기록·연속 출석·올클리어에는 들어가지 않고, 경험치만 조금(1판 5XP) 얻어요.</p>
+          <p class="text-[0.75rem] font-bold text-indigo-600 dark:text-indigo-300 mt-2">지금까지 연습 <span id="practice-count">0</span>판</p>
+        </div>
+        <div id="cards-practice" class="grid grid-cols-2 gap-2.5"></div>
       </div>
 
       <!-- TAB 2: ARCHIVE (PAST 7 DAYS MONETIZATION FUNNEL) -->
@@ -346,14 +402,18 @@
               <span id="hub-share-btn-text">오늘의 성적표 공유 & 이미지 저장</span>
             </button>
           </div>
-          <nav class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80">
+          <nav class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80">
             <button id="nav-today" onclick="switchHubTab('today')" class="tactile seg-on flex items-center justify-center gap-1.5 py-2 rounded-xl font-extrabold text-xs">
               <span class="text-base leading-none">🎯</span>
-              <span>오늘의 챌린지</span>
+              <span>오늘</span>
             </button>
             <button id="nav-archive" onclick="switchHubTab('archive')" class="tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs">
               <span class="text-base leading-none">🕰️</span>
-              <span>지난 아카이브</span>
+              <span>아카이브</span>
+            </button>
+            <button id="nav-practice" onclick="switchHubTab('practice')" class="tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs">
+              <span class="text-base leading-none">🔁</span>
+              <span>무한 연습</span>
             </button>
           </nav>
         </div>
@@ -367,8 +427,10 @@
         <div class="text-center">
           <span class="text-sm font-extrabold">🧩 도형·패턴 추리</span>
           <span id="pattern-step-badge" class="ml-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">1/3</span>
+          <button onclick="showHelp(currentGameKey)" aria-label="게임 방법" class="tactile ml-1 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-[0.6875rem] font-black text-slate-500 dark:text-slate-300 align-middle">?</button>
         </div>
         <span id="pattern-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
+        <div class="q-progress absolute left-0 right-0 bottom-0"><div id="pattern-progress" style="width:0%"></div></div>
       </header>
 
       <div class="flex-1 px-4 py-4 flex flex-col justify-between gap-3">
@@ -377,10 +439,10 @@
             <span id="pattern-diff-badge" class="text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 mr-1.5">EASY</span>
             <span class="text-xs font-bold text-slate-600 dark:text-slate-300">빈칸(<span class="text-indigo-600 dark:text-indigo-400">?</span>)에 들어갈 도형은?</span>
           </div>
-          <div id="pattern-dots" class="flex gap-1.5"></div>
+          <div class="flex items-center gap-2"><div id="pattern-dots" class="flex gap-1.5"></div><button id="pattern-ad-hint-btn" onclick="triggerAd('pattern')" class="tactile hint-pill">📺 힌트</button></div>
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-3xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-700">
+        <div class="soft-card p-3">
           <div id="pattern-grid" class="grid grid-cols-3 gap-2 aspect-square"></div>
         </div>
 
@@ -388,10 +450,11 @@
 
         <div class="space-y-2.5 pb-4">
           <div id="pattern-choices" class="grid grid-cols-4 gap-2"></div>
-          <button id="pattern-ad-hint-btn" onclick="triggerAd('pattern')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
-            <span>📺</span>
-            <span>광고 보고 규칙 힌트 보기</span>
-          </button>
+          <div id="pattern-review-nav" class="hidden grid grid-cols-3 gap-2">
+            <button onclick="stepPatternReview(-1)" class="tactile py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-extrabold text-sm">◀ 이전</button>
+            <button onclick="goHub()" class="tactile py-3 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white font-extrabold text-sm">닫기</button>
+            <button onclick="stepPatternReview(1)" class="tactile py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-extrabold text-sm">다음 ▶</button>
+          </div>
         </div>
       </div>
     </div>
@@ -403,12 +466,13 @@
         <div class="text-center">
           <span class="text-sm font-extrabold">📝 맞춤법·상식</span>
           <span id="quiz-ep-badge" class="ml-1 text-xs font-bold text-rose-600 dark:text-rose-400">#042</span>
+          <button onclick="showHelp(currentGameKey)" aria-label="게임 방법" class="tactile ml-1 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-[0.6875rem] font-black text-slate-500 dark:text-slate-300 align-middle">?</button>
         </div>
         <span id="quiz-timer-text" class="text-xs font-mono font-bold text-rose-600 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/20 px-2.5 py-1 rounded-lg">60초</span>
       </header>
 
-      <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800">
-        <div id="quiz-timer-bar" class="h-full bg-rose-500 transition-all duration-200" style="width: 100%;"></div>
+      <div class="w-full h-1.5 bg-slate-200/70 dark:bg-slate-800">
+        <div id="quiz-timer-bar" class="h-full bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 rounded-r-full transition-all duration-200" style="width: 100%;"></div>
       </div>
 
       <div class="flex-1 px-4 py-5 flex flex-col justify-between gap-4">
@@ -417,8 +481,9 @@
           <div id="quiz-progress-slots" class="flex items-center gap-1.5 text-sm"></div>
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-700 flex-1 flex flex-col justify-center items-center text-center min-h-[210px]">
-          <span id="quiz-category-badge" class="px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-[0.75rem] font-extrabold mb-4">맞춤법</span>
+        <div class="soft-card relative overflow-hidden p-6 flex-1 flex flex-col justify-center items-center text-center min-h-[210px]">
+          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-400 via-pink-500 to-fuchsia-500"></div>
+          <span id="quiz-category-badge" class="px-3 py-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[0.75rem] font-extrabold mb-4 shadow-sm">맞춤법</span>
           <h2 id="quiz-question-text" class="text-lg font-extrabold leading-relaxed break-keep"></h2>
 
           <div id="quiz-feedback-box" class="hidden mt-5 w-full rounded-2xl p-3.5 text-left animate-fade-up">
@@ -428,8 +493,10 @@
         </div>
 
         <div id="quiz-choices" class="grid grid-cols-2 gap-3 pb-4">
-          <button id="quiz-opt-0" onclick="selectQuizOption(0)" class="tactile py-6 px-3 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-base font-extrabold shadow-sm break-keep"></button>
-          <button id="quiz-opt-1" onclick="selectQuizOption(1)" class="tactile py-6 px-3 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-base font-extrabold shadow-sm break-keep"></button>
+          <button id="quiz-opt-0" onclick="selectQuizOption(0)" class="tactile quiz-opt"></button>
+          <button id="quiz-opt-1" onclick="selectQuizOption(1)" class="tactile quiz-opt"></button>
+          <button id="quiz-opt-2" onclick="selectQuizOption(2)" class="hidden tactile quiz-opt"></button>
+          <button id="quiz-opt-3" onclick="selectQuizOption(3)" class="hidden tactile quiz-opt"></button>
         </div>
       </div>
     </div>
@@ -441,19 +508,24 @@
         <div class="text-center">
           <span class="text-sm font-extrabold">🔢 타겟 넘버</span>
           <span id="number-ep-badge" class="ml-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">#042</span>
+          <button onclick="showHelp(currentGameKey)" aria-label="게임 방법" class="tactile ml-1 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-[0.6875rem] font-black text-slate-500 dark:text-slate-300 align-middle">?</button>
         </div>
         <span id="number-timer" class="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/20 px-2.5 py-1 rounded-lg">00:00.0</span>
       </header>
 
       <div class="flex-1 px-4 py-4 flex flex-col justify-between gap-4">
-        <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-700 text-center">
-          <span class="text-xs font-bold text-slate-400">4개의 카드를 모두 합쳐 목표를 만드세요</span>
-          <div class="mt-1 flex items-center justify-center gap-2">
-            <span class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/20 px-2.5 py-1 rounded-lg">목표</span>
-            <span id="number-target" class="text-5xl font-black tracking-tight">24</span>
+        <div class="target-card relative overflow-hidden p-5 text-center">
+          <div class="hero-blob w-32 h-32 bg-lime-300 -top-14 -right-10"></div>
+          <span id="number-sub" class="relative text-xs font-bold opacity-85">4개의 카드를 모두 합쳐 목표를 만드세요</span>
+          <div class="relative mt-1 flex items-center justify-center gap-2">
+            <span class="chip bg-white/20 text-white">목표</span>
+            <span id="number-target" class="text-[3.25rem] font-black tracking-tight drop-shadow">24</span>
           </div>
-          <div id="number-level" class="mt-2 text-[0.75rem] font-extrabold text-amber-500"></div>
-          <p class="text-[0.75rem] text-slate-400 mt-2">카드 1 선택 → 연산자 선택 → 카드 2 선택</p>
+          <div class="relative flex items-center justify-center gap-2 mt-1">
+            <span id="number-level" class="text-[0.75rem] font-extrabold text-amber-200"></span>
+            <button id="number-ad-hint-btn" onclick="triggerAd('number')" class="tactile chip bg-white/90 text-teal-700">📺 힌트</button>
+          </div>
+          <p class="relative text-[0.6875rem] opacity-80 mt-2">카드 1 선택 → 연산자 선택 → 카드 2 선택</p>
         </div>
 
         <div id="number-cards" class="grid grid-cols-2 gap-3"></div>
@@ -462,21 +534,16 @@
 
         <div class="space-y-2.5 pb-4">
           <div class="grid grid-cols-4 gap-2">
-            <button data-op="+" onclick="selectOperator('+')" class="op-btn tactile py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-xl font-black">+</button>
-            <button data-op="-" onclick="selectOperator('-')" class="op-btn tactile py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-xl font-black">−</button>
-            <button data-op="*" onclick="selectOperator('*')" class="op-btn tactile py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-xl font-black">×</button>
-            <button data-op="/" onclick="selectOperator('/')" class="op-btn tactile py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-xl font-black">÷</button>
+            <button data-op="+" onclick="selectOperator('+')" class="op-btn tactile op-circle">+</button>
+            <button data-op="-" onclick="selectOperator('-')" class="op-btn tactile op-circle">−</button>
+            <button data-op="*" onclick="selectOperator('*')" class="op-btn tactile op-circle">×</button>
+            <button data-op="/" onclick="selectOperator('/')" class="op-btn tactile op-circle">÷</button>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="undoNumberStep()" class="tactile py-3 rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">↩️ 되돌리기</button>
-            <button onclick="resetNumberCards()" class="tactile py-3 rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">🔄 처음부터</button>
+            <button onclick="undoNumberStep()" class="tactile tool-card">↩️ 되돌리기</button>
+            <button onclick="resetNumberCards()" class="tactile tool-card">🔄 처음부터</button>
           </div>
-
-          <button id="number-ad-hint-btn" onclick="triggerAd('number')" class="tactile w-full py-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
-            <span>📺</span>
-            <span>광고 보고 첫 번째 연산 힌트 보기</span>
-          </button>
         </div>
       </div>
     </div>
@@ -488,11 +555,13 @@
         <div class="text-center">
           <span class="text-sm font-extrabold">🧮 스도쿠</span>
           <span id="sudoku-ep-badge" class="ml-1 text-xs font-bold text-sky-600 dark:text-sky-400">#001</span>
+          <button onclick="showHelp(currentGameKey)" aria-label="게임 방법" class="tactile ml-1 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-[0.6875rem] font-black text-slate-500 dark:text-slate-300 align-middle">?</button>
         </div>
         <span id="sudoku-timer" class="text-xs font-mono font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/20 px-2.5 py-1 rounded-lg">00:00</span>
       </header>
       <div class="flex-1 px-3 py-3 flex flex-col gap-3">
         <div id="sudoku-levels" class="sdk-seg"></div>
+        <div id="sudoku-var-note" class="hidden mt-1.5 text-center text-[0.75rem] font-bold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-500/10 rounded-xl px-3 py-1.5"></div>
         <div class="flex items-center justify-end px-1 -mb-1">
           <span id="sudoku-mistakes" class="text-xs font-bold text-slate-500 dark:text-slate-400">실수 0</span>
         </div>
@@ -517,6 +586,7 @@
         <div class="text-center">
           <span class="text-sm font-extrabold">💡 번뜩 사고력</span>
           <span id="br-step-badge" class="ml-1 text-xs font-bold text-yellow-600 dark:text-yellow-400">1/5</span>
+          <button onclick="showHelp(currentGameKey)" aria-label="게임 방법" class="tactile ml-1 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-[0.6875rem] font-black text-slate-500 dark:text-slate-300 align-middle">?</button>
         </div>
         <span id="br-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
         <div class="q-progress absolute left-0 right-0 bottom-0"><div id="br-progress" style="width:0%"></div></div>
@@ -584,7 +654,6 @@
             </div>
           </div>
         </div>
-        </div>
       </div>
     </div>
 
@@ -595,6 +664,7 @@
         <div class="text-center">
           <span id="mc-title" class="text-sm font-extrabold">🔄 도형 돌리기</span>
           <span id="mc-step-badge" class="ml-1 text-xs font-bold text-violet-600 dark:text-violet-400">1/5</span>
+          <button onclick="showHelp(currentGameKey)" aria-label="게임 방법" class="tactile ml-1 w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-[0.6875rem] font-black text-slate-500 dark:text-slate-300 align-middle">?</button>
         </div>
         <span id="mc-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
         <div class="q-progress absolute left-0 right-0 bottom-0"><div id="mc-progress" style="width:0%"></div></div>
@@ -631,6 +701,7 @@
           <div id="res-icon" class="mx-auto mb-2 w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-4xl shadow-lg">🎉</div>
           <h2 id="res-title" class="text-xl font-extrabold">2번 만에 정답!</h2>
           <p id="res-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">소요 시간 18초</p>
+          <button id="res-rank" onclick="openRanking(resRankBoard)" class="hidden tactile mt-2.5 mx-auto rounded-full px-3.5 py-1.5 text-[0.75rem] font-extrabold"></button>
           <p id="res-trivia" class="hidden mt-2 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 rounded-xl px-3 py-2"></p>
         </div>
 
@@ -648,6 +719,8 @@
             <span>📺</span>
             <span>광고 보고 1회 재도전하기</span>
           </button>
+
+          <button id="res-again-btn" onclick="practiceAgain()" class="hidden tactile w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-sm flex items-center justify-center gap-1.5">🔁 새 문제로 또 연습</button>
 
           <button id="res-review-btn" class="hidden tactile w-full py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm flex items-center justify-center gap-1.5">
             <span>📖</span>
@@ -690,6 +763,89 @@
     </div>
 
     <!-- ==================== MODAL 3: STATS & ACHIEVEMENTS ==================== -->
+    <!-- 설정 -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[390px] bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-[28px] p-5 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-extrabold">⚙️ 설정</h2>
+          <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-sm">✕</button>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-400 mb-2">화면</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="toggleSound(); renderSettings()" id="set-sound" class="tactile tool-card"></button>
+              <button onclick="toggleTheme(); renderSettings()" id="set-theme" class="tactile tool-card"></button>
+            </div>
+          </div>
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-400 mb-2">글자 크기</h3>
+            <div id="set-font" class="sdk-seg"></div>
+          </div>
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-400 mb-2">올클리어 기준</h3>
+            <div id="set-rule" class="space-y-2"></div>
+          </div>
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-400 mb-2">도움말</h3>
+            <button onclick="resetHelp()" class="tactile tool-card w-full">❓ 게임 방법 안내 다시 보기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 방법 -->
+    <div id="modal-rank" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-t-[28px] sm:rounded-[28px] shadow-2xl animate-pop max-h-[92vh] flex flex-col">
+        <div class="px-5 pt-5 pb-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[1.25rem] font-black">🏆 일일 랭킹</h2>
+            <button onclick="closeRanking()" aria-label="닫기" class="tactile w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">✕</button>
+          </div>
+          <div class="flex items-center justify-between mt-2 gap-2">
+            <div id="rank-day" class="sdk-seg w-40"></div>
+            <button onclick="askNickname()" class="tactile text-[0.75rem] font-extrabold text-indigo-600 dark:text-indigo-300 truncate">✏️ <span id="rank-nick"></span></button>
+          </div>
+          <div id="rank-games" class="flex gap-1.5 overflow-x-auto no-scrollbar mt-3 -mx-1 px-1 pb-1"></div>
+          <div id="rank-levels" class="sdk-seg mt-2" style="display:none"></div>
+          <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-2">정답률 100%로 모든 문제를 푼 기록만 · 빠른 순 · 매일 자정 새로 시작</p>
+          <p id="rank-demo" class="mt-2 text-[0.6875rem] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-1.5">⚠️ 서버 연결 전이라 다른 사람 기록은 <b>예시</b>예요. 내 기록만 진짜입니다.</p>
+        </div>
+        <div id="rank-list" class="flex-1 overflow-y-auto px-5 pb-5 space-y-1.5"></div>
+      </div>
+    </div>
+
+    <div id="modal-nick" class="hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <form onsubmit="saveNickname(event)" class="w-full max-w-[340px] bg-white dark:bg-slate-900 rounded-[28px] p-5 shadow-2xl animate-pop">
+        <h2 class="text-[1.125rem] font-black text-center">랭킹에 쓸 닉네임</h2>
+        <p class="text-[0.75rem] text-slate-500 dark:text-slate-400 text-center mt-1">2~10글자 · 나중에 바꿀 수 있어요</p>
+        <input id="nick-input" maxlength="10" autocomplete="off" class="mt-4 w-full rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-[1rem] font-bold text-center outline-none focus:border-indigo-500" placeholder="예: 번뜩여우">
+        <p id="nick-err" class="hidden text-[0.75rem] text-rose-500 font-bold text-center mt-2"></p>
+        <button type="submit" class="tactile mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-sm">저장</button>
+      </form>
+    </div>
+
+    <div id="modal-qreview" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+      <div class="w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-t-[28px] sm:rounded-[28px] shadow-2xl animate-pop max-h-[92vh] flex flex-col">
+        <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+          <h2 class="text-[1.125rem] font-black">📖 맞춤법·상식 다시 보기</h2>
+          <button onclick="document.getElementById('modal-qreview').classList.add('hidden')" aria-label="닫기" class="tactile w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm">✕</button>
+        </div>
+        <div id="qreview-list" class="flex-1 overflow-y-auto px-5 pb-5 space-y-2.5"></div>
+      </div>
+    </div>
+
+    <div id="modal-help" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-white dark:bg-slate-900 rounded-[28px] p-5 shadow-2xl animate-pop">
+        <div class="text-center">
+          <div id="help-icon" class="mx-auto mb-2 w-16 h-16 rounded-3xl bg-gradient-to-br flex items-center justify-center text-4xl shadow-lg">💡</div>
+          <h2 id="help-title" class="text-lg font-black">게임 방법</h2>
+        </div>
+        <ul id="help-body" class="mt-3 space-y-2 text-[0.875rem] leading-relaxed text-slate-600 dark:text-slate-300 break-keep"></ul>
+        <button id="help-go" onclick="closeHelp(true)" class="tactile mt-4 w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold">시작하기 ▶</button>
+      </div>
+    </div>
+
     <div id="modal-stats" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-[390px] bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-3xl p-5 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between mb-4">
@@ -717,17 +873,20 @@
           </div>
         </div>
 
+        <!-- 레벨·주간 리포트 -->
+        <div id="stats-week" class="mb-5"></div>
+
         <!-- 최근 30일 -->
         <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">최근 30일</h3>
         <div id="stats-calendar" class="grid grid-cols-10 gap-1.5 mb-1.5"></div>
-        <p class="text-[0.6875rem] text-slate-400 mb-5">칸이 진할수록 그날 많이 풀었어요 (0~5개)</p>
+        <p class="text-[0.6875rem] text-slate-400 mb-5">칸이 진할수록 그날 많이 풀었어요</p>
 
         <!-- 게임별 기록 -->
         <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">게임별 기록</h3>
         <div id="stats-games" class="space-y-1.5 mb-5"></div>
 
         <!-- 6 Unlockable Badges -->
-        <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">업적 배지 (6종)</h3>
+        <h3 id="badges-title" class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">업적 배지</h3>
         <div id="badges-grid" class="grid grid-cols-2 gap-2 mb-5"></div>
 
         <p class="text-[0.6875rem] text-slate-400 text-center leading-relaxed mb-3">맞춤법 문제: 바른말 톡톡 · 어휘 문제: 말뿌리<br/>(국립국어원 표준국어대사전·우리말샘을 참고해 작성)</p>
@@ -819,8 +978,10 @@
   <!-- 게임 모듈 -->
   <script src="games/sudoku.js"></script>
   <script src="games/spatial.js"></script>
+  <script src="games/spatial2.js"></script>
   <script src="data/brainy.js"></script>
   <script src="games/brainy.js"></script>
+  <script src="games/pattern.js"></script>
   <script>
     /* =========================================================================
        1. PROCEDURAL WEB AUDIO API SOUND ENGINE & HAPTICS
@@ -1060,9 +1221,12 @@
       // keyFn으로 건너뛸 수 있을 때는 하루 몫의 칸을 2배로 잡아 다음 날 칸을 침범하지 않게 함
       const stride = opts.keyFn ? count * 2 : count;
       let slot = (meta.slotIndex - epochStart) * stride;
+      // 무한 연습: 덱 순서 대신 연습 번호로 섞은 순서에서 뽑음 (기록용 덱과 무관)
+      const order = practice ? seededShuffle([...Array(size).keys()], rngFor('practice', name, practice.seed)) : null;
+      if (practice) slot = 0;
       const limit = slot + stride + size * 2;
       while (out.length < count && slot < limit) {
-        const i = eligible[deckItem(deckName, size, slot)];
+        const i = eligible[order ? order[slot % size] : deckItem(deckName, size, slot)];
         const k = opts.keyFn ? opts.keyFn(pool[i]) : null;
         if (!out.includes(i) && !ex.has(i) && !(k !== null && usedKeys.has(k))) {
           out.push(i);
@@ -1110,8 +1274,10 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
     }
 
+    let practice = null; // { key, seed, box } — 무한 연습 중일 때만
     function getActiveMeta() {
       const meta = getDateMeta(activeDateKey);
+      if (practice) return { ...meta, slotIndex: 500000 + practice.seed, seedKey: `practice#${practice.seed}` };
       const offset = activeDateKey === REAL_TODAY_KEY ? (appState.seedOffset || 0) : 0;
       return {
         ...meta,
@@ -1121,6 +1287,7 @@
     }
 
     function getDayData(dateKey = activeDateKey) {
+      if (practice && dateKey === activeDateKey) return practice.box;
       if (!appState.days[dateKey]) {
         appState.days[dateKey] = { allClearRecorded: false, progress: {} };
       }
@@ -1159,7 +1326,15 @@
       { id: 'no_hint', icon: '🧠', name: '노힌트 천재', desc: '힌트 없이 스도쿠 완성' },
       { id: 'speedrunner', icon: '⚡', name: '스피드러너', desc: '숫자조합 15초 이내 클리어' },
       { id: 'streak_3', icon: '🔥', name: '3일 연속 출석', desc: '3일 연속 챌린지 참여' },
-      { id: 'archive_exp', icon: '🕰️', name: '아카이브 탐험가', desc: '지난 회차 1회 이상 해제' }
+      { id: 'archive_exp', icon: '🕰️', name: '아카이브 탐험가', desc: '지난 회차 1회 이상 해제' },
+      { id: 'streak_7', icon: '📅', name: '일주일 개근', desc: '7일 연속 챌린지 참여' },
+      { id: 'streak_30', icon: '🗓️', name: '한 달 개근', desc: '30일 연속 챌린지 참여' },
+      { id: 'level_5', icon: '⭐', name: '레벨 5 달성', desc: '경험치를 모아 Lv.5' },
+      { id: 'level_10', icon: '🌟', name: '레벨 10 달성', desc: '경험치를 모아 Lv.10' },
+      { id: 'brainy_perfect', icon: '💡', name: '번뜩 천재', desc: '번뜩 사고력 5문제 모두 한 번에 정답' },
+      { id: 'sudoku_hard', icon: '👑', name: '스도쿠 상급자', desc: '스도쿠 상(어려움) 완성' },
+      { id: 'space_all', icon: '📐', name: '공간 지각 마스터', desc: '하루에 공간 지각 8종 모두 완료' },
+      { id: 'practice_10', icon: '🔁', name: '연습 벌레', desc: '무한 연습 10판' }
     ];
 
     function unlockBadge(id) {
@@ -1172,12 +1347,26 @@
 
     // 결과 기록. 이미 기록된 게임은 overwrite 옵션(퀴즈 재도전)이 없으면 다시 기록하지 않음.
     function recordGameCompletion(gameKey, resultObj, opts = {}) {
+      if (practice) {
+        // 연습: 기록·연속 출석·올클리어에 넣지 않음
+        if (practice.box[gameKey]) return false;
+        practice.box[gameKey] = resultObj;
+        practice.box.progress[gameKey] = null;
+        appState.practiceCount = (appState.practiceCount || 0) + 1;
+        if (appState.practiceCount >= 10) unlockBadge('practice_10');
+        addXp(5);
+        if (resultObj.won !== false) { Sound.correct(); Confetti.fire(40); }
+        saveState();
+        return true;
+      }
       const dayData = getDayData(activeDateKey);
       const prev = dayData[gameKey];
       if (prev && !opts.overwrite) return false;
 
       dayData[gameKey] = resultObj;
       clearProgress(gameKey);
+      if (gameKey === 'sudoku') Object.entries(resultObj.levels || {}).forEach(([k, lv]) => submitRank(`sudoku:${k}`, lv));
+      else submitRank(gameKey, resultObj);
       const won = resultObj.won !== false;
       const prevWon = Boolean(prev) && prev.won !== false;
 
@@ -1188,6 +1377,8 @@
           appState.bestStreak = Math.max(appState.bestStreak || 0, appState.streak);
           appState.lastPlayedDate = REAL_TODAY_KEY;
           if (appState.streak >= 3) unlockBadge('streak_3');
+          if (appState.streak >= 7) unlockBadge('streak_7');
+          if (appState.streak >= 30) unlockBadge('streak_30');
         }
       }
       if (won && !prevWon) {
@@ -1201,8 +1392,12 @@
       if (gameKey === 'number' && resultObj.won && parseFloat(resultObj.timeSec) <= 15) {
         unlockBadge('speedrunner');
       }
+      if (gameKey === 'brainy' && resultObj.total && resultObj.firstTry === resultObj.total) unlockBadge('brainy_perfect');
+      if (gameKey === 'sudoku' && resultObj.levels && resultObj.levels.hard) unlockBadge('sudoku_hard');
+      if (GAMES.filter(g => g.group === 'space').every(g => dayData[g.key])) unlockBadge('space_all');
+      if (!prev) addXp(gameXp(gameKey, resultObj));
 
-      if (countDone(dayData) === GAME_KEYS.length && !dayData.allClearRecorded) {
+      if (clearInfo(dayData).ok && !dayData.allClearRecorded) {
         dayData.allClearRecorded = true;
         appState.allClearCount = (appState.allClearCount || 0) + 1;
         unlockBadge('all_clear');
@@ -1221,7 +1416,9 @@
     /* =========================================================================
        4. THEME, SOUND, NAVIGATION & COMMON UI
     ========================================================================= */
+    const FONT_SCALES = { m: '100%', l: '106.25%', xl: '112.5%' };
     function applyPreferences() {
+      document.documentElement.style.fontSize = FONT_SCALES[appState.fontScale || 'm'] || '100%';
       Sound.enabled = appState.sound !== false;
       document.getElementById('btn-sound').textContent = Sound.enabled ? '🔊' : '🔇';
       const isDark = appState.theme === 'dark';
@@ -1306,24 +1503,34 @@
     function goHub() {
       Sound.click();
       stopAllTimers();
+      if (practice) {
+        practice = null;
+        renderHub();
+        switchScreen('screen-main');
+        switchHubTab('practice', true);
+        return;
+      }
       if (pendingRollover) applyRollover(pendingRollover);
       renderHub();
       switchScreen('screen-main');
     }
 
-    function switchHubTab(tab) {
-      Sound.click();
+    function switchHubTab(tab, quiet) {
+      if (!quiet) Sound.click();
       const isToday = tab === 'today';
       document.getElementById('tab-today').classList.toggle('hidden', !isToday);
-      document.getElementById('tab-archive').classList.toggle('hidden', isToday);
+      document.getElementById('tab-archive').classList.toggle('hidden', tab !== 'archive');
+      document.getElementById('tab-practice').classList.toggle('hidden', tab !== 'practice');
       document.getElementById('hub-cta-wrap').classList.toggle('hidden', !isToday);
+      if (tab === 'practice') renderPractice();
 
       const on = 'tactile seg-on flex items-center justify-center gap-1.5 py-2 rounded-xl font-extrabold text-xs';
       const off = 'tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs';
       document.getElementById('nav-today').className = isToday ? on : off;
-      document.getElementById('nav-archive').className = !isToday ? on : off;
+      document.getElementById('nav-archive').className = tab === 'archive' ? on : off;
+      document.getElementById('nav-practice').className = tab === 'practice' ? on : off;
 
-      if (!isToday) renderArchiveList();
+      if (tab === 'archive') renderArchiveList();
     }
 
     function switchToTodayDate() {
@@ -1445,8 +1652,8 @@
       },
       {
         key: 'sudoku', group: 'brain', icon: '🧮', bg: 'bg-sky-50 dark:bg-sky-500/15', name: '스도쿠 9×9',
-        idle: () => '하·중·상 골라서 풀기 · 하루 3판',
-        done: r => { const L = r.levels || {}; const n = SDK_ORDER.filter(k => L[k]).length; return `${SDK_ORDER.filter(k => L[k]).map(k => `${SDK_LEVELS[k].short} ${fmtClock(L[k].timeSec)}`).join(' · ')}${n < 3 ? ` · ${3 - n}판 더 도전 가능` : ' · 3판 완주 👑'}`; },
+        idle: () => '하·중·상 + 변형판 골라서 풀기 · 하루 4판',
+        done: r => { const L = r.levels || {}; const n = SDK_ORDER.filter(k => L[k]).length; return `${SDK_ORDER.filter(k => L[k]).map(k => `${SDK_LEVELS[k].short} ${fmtClock(L[k].timeSec)}`).join(' · ')}${n < SDK_ORDER.length ? ` · ${SDK_ORDER.length - n}판 더 도전 가능` : ` · ${SDK_ORDER.length}판 완주 👑`}`; },
         share: r => sudokuShareLine(r),
         score: r => { const L = r.levels || {}; const ks = SDK_ORDER.filter(k => L[k]); if (!ks.length) return 0;
           const best = Math.max(...ks.map(k => SDK_LEVELS[k].weight * Math.max(0.4, 1 - 0.1 * L[k].mistakes - 0.15 * L[k].hints)));
@@ -1518,6 +1725,303 @@
       if (next) openGame(next.key); else openHubShareModal();
     }
 
+    /* ---------- 올클리어 기준 (설정에서 바꿈) ---------- */
+    const CLEAR_RULES = {
+      all: { name: '13종 모두', desc: '모든 게임을 풀어야 올클리어' },
+      core: { name: '두뇌 5종 + 공간 4종', desc: '두뇌 퍼즐은 모두, 공간 지각은 8종 중 4종 이상' },
+      seven: { name: '아무 게임 7종', desc: '13종 중 아무거나 7종을 풀면 올클리어' }
+    };
+    function clearInfo(d) {
+      const rule = CLEAR_RULES[appState.clearRule] ? appState.clearRule : 'all';
+      const done = countDone(d);
+      const has = g => Boolean(d && d[g.key]);
+      const brain = GAMES.filter(g => g.group === 'brain' && has(g)).length, brainAll = GAMES.filter(g => g.group === 'brain').length;
+      const space = GAMES.filter(g => g.group === 'space' && has(g)).length;
+      let target, progress;
+      if (rule === 'core') { target = brainAll + 4; progress = brain + Math.min(space, 4); }
+      else if (rule === 'seven') { target = 7; progress = Math.min(done, 7); }
+      else { target = GAME_KEYS.length; progress = done; }
+      return { rule, target, progress, ok: progress >= target };
+    }
+
+    /* ---------- 경험치·레벨 ---------- */
+    function levelInfo(xp) {
+      let level = 1, need = 100, cur = Math.max(0, Math.floor(xp));
+      while (cur >= need) { cur -= need; level += 1; need = 100 + 25 * (level - 1); }
+      return { level, cur, need };
+    }
+    function gameXp(key, res) {
+      const g = GAME_BY_KEY[key];
+      let sc = 0;
+      try { sc = Math.max(0, Math.min(1, g.score(res))); } catch (e) {}
+      return Math.round(10 + 40 * sc);
+    }
+    function addXp(n) {
+      const before = levelInfo(appState.xp || 0).level;
+      appState.xp = (appState.xp || 0) + n;
+      const after = levelInfo(appState.xp).level;
+      if (after > before) {
+        setTimeout(() => { showToast(`🎉 레벨 업! Lv.${after}`); Confetti.fire(80); }, 900);
+        if (after >= 5) unlockBadge('level_5');
+        if (after >= 10) unlockBadge('level_10');
+      }
+    }
+    function backfillXp() {
+      if (appState.xp != null) return;
+      let xp = 0;
+      Object.values(appState.days || {}).forEach(d => GAMES.forEach(g => { if (d && d[g.key]) xp += gameXp(g.key, d[g.key]); }));
+      appState.xp = xp;
+    }
+
+    /* ---------- 게임 방법 안내 ---------- */
+    let currentGameKey = null, helpThen = null;
+    const HOW = {
+      brainy: ['하루 5문제, 쉬움 → 어려움. 45가지 스타일이 날마다 섞여 나와요.', '답은 직접 입력하고, 문제마다 기회는 3번(같은 오답은 안 셈).', '아래 메모장에 손으로 쓰고, 계산기를 펼쳐 계산할 수 있어요.', '막히면 하트 옆 📺 힌트. 풀고 나면 해설이 나와요.'],
+      sudoku: ['가로줄·세로줄·3×3 칸에 1~9가 한 번씩 들어가게 채우세요.', '하·중·상·변형 4판 중 골라서 풀고, 한 판만 풀어도 완료예요. 변형판은 날마다 대각선 스도쿠나 짝수 칸 스도쿠가 나와요.', '✏️ 메모를 켜면 작은 후보 숫자를 적을 수 있어요.', '실수는 3번까지. 더 하려면 광고를 보고 이어 풀어요.'],
+      pattern: ['3×3 표에서 모양·개수·크기·색·채우기가 각각 어떤 규칙으로 바뀌는지 찾으세요.', '규칙은 여러 개가 동시에 적용돼요. 가로줄을 기준으로 보세요.', '3문제: 1번은 보기 4개, 2·3번은 보기 8개. 보기끼리 비교해서는 답을 알 수 없어요.'],
+      number: ['숫자 카드(4장 또는 5장)를 모두 써서 목표 숫자를 만드세요. 분수가 필요한 날도 있어요.', '카드 → 연산 기호 → 카드 순서로 누르면 두 카드가 합쳐져요.', '↩️로 한 단계 되돌리고, 🔄로 처음부터 다시 할 수 있어요.'],
+      quiz: ['75초 안에 5문제: 빈칸 채우기·어휘·⭕❌ 판정·상식·4문장 중 틀린 문장 찾기 (예전 회차는 60초 2지선다). 헷갈리는 맞춤법·어휘·상식이 나와요.', '고르면 바로 정답과 해설이 보여요. 광고 1번으로 새 5문제 재도전 가능.'],
+      rotate: ['왼쪽 도형을 돌리기만 한(뒤집지 않은) 모양을 고르세요.', '뒤집은 모양, 칸 하나 옮긴 모양, 표시 자리가 바뀐 모양이 함정이에요.', '정해진 각도만큼 돌리기, 뒤집힌 하나 찾기, 돌린 뒤 뒤집기 문제도 나와요.'],
+      rotate3d: ['작은 정육면체를 붙인 입체를 돌린 모양을 찾으세요.', '뒤집은(거울상) 입체와 한 개만 옮긴 입체가 함정이에요.', '셋은 같고 하나만 거울상인 입체를 찾는 문제도 나와요.'],
+      fold: ['빨간 점선을 따라 차례로 접고(세모 접기 포함) 구멍을 뚫었어요.', '종이를 다 펼쳤을 때 구멍이 뚫린 모양을 고르세요.', '◣ 모양 구멍(펼치면 방향도 뒤집힘), 펼친 모양을 보고 뚫은 자리 찾기 문제도 나와요.'],
+      cube: ['전개도와 주사위 문제 4가지 형식이 섞여 나와요.', '접어서 만들 수 있는 주사위 / 알맞은 전개도 / 전개도가 아닌 것 / 마주 보는 면.', '같은 주사위를 여러 방향에서 본 그림으로 마주 보는 면을 찾는 문제도 나와요.'],
+      blocks: ['보이지 않는 뒤쪽·아래쪽까지 생각해서 쌓기나무 개수를 세세요.', '뒤쪽이 높게 쌓인 계단 모양이라 보이는 기둥만으로 셀 수 있어요.', '가려진 쌓기나무 개수, 큰 정육면체를 만들려면 더 필요한 개수 문제도 나와요.'],
+      view: ['쌓기나무를 앞·오른쪽 옆·위에서 본 모양을 고르세요.', '그림의 빨간 글자 ‘앞’, ‘오른쪽’ 방향을 기준으로 봐요.', '뒤·왼쪽에서 본 모양, 세 방향 그림을 보고 쌓기나무 찾기 문제도 나와요.'],
+      mirror: ['빨간 점선이 거울이에요. 반쪽 무늬를 비춰 완성한 모양을 고르세요.', '그냥 옆으로 옮긴(복사한) 모양이 함정이에요.', '점대칭(180° 돌려도 같은 모양), 대각선 거울 문제도 나와요.'],
+      pieces: ['조각을 돌리거나 뒤집어서 왼쪽 모양을 빈틈없이 채울 수 있는 묶음을 고르세요.', '모든 보기의 칸 수가 같아서 모양으로만 판단해야 해요.', '점선 빈자리에 맞는 마지막 조각 찾기(뒤집기 금지 포함) 문제도 나와요.']
+    };
+    function showHelp(key, then) {
+      const g = GAME_BY_KEY[key];
+      if (!g) return;
+      helpThen = then || null;
+      document.getElementById('help-icon').className = `mx-auto mb-2 w-16 h-16 rounded-3xl bg-gradient-to-br ${TILE_GRAD[key] || 'from-indigo-400 to-violet-500'} flex items-center justify-center text-4xl shadow-lg`;
+      document.getElementById('help-icon').textContent = g.icon;
+      document.getElementById('help-title').textContent = `${g.name} — 게임 방법`;
+      document.getElementById('help-body').innerHTML = (HOW[key] || []).map(l => `<li class="flex gap-2"><span class="text-indigo-500 font-black">•</span><span>${esc(l)}</span></li>`).join('');
+      document.getElementById('help-go').textContent = then ? '시작하기 ▶' : '확인';
+      document.getElementById('modal-help').classList.remove('hidden');
+    }
+    function closeHelp() {
+      document.getElementById('modal-help').classList.add('hidden');
+      const fn = helpThen; helpThen = null;
+      if (fn) fn();
+    }
+    // 처음 여는 게임이면 방법 안내를 먼저 보여 주고 시작
+    function withHelp(key, start) {
+      appState.seenHelp = appState.seenHelp || {};
+      if (!appState.seenHelp[key] && HOW[key]) {
+        appState.seenHelp[key] = true;
+        saveState();
+        showHelp(key, start);
+      } else start();
+    }
+    function resetHelp() {
+      appState.seenHelp = {};
+      saveState();
+      showToast('게임을 처음 열 때 방법 안내가 다시 나와요');
+    }
+
+    /* ---------- 설정 ---------- */
+    function openSettings() { Sound.click(); renderSettings(); document.getElementById('modal-settings').classList.remove('hidden'); }
+    function closeSettings() { document.getElementById('modal-settings').classList.add('hidden'); }
+    function renderSettings() {
+      document.getElementById('set-sound').textContent = Sound.enabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+      document.getElementById('set-theme').textContent = appState.theme === 'dark' ? '🌙 다크 모드' : '☀️ 라이트 모드';
+      const fs = appState.fontScale || 'm';
+      document.getElementById('set-font').innerHTML = [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(([k, n]) =>
+        `<button onclick="setFontScale('${k}')" class="tactile ${fs === k ? 'on' : ''}"><span class="font-extrabold ${k === 'm' ? 'text-[0.8125rem]' : k === 'l' ? 'text-[0.9375rem]' : 'text-[1.0625rem]'}">가 ${n}</span></button>`).join('');
+      const cr = CLEAR_RULES[appState.clearRule] ? appState.clearRule : 'all';
+      document.getElementById('set-rule').innerHTML = Object.entries(CLEAR_RULES).map(([k, r]) =>
+        `<button onclick="setClearRule('${k}')" class="tactile w-full text-left rounded-2xl px-3.5 py-2.5 border-2 ${cr === k ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15' : 'border-slate-200 dark:border-slate-700'}">
+          <div class="text-[0.875rem] font-extrabold">${cr === k ? '✅ ' : ''}${r.name}</div><div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">${r.desc}</div></button>`).join('');
+    }
+    function setFontScale(k) { appState.fontScale = k; applyPreferences(); saveState(); renderSettings(); Sound.click(); }
+    function setClearRule(k) {
+      appState.clearRule = k;
+      // 바꾼 기준으로 오늘 올클리어가 되면 바로 기록
+      const d = getDayData(REAL_TODAY_KEY);
+      if (clearInfo(d).ok && !d.allClearRecorded && activeDateKey === REAL_TODAY_KEY) {
+        d.allClearRecorded = true;
+        appState.allClearCount = (appState.allClearCount || 0) + 1;
+        unlockBadge('all_clear');
+      }
+      saveState(); renderSettings(); renderHub(); Sound.click();
+    }
+
+    /* ---------- 무한 연습 ---------- */
+    function renderPractice() {
+      document.getElementById('practice-count').textContent = appState.practiceCount || 0;
+      document.getElementById('cards-practice').innerHTML = GAMES.map(g => `
+        <div onclick="startPractice('${g.key}')" class="tile tactile">
+          <div class="flex items-start justify-between gap-2">
+            <div class="tile-icon bg-gradient-to-br ${TILE_GRAD[g.key] || 'from-slate-300 to-slate-400'}">${g.icon}</div>
+            <span class="chip bg-indigo-600 text-white shadow-sm">새 문제 ▶</span>
+          </div>
+          <h3 class="font-extrabold text-[0.9375rem] leading-tight text-slate-900 dark:text-white">${g.name}</h3>
+        </div>`).join('');
+    }
+    function startPractice(key) {
+      const g = GAME_BY_KEY[key];
+      if (!g) return;
+      Sound.click();
+      stopAllTimers();
+      practice = { key, seed: Math.floor(Math.random() * 1e6), box: { allClearRecorded: false, progress: {} } };
+      currentGameKey = key;
+      withHelp(key, () => { g.open(); showToast('🔁 연습 모드 — 기록에 남지 않아요'); });
+    }
+    function practiceAgain() {
+      if (!practice) return;
+      const key = practice.key;
+      document.getElementById('modal-result').classList.add('hidden');
+      startPractice(key);
+    }
+
+    /* ---------- 일일 랭킹 ----------
+       게임마다 '정답률 100%로 모든 문제를 푼 시간'으로 하루 순위를 매김.
+       지금은 서버가 없어서 Ranking 안의 두 함수가 이 기기에만 저장하고, 다른 사람 기록은 예시로 만듦.
+       서버(Supabase 등)를 붙일 때는 Ranking.submit / Ranking.fetch 두 개만 바꾸면 됨. */
+    const RANK_BOARDS = () => GAMES.flatMap(g => g.key === 'sudoku' ? SDK_ORDER.map(k => `sudoku:${k}`) : [g.key]);
+    const RANK_BASE = { brainy: 250, 'sudoku:easy': 320, 'sudoku:normal': 560, 'sudoku:hard': 900, 'sudoku:var': 800, pattern: 120, number: 70, quiz: 30, rotate: 70, rotate3d: 95, fold: 85, cube: 80, blocks: 65, view: 80, mirror: 55, pieces: 90 };
+    const RANK_NAMES = ['번뜩여우', '퍼즐곰', '스도쿠장인', '새벽두뇌', '공간천재', '수학하는고래', '아침퍼즐', '두뇌근육', '느긋한판다', '빛의속도', '생각하는갈대', '도형마스터', '맞춤법요정', '계산기형', '종이학', '큐브러버', '반짝별', '논리왕', '조용한천재', '커피한잔', '출근길퍼즐', '점심두뇌', '밤도깨비', '귤까는중', '무지개', '고양이집사', '산책러', '책벌레', '토끼발', '바람개비', '구름빵', '단풍잎', '초코칩', '하늘색', '달토끼', '별헤는밤', '퍼즐조각', '머리회전', '순발력', '집중모드'];
+    const Ranking = {
+      demo: true,
+      submit(dateKey, board, entry) {
+        const R = rankStore();
+        R.mine[dateKey] = R.mine[dateKey] || {};
+        if (!R.mine[dateKey][board] || entry.ms < R.mine[dateKey][board].ms) R.mine[dateKey][board] = entry;
+        const keep = Object.keys(R.mine).sort().slice(-14);
+        Object.keys(R.mine).forEach(k => { if (!keep.includes(k)) delete R.mine[k]; });
+        saveState();
+      },
+      fetch(dateKey, board) {
+        const rng = rngFor('rank-demo', dateKey, board);
+        const names = seededShuffle(RANK_NAMES.slice(), rng);
+        const n = 10 + Math.floor(rng() * 16);
+        const base = (RANK_BASE[board] || 80) * 1000;
+        const list = names.slice(0, n).map(name => ({ name, ms: Math.round(base * (0.42 + rng() * 0.8 + rng() * rng() * 1.4)), demo: true }));
+        const mine = (rankStore().mine[dateKey] || {})[board];
+        if (mine) list.push({ name: rankStore().nickname || '나', ms: mine.ms, me: true });
+        return list.sort((a, b) => a.ms - b.ms);
+      }
+    };
+    function rankStore() {
+      appState.rank = appState.rank || { nickname: '', mine: {} };
+      if (!appState.rank.mine) appState.rank.mine = {};
+      return appState.rank;
+    }
+    function rankMs(r) { return r && (r.ms != null ? Math.round(r.ms) : Math.round(parseFloat(r.timeSec || 0) * 1000)); }
+    function fmtRank(ms) {
+      const t = Math.max(0, ms) / 1000, m = Math.floor(t / 60), sec = t - m * 60;
+      return m ? `${m}:${sec.toFixed(1).padStart(4, '0')}` : `${sec.toFixed(1)}초`;
+    }
+    // 정답률 100%로 다 풀었는지
+    function rankEligible(board, r) {
+      if (!r) return false;
+      if (board.startsWith('sudoku:')) return r.mistakes === 0;
+      if (board === 'number') return Boolean(r.won);
+      if (board === 'brainy') return Array.isArray(r.results) && r.results.length === (r.total || 5) && r.results.every(x => x === 'first');
+      return r.score === (r.total || (board === 'pattern' ? 3 : 5));
+    }
+    function rankBoardFor(key) { return key === 'sudoku' ? `sudoku:${(typeof sudokuState !== 'undefined' && sudokuState.levelKey) || 'easy'}` : key; }
+    function rankResultOf(dateKey, board) {
+      const d = appState.days[dateKey];
+      if (!d) return null;
+      if (board.startsWith('sudoku:')) return d.sudoku && d.sudoku.levels ? d.sudoku.levels[board.slice(7)] : null;
+      return d[board];
+    }
+    // 오늘 회차를 다 풀면 자동으로 랭킹에 올림 (연습·지난 회차는 제외)
+    function submitRank(board, r) {
+      if (practice || activeDateKey !== REAL_TODAY_KEY || !rankEligible(board, r)) return;
+      Ranking.submit(REAL_TODAY_KEY, board, { ms: rankMs(r), at: Date.now() });
+    }
+    function myRank(dateKey, board) {
+      const list = Ranking.fetch(dateKey, board);
+      const i = list.findIndex(e => e.me);
+      return i < 0 ? null : { rank: i + 1, total: list.length };
+    }
+    let resRankBoard = null;
+    function renderResultRank() {
+      const el = document.getElementById('res-rank');
+      const key = currentGameKey;
+      if (practice || !key || !GAME_BY_KEY[key]) { el.classList.add('hidden'); return; }
+      const board = rankBoardFor(key);
+      resRankBoard = board;
+      const base = 'hidden tactile mt-2.5 mx-auto rounded-full px-3.5 py-1.5 text-[0.75rem] font-extrabold ';
+      let cls, txt;
+      if (activeDateKey !== REAL_TODAY_KEY) { cls = 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'; txt = '📅 지난 회차는 랭킹에 들어가지 않아요'; }
+      else {
+        const mr = myRank(REAL_TODAY_KEY, board);
+        if (mr) { cls = 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow'; txt = `🏆 오늘 랭킹 ${mr.rank}위 / ${mr.total}명 ›`; }
+        else { cls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'; txt = '🏆 정답률 100%일 때만 랭킹에 올라요 ›'; }
+      }
+      el.className = base.replace('hidden ', '') + cls;
+      el.textContent = txt;
+    }
+
+    let rankView = { day: 0, board: 'brainy' };
+    function openRanking(board) {
+      Sound.click();
+      rankView.board = board || rankView.board || 'brainy';
+      if (typeof board === 'string') rankView.day = 0;
+      document.getElementById('modal-rank').classList.remove('hidden');
+      renderRanking();
+      if (!rankStore().nickname) askNickname();
+    }
+    function closeRanking() { document.getElementById('modal-rank').classList.add('hidden'); }
+    function setRankView(k, v) { rankView[k] = v; Sound.click(); renderRanking(); }
+    function renderRanking() {
+      const dk = (() => { const d = new Date(`${REAL_TODAY_KEY}T00:00:00`); d.setDate(d.getDate() - rankView.day); return formatDateKey(d); })();
+      document.getElementById('rank-nick').textContent = rankStore().nickname || '닉네임 정하기';
+      document.getElementById('rank-day').innerHTML = [[0, '오늘'], [1, '어제']].map(([v, n]) =>
+        `<button onclick="setRankView('day', ${v})" class="tactile text-[0.8125rem] font-extrabold ${rankView.day === v ? 'on' : 'text-slate-500'}">${n}</button>`).join('');
+      const cur = rankView.board.startsWith('sudoku:') ? 'sudoku' : rankView.board;
+      document.getElementById('rank-games').innerHTML = GAMES.map(g => {
+        const b = g.key !== 'sudoku' ? g.key : cur === 'sudoku' ? rankView.board : 'sudoku:easy';
+        const on = g.key === cur;
+        const has = g.key === 'sudoku' ? SDK_ORDER.some(k => ((rankStore().mine[dk] || {})[`sudoku:${k}`])) : Boolean((rankStore().mine[dk] || {})[g.key]);
+        return `<button onclick="setRankView('board', '${b}')" class="tactile shrink-0 rounded-full px-3 py-1.5 text-[0.75rem] font-extrabold whitespace-nowrap ${on ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${g.icon} ${g.name}${has ? ' ✓' : ''}</button>`;
+      }).join('');
+      const lv = document.getElementById('rank-levels');
+      lv.style.display = cur === 'sudoku' ? '' : 'none';
+      lv.innerHTML = SDK_ORDER.map(k => `<button onclick="setRankView('board', 'sudoku:${k}')" class="tactile text-[0.8125rem] font-extrabold ${rankView.board === 'sudoku:' + k ? 'on' : 'text-slate-500'}">${SDK_LEVELS[k].label}</button>`).join('');
+      document.getElementById('rank-demo').classList.toggle('hidden', !Ranking.demo);
+      const list = Ranking.fetch(dk, rankView.board);
+      const meIdx = list.findIndex(e => e.me);
+      const medal = i => ['🥇', '🥈', '🥉'][i] || `<span class="text-[0.8125rem] font-black text-slate-400">${i + 1}</span>`;
+      const row = (e, i) => `
+        <div class="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 ${e.me ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-800/70'}">
+          <span class="w-7 text-center text-[1.125rem]">${medal(i)}</span>
+          <span class="flex-1 truncate text-[0.875rem] font-extrabold">${esc(e.name)}${e.me ? ' <span class="text-[0.6875rem] font-bold opacity-80">(나)</span>' : ''}</span>
+          <span class="font-mono text-[0.875rem] font-black ${e.me ? '' : 'text-slate-600 dark:text-slate-300'}">${fmtRank(e.ms)}</span>
+        </div>`;
+      const top = list.slice(0, 20).map(row).join('');
+      const tail = meIdx >= 20 ? `<div class="text-center text-slate-400 text-xs py-1">⋯</div>${row(list[meIdx], meIdx)}` : '';
+      let note = '';
+      if (meIdx < 0) {
+        const r = rankResultOf(dk, rankView.board);
+        note = `<div class="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 px-3.5 py-3 text-center text-[0.75rem] font-bold text-slate-500 dark:text-slate-400 mb-1">${
+          r ? '이 게임은 정답률 100%가 아니어서 랭킹에 오르지 않았어요' : rankView.day === 0 ? '아직 기록이 없어요 · 모든 문제를 맞히면 자동으로 올라가요' : '어제는 이 게임 기록이 없어요'}</div>`;
+      }
+      document.getElementById('rank-list').innerHTML = note + top + tail;
+    }
+    function askNickname() {
+      document.getElementById('nick-input').value = rankStore().nickname || '';
+      document.getElementById('nick-err').classList.add('hidden');
+      document.getElementById('modal-nick').classList.remove('hidden');
+      setTimeout(() => document.getElementById('nick-input').focus(), 50);
+    }
+    function saveNickname(ev) {
+      if (ev) ev.preventDefault();
+      const v = document.getElementById('nick-input').value.trim().replace(/\s+/g, ' ');
+      const err = document.getElementById('nick-err');
+      if (v.length < 2 || v.length > 10) { err.textContent = '2~10글자로 정해 주세요'; err.classList.remove('hidden'); return; }
+      rankStore().nickname = v;
+      saveState();
+      document.getElementById('modal-nick').classList.add('hidden');
+      if (!document.getElementById('modal-rank').classList.contains('hidden')) renderRanking();
+      renderResultRank();
+    }
+
     function calcBrainTier(dayData) {
       const done = GAMES.filter(g => dayData && dayData[g.key]);
       if (done.length === 0) return { label: '측정 전', pct: null };
@@ -1557,15 +2061,20 @@
         banner.classList.add('hidden');
       }
 
-      const doneCount = countDone(t);
-      const total = GAME_KEYS.length;
+      const ci = clearInfo(t);
+      const doneCount = ci.progress;
+      const total = ci.target;
       const pct = Math.round((doneCount / total) * 100);
-      document.getElementById('hub-progress-text').textContent = `${doneCount} / ${total} 완료`;
+      document.getElementById('hub-progress-text').textContent = ci.rule === 'all' ? `${doneCount} / ${total} 완료` : `${countDone(t)}종 완료 · 기준 ${doneCount}/${total}`;
       document.getElementById('hub-progress-bar').style.width = `${pct}%`;
       document.getElementById('hub-ring').setAttribute('stroke-dashoffset', (263.9 * (1 - doneCount / total)).toFixed(1));
       document.getElementById('hub-ring-num').textContent = doneCount;
       document.getElementById('hub-ring-total').textContent = `/ ${total}`;
-      document.getElementById('hub-hero').classList.toggle('allclear', doneCount === total);
+      document.getElementById('hub-hero').classList.toggle('allclear', ci.ok);
+      const lv = levelInfo(appState.xp || 0);
+      document.getElementById('hub-level').textContent = `Lv.${lv.level}`;
+      document.getElementById('hub-xp-bar').style.width = `${Math.round((lv.cur / lv.need) * 100)}%`;
+      document.getElementById('hub-xp-text').textContent = `${lv.cur} / ${lv.need} XP`;
       const next = nextGameToPlay(t);
       document.getElementById('hub-next-text').textContent = next
         ? `${(next.progressing ? next.progressing(prog) : prog[next.key]) ? '⏸ 이어 하기' : doneCount ? '▶ 다음 도전' : '▶ 오늘의 첫 도전'}: ${next.icon} ${next.name}`
@@ -1581,12 +2090,12 @@
       const shareBtn = document.getElementById('hub-share-btn');
       const shareBtnText = document.getElementById('hub-share-btn-text');
 
-      if (doneCount === total) {
-        msgEl.textContent = `🏆 ${total}종 퍼즐 올클리어 달성!`;
+      if (ci.ok) {
+        msgEl.textContent = ci.rule === 'all' ? `🏆 ${total}종 퍼즐 올클리어 달성!` : '🏆 오늘의 올클리어 달성!';
         shareBtn.className = 'tactile w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 text-slate-950 shadow-lg';
         shareBtnText.textContent = '오늘의 올클리어 성적표 공유 & 이미지 저장';
       } else {
-        msgEl.textContent = `${total}종 중 ${total - doneCount}개 남았습니다`;
+        msgEl.textContent = ci.rule === 'all' ? `${total}종 중 ${total - doneCount}개 남았습니다` : `올클리어까지 ${total - doneCount}개 남았어요`;
         shareBtn.className = 'tactile w-full py-3 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 bg-slate-900 dark:bg-indigo-600 text-white shadow-md';
         shareBtnText.textContent = '오늘의 성적표 공유 & 이미지 저장';
       }
@@ -1602,7 +2111,7 @@
         const p = prog[g.key];
         let dots = '';
         const dotRow = (n, total, cls) => `<div class="flex gap-1 mt-auto">${[...Array(total).keys()].map(i => `<span class="h-1.5 flex-1 rounded-full ${i < n ? cls : 'bg-slate-200 dark:bg-slate-700'}"></span>`).join('')}</div>`;
-        if (g.key === 'sudoku') { const L = (r && r.levels) || {}; dots = dotRow(SDK_ORDER.filter(k => L[k]).length, 3, 'bg-gradient-to-r from-indigo-500 to-violet-500'); }
+        if (g.key === 'sudoku') { const L = (r && r.levels) || {}; dots = dotRow(SDK_ORDER.filter(k => L[k]).length, SDK_ORDER.length, 'bg-gradient-to-r from-indigo-500 to-violet-500'); }
         else if (r && r.emoji) dots = `<div class="mt-auto text-[0.75rem] tracking-tight">${r.emoji}</div>`;
         else if (p && p.results) dots = dotRow(p.results.length, 5, 'bg-amber-400');
         const feature = g.key === 'brainy';
@@ -1760,6 +2269,7 @@
 
       renderPersonalStats();
 
+      document.getElementById('badges-title').textContent = `업적 배지 ${BADGE_DEFS.filter(b => appState.badges.includes(b.id)).length} / ${BADGE_DEFS.length}`;
       const grid = document.getElementById('badges-grid');
       grid.innerHTML = BADGE_DEFS.map(b => {
         const earned = appState.badges.includes(b.id);
@@ -1784,7 +2294,62 @@
       'bg-indigo-600 dark:bg-indigo-400'
     ];
 
+    // 0~1 점수 목록 → 작은 꺾은선 그래프
+    function sparkline(vals) {
+      if (vals.length < 2) return '';
+      const w = 64, h = 20, n = vals.length;
+      const pts = vals.map((v, i) => `${(i / (n - 1) * w).toFixed(1)},${(h - 2 - v * (h - 4)).toFixed(1)}`).join(' ');
+      const last = pts.split(' ').pop().split(',');
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="shrink-0"><polyline points="${pts}" fill="none" stroke="#6366f1" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="#6366f1"/></svg>`;
+    }
+    function scoreOf(g, r) { try { return Math.max(0, Math.min(1, g.score(r))); } catch (e) { return 0; } }
+
+    function renderWeekReport() {
+      const lv = levelInfo(appState.xp || 0);
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        const key = formatDateKey(d);
+        days.push({ key, label: '일월화수목금토'[d.getDay()], n: countDone(appState.days[key]), today: i === 0 });
+      }
+      const total = days.reduce((a, d) => a + d.n, 0);
+      const active = days.filter(d => d.n > 0).length;
+      // 이번 주 게임별 평균 점수 → 강점·약점
+      const per = GAMES.map(g => {
+        const sc = days.map(d => appState.days[d.key] && appState.days[d.key][g.key]).filter(Boolean).map(r => scoreOf(g, r));
+        return { g, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null };
+      }).filter(x => x.avg != null).sort((a, b) => b.avg - a.avg);
+      const best = per[0], worst = per.length > 1 ? per[per.length - 1] : null;
+      const max = GAME_KEYS.length;
+      document.getElementById('stats-week').innerHTML = `
+        <div class="rounded-3xl p-4 text-white bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-lg mb-3">
+          <div class="flex items-center justify-between">
+            <div><div class="text-[0.6875rem] font-bold opacity-80">내 레벨</div><div class="text-[1.625rem] font-black leading-none mt-0.5">Lv.${lv.level}</div></div>
+            <div class="text-right text-[0.6875rem] font-bold opacity-90">누적 ${(appState.xp || 0).toLocaleString()} XP<br>다음 레벨까지 ${lv.need - lv.cur} XP</div>
+          </div>
+          <div class="mt-2.5 h-2 rounded-full bg-white/25 overflow-hidden"><div class="h-full rounded-full bg-white" style="width:${Math.round(lv.cur / lv.need * 100)}%"></div></div>
+        </div>
+        <div class="soft-card p-4">
+          <div class="flex items-baseline justify-between mb-3">
+            <h3 class="text-[0.8125rem] font-extrabold">📅 주간 리포트</h3>
+            <span class="text-[0.6875rem] text-slate-500 dark:text-slate-400 font-bold">7일 중 ${active}일 · ${total}판</span>
+          </div>
+          <div class="flex items-end justify-between gap-1.5 h-24">
+            ${days.map(d => `<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+              <span class="text-[0.625rem] font-black text-slate-500 dark:text-slate-400">${d.n || ''}</span>
+              <div class="w-full rounded-lg ${d.n ? 'bg-gradient-to-t from-indigo-500 to-violet-400' : 'bg-slate-100 dark:bg-slate-800'}" style="height:${Math.max(6, Math.round(d.n / max * 100))}%"></div>
+              <span class="text-[0.6875rem] font-extrabold ${d.today ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-400'}">${d.label}</span>
+            </div>`).join('')}
+          </div>
+          ${best ? `<div class="grid grid-cols-2 gap-2 mt-3 text-[0.75rem]">
+            <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2"><div class="text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-300">💪 강한 게임</div><div class="font-extrabold mt-0.5">${best.g.icon} ${best.g.name} ${Math.round(best.avg * 100)}점</div></div>
+            <div class="rounded-2xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2"><div class="text-[0.6875rem] font-bold text-amber-600 dark:text-amber-300">🎯 연습할 게임</div><div class="font-extrabold mt-0.5">${worst ? `${worst.g.icon} ${worst.g.name} ${Math.round(worst.avg * 100)}점` : '더 풀어 보세요'}</div></div>
+          </div>` : '<p class="mt-3 text-[0.75rem] text-slate-500 dark:text-slate-400">이번 주 기록이 아직 없어요.</p>'}
+        </div>`;
+    }
+
     function renderPersonalStats() {
+      renderWeekReport();
       // 최근 30일 달력
       const cells = [];
       for (let i = 29; i >= 0; i--) {
@@ -1801,13 +2366,16 @@
       // 게임별 기록
       const days = Object.values(appState.days);
       const rows = GAMES.map(g => {
-        const rs = days.map(d => d && d[g.key]).filter(Boolean);
-        return { icon: g.icon, name: g.name, plays: rs.length, text: rs.length ? g.stat(rs) : '' };
+        const keys = Object.keys(appState.days).sort();
+        const rs = keys.map(k => appState.days[k] && appState.days[k][g.key]).filter(Boolean);
+        const recent = rs.slice(-10).map(r => scoreOf(g, r));
+        return { icon: g.icon, name: g.name, plays: rs.length, text: rs.length ? g.stat(rs) : '', spark: sparkline(recent), avg: recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length * 100) : null };
       });
       document.getElementById('stats-games').innerHTML = rows.map(r => `
-        <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
-          <span class="font-extrabold">${r.icon} ${r.name}</span>
-          <span class="text-slate-500 dark:text-slate-400 text-right">${r.plays ? `${r.plays}회 · ${r.text}` : '아직 기록 없음'}</span>
+        <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
+          <div class="min-w-0"><div class="font-extrabold">${r.icon} ${r.name}${r.avg != null ? ` <span class="text-indigo-500 dark:text-indigo-300">${r.avg}점</span>` : ''}</div>
+          <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 truncate">${r.plays ? `${r.plays}회 · ${r.text}` : '아직 기록 없음'}</div></div>
+          ${r.spark}
         </div>`).join('');
     }
 
@@ -1842,6 +2410,8 @@
     let currentShareText = '';
 
     function openResultModal({ icon, title, subtitle, trivia = '', shareText, showQuizRetry = false, cardContext, review = null }) {
+      document.getElementById('res-again-btn').classList.toggle('hidden', !practice);
+      renderResultRank();
       const rv = document.getElementById('res-review-btn');
       rv.classList.toggle('hidden', !review);
       rv.onclick = review ? () => { document.getElementById('modal-result').classList.add('hidden'); review(); } : null;
@@ -1880,6 +2450,7 @@
       const t = getDayData(activeDateKey);
       const doneCount = countDone(t);
       const total = GAME_KEYS.length;
+      const allClear = clearInfo(t).ok;
       if (doneCount === 0) {
         showToast('먼저 1개 이상의 퍼즐을 플레이해 주세요!');
         return;
@@ -1887,15 +2458,15 @@
 
       const lines = GAMES.map((g, k) => `${k + 1}. ${g.icon} ${g.name}: ${t[g.key] ? g.share(t[g.key]) : '⬜ 미도전'}`);
       const tier = calcBrainTier(t);
-      const header = doneCount === total
+      const header = allClear
         ? `🏆 데일리 챌린지 ${meta.episodeStr} 올클리어!`
         : `🧠 데일리 챌린지 ${meta.episodeStr} (${doneCount}/${total})`;
 
       const shareText = `${header}\n🔥 연속 출석: ${appState.streak}일째\n${lines.join('\n')}\n🏅 종합 등급: ${tier.label}\n👉 ${GAME_URL}`;
 
       openResultModal({
-        icon: doneCount === total ? '🏆' : '📋',
-        title: doneCount === total ? `${total}종 올클리어 성적표!` : `오늘의 성적표 (${doneCount}/${total})`,
+        icon: allClear ? '🏆' : '📋',
+        title: allClear ? (doneCount === total ? `${total}종 올클리어 성적표!` : `올클리어 성적표! (${doneCount}/${total})`) : `오늘의 성적표 (${doneCount}/${total})`,
         subtitle: `${meta.displayDate} · ${tier.label}`,
         shareText,
         cardContext: { mode: 'hub', meta, dayData: t, tier }
@@ -2025,7 +2596,8 @@
       if (!g) return;
       const t = getDayData(activeDateKey);
       if (t[type] && !t.progress[type] && !g.alwaysOpen) { g.show(t[type]); return; }
-      g.open();
+      currentGameKey = type;
+      withHelp(type, () => g.open());
     }
 
     /* =========================================================================
@@ -2210,7 +2782,7 @@
     let patternState = { questions: [], step: 0, results: [], hintShown: false, startTime: 0, timerId: null, advanceTimer: null, busy: false, finished: true };
 
     function savePatternProgress() {
-      setProgress('pattern', { results: patternState.results, hintShown: patternState.hintShown, startTime: patternState.startTime });
+      setProgress('pattern', { results: patternState.results, picks: patternState.picks, hintShown: patternState.hintShown, startTime: patternState.startTime });
     }
 
     function updatePatternTimer() {
@@ -2222,8 +2794,9 @@
       const meta = getActiveMeta();
       const saved = getProgress('pattern');
       patternState = {
-        questions: generateDailyPatterns(rngFor('pattern', meta.seedKey)),
+        questions: patternQuestionsFor(meta),
         results: saved ? saved.results.slice() : [],
+        picks: saved && saved.picks ? saved.picks.slice() : [],
         hintShown: saved ? Boolean(saved.hintShown) : false,
         startTime: saved ? saved.startTime : Date.now(),
         step: 0,
@@ -2233,6 +2806,8 @@
         finished: false
       };
       patternState.step = patternState.results.length;
+      document.getElementById('pattern-review-nav').classList.add('hidden');
+      document.getElementById('pattern-ad-hint-btn').classList.remove('hidden');
       if (patternState.step >= 3) { finishPatternGame(); return false; }
       if (saved) showToast('⏸️ 이어서 진행합니다');
       else savePatternProgress();
@@ -2247,6 +2822,7 @@
     function renderPatternUI() {
       const q = patternState.questions[patternState.step];
       document.getElementById('pattern-step-badge').textContent = `${patternState.step + 1}/3`;
+      document.getElementById('pattern-progress').style.width = `${(patternState.results.length / 3) * 100}%`;
       document.getElementById('pattern-diff-badge').textContent = q.diff;
 
       document.getElementById('pattern-dots').innerHTML = [0, 1, 2].map(i => {
@@ -2257,16 +2833,23 @@
       }).join('');
 
       document.getElementById('pattern-grid').innerHTML = q.cells.map(svg => {
-        if (!svg) return `<div class="rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 border-2 border-dashed border-indigo-400 flex items-center justify-center text-2xl font-black text-indigo-600 dark:text-indigo-300">?</div>`;
-        return `<div class="rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/60 flex items-center justify-center">${svg}</div>`;
+        if (!svg) return `<div class="pat-q">?</div>`;
+        return `<div class="pat-cell">${svg}</div>`;
       }).join('');
 
-      document.getElementById('pattern-choices').innerHTML = q.choices.map((svg, idx) => `
-        <button id="pattern-choice-${idx}" onclick="selectPatternChoice(${idx})" class="tactile aspect-square rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 flex items-center justify-center shadow-sm">${svg}</button>
-      `).join('');
+      const rv = patternState.review, pick = rv ? patternState.picks[patternState.step] : undefined;
+      document.getElementById('pattern-choices').innerHTML = q.choices.map((svg, idx) => {
+        const mark = rv && idx === q.answerIndex ? 'style="border-color:#10b981"' : rv && idx === pick ? 'style="border-color:#f43f5e"' : '';
+        const tag = rv && idx === q.answerIndex ? '<span class="absolute bottom-0.5 right-1 text-[0.5625rem] font-black text-emerald-600">정답</span>' : rv && idx === pick ? '<span class="absolute bottom-0.5 right-1 text-[0.5625rem] font-black text-rose-500">내 답</span>' : '';
+        return `<button id="pattern-choice-${idx}" onclick="selectPatternChoice(${idx})" ${mark} class="tactile choice-card relative aspect-square flex items-center justify-center"><span class="absolute top-1 left-1.5 text-[0.625rem] font-black text-slate-400">${idx + 1}</span>${tag}${svg}</button>`;
+      }).join('');
 
       const box = document.getElementById('pattern-hint-box');
-      if (patternState.hintShown) {
+      if (rv) {
+        const mine = pick === undefined ? '' : pick === q.answerIndex ? ' · 맞혔어요 🟦' : ` · 내 답 ${pick + 1}번 🟥`;
+        box.textContent = `✅ 정답 ${q.answerIndex + 1}번${mine} — ${q.hint}`;
+        box.classList.remove('hidden');
+      } else if (patternState.hintShown) {
         box.textContent = `💡 규칙 힌트: ${q.hint}`;
         box.classList.remove('hidden');
       } else {
@@ -2285,11 +2868,12 @@
     }
 
     function selectPatternChoice(idx) {
-      if (patternState.busy || patternState.finished) return;
+      if (patternState.busy || patternState.finished || patternState.review) return;
       patternState.busy = true;
       const q = patternState.questions[patternState.step];
       const ok = idx === q.answerIndex;
       patternState.results.push(ok);
+      patternState.picks.push(idx);
       patternState.hintShown = false;
       savePatternProgress();
 
@@ -2323,7 +2907,7 @@
       const score = results.filter(Boolean).length;
       const emoji = results.map(r => (r ? '🟦' : '🟥')).join('');
       const grade = score === 3 ? 'S등급 두뇌' : score === 2 ? 'A등급 두뇌' : 'B등급 · 워밍업 필요';
-      const res = { won: score >= 2, score, total: 3, timeSec, emoji, grade };
+      const res = { won: score >= 2, score, total: 3, picks: (patternState.picks || []).slice(0, 3), timeSec, ms: Date.now() - patternState.startTime, emoji, grade };
       recordGameCompletion('pattern', res);
       showPatternResultModal(res);
     }
@@ -2335,8 +2919,30 @@
         icon: res.score === 3 ? '🧠' : '🧩',
         title: `${res.score} / 3 문제 정답!`,
         subtitle: `소요 시간 ${res.timeSec}초 · ${res.grade}`,
+        review: () => reviewPattern(res),
         shareText
       });
+    }
+    function patternQuestionsFor(meta) {
+      return (practice || meta.dateKey >= PAT2_SINCE ? generateDailyPatterns2 : generateDailyPatterns)(rngFor('pattern', meta.seedKey));
+    }
+    // 다 푼 도형 추리의 문제·정답 다시 보기
+    function reviewPattern(res) {
+      clearInterval(patternState.timerId);
+      const questions = patternQuestionsFor(getActiveMeta());
+      const picks = (res && res.picks) || [];
+      patternState = { questions, review: true, picks, results: (res && res.picks) ? picks.map((p, i) => p === questions[i].answerIndex) : [], step: 0, hintShown: false, finished: true, busy: false, timerId: null };
+      document.getElementById('pattern-timer').textContent = res ? `${res.timeSec}초` : '';
+      document.getElementById('pattern-review-nav').classList.remove('hidden');
+      document.getElementById('pattern-ad-hint-btn').classList.add('hidden');
+      renderPatternUI();
+      switchScreen('screen-pattern');
+    }
+    function stepPatternReview(d) {
+      if (!patternState.review) return;
+      patternState.step = (patternState.step + d + 3) % 3;
+      Sound.click();
+      renderPatternUI();
     }
 
     /* =========================================================================
@@ -2353,8 +2959,44 @@
     const GEN_IDX = QUIZ_POOL.map((q, i) => i).filter(i => ['상식', '사자성어'].includes(QUIZ_POOL[i].cat));
     const GEN_POOL = GEN_IDX.map(i => QUIZ_POOL[i]);
 
+    /* 2026-12-10 회차부터: 빈칸 2지 + 어휘 + ⭕❌ 판정 + 상식 + 4문장 중 틀린 문장 찾기 (제한 시간 75초) */
+    const QUIZ_V3_FROM = '2026-12-10';
+    const QUIZ_LIMIT3 = 75;
+    const ttFillable = q => (q.q.match(/\(\s+\)/g) || []).length === 1 && /\n["“].*["”]\s*$/s.test(q.q);
+    const TT_FILL = QUIZ_BANK.tt.map((q, i) => i).filter(i => ttFillable(QUIZ_BANK.tt[i]));
+    function ttSentence(i, optIdx) {
+      const src = QUIZ_BANK.tt[i], body = src.q.slice(src.q.indexOf('\n') + 1).trim().replace(/^["“]|["”]$/g, '');
+      return body.replace(/\(\s+\)/, src.opts[optIdx]);
+    }
+    const quizIsV3 = () => practice || getActiveMeta().dateKey >= QUIZ_V3_FROM;
+    function pickQuizSet3(isRetry, baseRefs = []) {
+      const sfx = isRetry ? '-retry' : '';
+      const usedPts = baseRefs.flatMap(r => quizRefPoints(r));
+      const pts = [];
+      const fillPool = TT_FILL.map(i => QUIZ_BANK.tt[i]);
+      const pick = (name, pool, n, ex = []) => pickDaily(name + sfx, pool, n, [], { keyFn: q => q.point, excludeKeys: ex });
+      const tt = pick('tt3', QUIZ_BANK.tt, 1, usedPts);
+      pts.push(...tt.map(i => QUIZ_BANK.tt[i].point));
+      const voc = pick('voc', QUIZ_BANK.voc, 1, usedPts.concat(pts));
+      const ox = pick('ttox', fillPool, 1, usedPts.concat(pts)).map(k => TT_FILL[k]);
+      pts.push(...ox.map(i => QUIZ_BANK.tt[i].point));
+      const m4 = pick('ttm4', fillPool, 4, usedPts.concat(pts)).map(k => TT_FILL[k]);
+      const gen = pickDaily('gen' + sfx, GEN_POOL, 1, baseRefs.filter(r => typeof r === 'string' && r.startsWith('gen:')).map(r => GEN_IDX.indexOf(Number(r.split(':')[1])))).map(k => GEN_IDX[k]);
+      if (!tt.length || !voc.length || !ox.length || m4.length < 4 || !gen.length) return null;
+      const r = rngFor('quiz3', getActiveMeta().seedKey, sfx);
+      return [`tt:${tt[0]}`, `voc:${voc[0]}`, `ox:${ox[0]}:${r() < 0.5 ? 0 : 1}`, `gen:${gen[0]}`, `m4:${m4.join(',')}:${Math.floor(r() * 4)}`];
+    }
+    function quizRefPoints(ref) {
+      if (typeof ref !== 'string' || ref.startsWith('gen:')) return [];
+      const [p, n] = ref.split(':');
+      if (p === 'tt' || p === 'ox') return [QUIZ_BANK.tt[Number(n)].point];
+      if (p === 'voc') return [QUIZ_BANK.voc[Number(n)].point];
+      if (p === 'm4') return n.split(',').map(i => QUIZ_BANK.tt[Number(i)].point);
+      return [];
+    }
     function pickQuizSet(isRetry, baseRefs = []) {
       const meta = getActiveMeta();
+      if (quizIsV3() && QUIZ_BANK.tt.length && TT_FILL.length >= 10) { const v3 = pickQuizSet3(isRetry, baseRefs); if (v3) return v3; }
       const legacy = () => {
         const base = pickDaily('quiz', QUIZ_POOL, 5);
         return isRetry ? pickDaily('quiz-retry', QUIZ_POOL, 5, base) : base;
@@ -2374,7 +3016,20 @@
     // 문제 참조 → 문제 객체. 새 방식 문제는 보기 순서를 회차마다 섞음.
     function resolveQuizRef(ref) {
       if (typeof ref === 'number') return QUIZ_POOL[ref];
-      const [p, n] = ref.split(':');
+      const [p, n, x] = ref.split(':');
+      if (p === 'ox') {
+        const i = Number(n), o = Number(x), src = QUIZ_BANK.tt[i], right = o === src.ans;
+        return { cat: '맞춤법 ⭕❌', q: `이 문장의 맞춤법이 맞을까요?\n"${ttSentence(i, o)}"`, opts: ['⭕ 맞아요', '❌ 틀려요'], ans: right ? 0 : 1,
+          exp: (right ? '맞게 쓴 문장이에요. ' : `틀렸어요. '${src.opts[src.ans]}'${/[가-힣]/.test(src.opts[src.ans].slice(-1)) && (src.opts[src.ans].slice(-1).charCodeAt(0) - 0xac00) % 28 ? '이' : '가'} 맞아요. `) + src.exp, point: src.point };
+      }
+      if (p === 'm4') {
+        const ids = n.split(',').map(Number), w = Number(x);
+        const sents = ids.map((i, k) => ({ text: ttSentence(i, k === w ? 1 - QUIZ_BANK.tt[i].ans : QUIZ_BANK.tt[i].ans), wrong: k === w }));
+        const order = seededShuffle(sents.map((_, k) => k), rngFor('quiz-m4', getActiveMeta().seedKey, ref));
+        const src = QUIZ_BANK.tt[ids[w]];
+        return { cat: '틀린 문장 찾기', q: '다음 중 맞춤법이 틀린 문장은?', opts: order.map(k => sents[k].text), ans: order.indexOf(w), sentences: true,
+          exp: `'${src.opts[1 - src.ans]}' → '${src.opts[src.ans]}'. ${src.exp}` };
+      }
       const i = Number(n);
       const src = p === 'tt' ? QUIZ_BANK.tt[i] : p === 'voc' ? QUIZ_BANK.voc[i] : QUIZ_POOL[i];
       const swap = rngFor('quiz-opt', getActiveMeta().seedKey, ref)() < 0.5;
@@ -2384,11 +3039,11 @@
 
     // 타이머는 시작 시각 기준 실제 경과 시간으로 계산 (나갔다 와도 시간은 계속 흐름)
     function quizTimeLeft() {
-      return Math.max(0, QUIZ_LIMIT - (Date.now() - quizState.startTime) / 1000);
+      return Math.max(0, (quizState.limit || QUIZ_LIMIT) - (Date.now() - quizState.startTime) / 1000);
     }
 
     function saveQuizProgress() {
-      setProgress('quiz', { qIdx: quizState.qIdx, results: quizState.results, startTime: quizState.startTime, retried: quizState.retried });
+      setProgress('quiz', { qIdx: quizState.qIdx, results: quizState.results, picks: quizState.picks, startTime: quizState.startTime, retried: quizState.retried });
     }
 
     function initQuizGame(isRetry) {
@@ -2403,6 +3058,8 @@
         qIdx,
         questions: qIdx.map(resolveQuizRef),
         results: saved ? saved.results.slice() : [],
+        picks: saved && saved.picks ? saved.picks.slice() : [],
+        limit: qIdx.some(r => typeof r === 'string' && /^(ox|m4):/.test(r)) ? QUIZ_LIMIT3 : QUIZ_LIMIT,
         startTime: saved ? saved.startTime : Date.now(),
         retried: saved ? Boolean(saved.retried) : Boolean(isRetry),
         idx: 0,
@@ -2432,7 +3089,7 @@
     function updateQuizTimer() {
       if (quizState.finished) return;
       const tl = quizTimeLeft();
-      document.getElementById('quiz-timer-bar').style.width = `${(tl / QUIZ_LIMIT) * 100}%`;
+      document.getElementById('quiz-timer-bar').style.width = `${(tl / (quizState.limit || QUIZ_LIMIT)) * 100}%`;
       const sec = Math.ceil(tl);
       document.getElementById('quiz-timer-text').textContent = `${sec}초`;
       if (tl > 0 && tl <= 10 && sec !== quizState.lastTick) {
@@ -2455,11 +3112,14 @@
       document.getElementById('quiz-question-text').innerText = q.q.replace(/\( +\)/g, '(\u3000\u3000\u3000)');
       document.getElementById('quiz-feedback-box').classList.add('hidden');
 
-      [0, 1].forEach(i => {
+      const n = q.opts.length;
+      document.getElementById('quiz-choices').className = `grid ${n > 2 ? 'grid-cols-1 gap-2' : 'grid-cols-2 gap-3'} pb-4`;
+      [0, 1, 2, 3].forEach(i => {
         const btn = document.getElementById(`quiz-opt-${i}`);
-        btn.textContent = q.opts[i];
+        if (i >= n) { btn.classList.add('hidden'); return; }
+        btn.innerHTML = `<span class="tag">${'ABCD'[i]}</span>${esc(q.opts[i])}`;
         btn.disabled = false;
-        btn.className = 'tactile py-6 px-3 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-base font-extrabold shadow-sm break-keep';
+        btn.className = `tactile quiz-opt${q.sentences ? ' sent' : ''}`;
       });
     }
 
@@ -2469,27 +3129,28 @@
       const q = quizState.questions[quizState.idx];
       const ok = optIdx === q.ans;
       quizState.results.push(ok);
+      (quizState.picks = quizState.picks || []).push(optIdx);
       saveQuizProgress();
 
-      document.getElementById('quiz-opt-0').disabled = true;
-      document.getElementById('quiz-opt-1').disabled = true;
+      [0, 1, 2, 3].forEach(i => { document.getElementById(`quiz-opt-${i}`).disabled = true; });
+      const sentCls = q.sentences ? ' sent' : '';
       const chosenBtn = document.getElementById(`quiz-opt-${optIdx}`);
       const ansBtn = document.getElementById(`quiz-opt-${q.ans}`);
 
       if (ok) {
         Sound.click();
-        chosenBtn.className = 'py-6 px-3 rounded-2xl bg-emerald-500 border-2 border-emerald-500 text-base font-extrabold text-white shadow-md break-keep';
+        chosenBtn.className = 'quiz-opt ok' + sentCls;
       } else {
         Sound.wrong();
-        chosenBtn.className = 'py-6 px-3 rounded-2xl bg-rose-500 border-2 border-rose-500 text-base font-extrabold text-white shadow-md break-keep';
-        ansBtn.className = 'py-6 px-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/20 border-2 border-emerald-500 text-base font-extrabold text-emerald-700 dark:text-emerald-300 break-keep';
+        chosenBtn.className = 'quiz-opt bad' + sentCls;
+        ansBtn.className = 'quiz-opt ans' + sentCls;
       }
 
       const fb = document.getElementById('quiz-feedback-box');
       fb.className = ok
         ? 'mt-5 w-full rounded-2xl p-3.5 text-left animate-fade-up bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
         : 'mt-5 w-full rounded-2xl p-3.5 text-left animate-fade-up bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-900 dark:text-rose-200';
-      document.getElementById('quiz-feedback-title').textContent = ok ? '⭕ 정답입니다!' : `❌ 아쉽네요! 정답은 '${q.opts[q.ans]}'`;
+      document.getElementById('quiz-feedback-title').textContent = ok ? '⭕ 정답입니다!' : q.sentences ? `❌ 아쉽네요! 정답은 ${'ABCD'[q.ans]}` : `❌ 아쉽네요! 정답은 '${q.opts[q.ans]}'`;
       document.getElementById('quiz-feedback-desc').textContent = q.exp;
 
       clearTimeout(quizState.advanceTimer);
@@ -2502,7 +3163,7 @@
         } else {
           finishQuizGame();
         }
-      }, 1500);
+      }, q.sentences || q.cat === '맞춤법 ⭕❌' ? 2600 : 1500);
     }
 
     // 한 번만 실행되도록 finished 플래그로 보호 (시간 초과와 다음 문제 전환이 겹쳐도 안전)
@@ -2515,9 +3176,10 @@
 
       const results = quizState.results.slice(0, 5);
       while (results.length < 5) results.push(false);
-      const timeSec = Math.max(1, Math.min(QUIZ_LIMIT, Math.floor((Date.now() - quizState.startTime) / 1000)));
+      const LIM = quizState.limit || QUIZ_LIMIT;
+      const timeSec = Math.max(1, Math.min(LIM, Math.floor((Date.now() - quizState.startTime) / 1000)));
       const score = results.filter(Boolean).length;
-      let res = { won: score >= 3, score, total: 5, timeSec, emoji: results.map(r => (r ? '✅' : '❌')).join(''), retried: quizState.retried };
+      let res = { won: score >= 3, score, total: 5, timeSec, ms: Math.min(LIM * 1000, Date.now() - quizState.startTime), emoji: results.map(r => (r ? '✅' : '❌')).join(''), retried: quizState.retried, refs: quizState.qIdx, picks: (quizState.picks || []).slice(0, 5) };
 
       if (quizState.retried) {
         // 재도전은 더 높은 기록만 반영
@@ -2550,8 +3212,23 @@
         title: `${res.score} / 5 문제 정답!`,
         subtitle,
         shareText,
+        review: res.refs ? () => reviewQuiz(res) : null,
         showQuizRetry: res.score < 5 && !res.retried
       });
+    }
+    // 문제·정답 다시 보기 (목록)
+    function reviewQuiz(res) {
+      const qs = res.refs.map(resolveQuizRef);
+      document.getElementById('qreview-list').innerHTML = qs.map((q, i) => {
+        const pick = (res.picks || [])[i];
+        return `<div class="soft-card p-3.5">
+          <div class="text-[0.6875rem] font-extrabold text-indigo-600 dark:text-indigo-300">${i + 1}. ${esc(q.cat)} ${pick === undefined ? '' : pick === q.ans ? '✅' : '❌'}</div>
+          <div class="text-[0.8125rem] font-bold mt-1 whitespace-pre-line">${esc(q.q)}</div>
+          <div class="mt-2 space-y-1">${q.opts.map((o, k) => `<div class="text-[0.75rem] rounded-xl px-2.5 py-1.5 ${k === q.ans ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-extrabold' : k === pick ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-200 font-bold' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${'ABCD'[k]}. ${esc(o)}${k === q.ans ? ' · 정답' : k === pick ? ' · 내 답' : ''}</div>`).join('')}</div>
+          <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-2">💡 ${esc(q.exp || '')}</div>
+        </div>`;
+      }).join('');
+      document.getElementById('modal-qreview').classList.remove('hidden');
     }
 
     /* =========================================================================
@@ -2611,7 +3288,86 @@
       return { ...level, weekday: WEEKDAY_KO[wd] };
     }
 
+    /* ---------- 2판 (2026-12-10 회차부터): 카드 5장, 분수를 거쳐야 하는 문제 ---------- */
+    const NUM2_SINCE = '2026-12-10';
+    const NUM2_PLAN = { // 요일(0=일)별
+      1: { cards: 4, mode: 'int', min: 3, max: 8, tmin: 12, tmax: 60, label: '보통 ★★☆' },
+      2: { cards: 5, mode: 'rare', tmin: 25, tmax: 90, label: '어려움 ★★★ · 카드 5장' },
+      3: { cards: 4, mode: 'frac', tmin: 10, tmax: 40, label: '어려움 ★★★ · 분수 필요' },
+      4: { cards: 4, mode: 'int', min: 1, max: 2, tmin: 20, tmax: 99, label: '어려움 ★★★ · 풀이 1~2개' },
+      5: { cards: 5, mode: 'rare', tmin: 40, tmax: 120, label: '어려움 ★★★ · 카드 5장' },
+      6: { cards: 5, mode: 'rare', tmin: 80, tmax: 200, label: '최상 ★★★★ · 카드 5장' },
+      0: { cards: 4, mode: 'frac', tmin: 15, tmax: 60, label: '최상 ★★★★ · 분수 필요' }
+    };
+    const fGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+    const fMk = (n, d) => { const g = fGcd(n, d); return [n / g, d / g]; };
+    const fStr = ([n, d]) => (d === 1 ? String(n) : `${n}/${d}`);
+    // 분수까지 허용한 풀이: 정수 목표 → 첫 단계 풀이 하나
+    function solveRationalTargets(nums) {
+      const found = new Map();
+      const rec = (items, steps) => {
+        if (items.length === 1) {
+          const [n, d] = items[0].v;
+          if (d === 1 && !found.has(n)) found.set(n, { steps, expr: items[0].e, frac: steps.some(st => st[3][1] !== 1) });
+          else if (d === 1 && found.get(n) && !found.get(n).frac) { /* 정수 풀이 유지 */ }
+          return;
+        }
+        for (let i = 0; i < items.length; i++) for (let j = 0; j < items.length; j++) {
+          if (i === j) continue;
+          const a = items[i], b = items[j], rest = items.filter((_, k) => k !== i && k !== j);
+          const [an, ad] = a.v, [bn, bd] = b.v, ops = [];
+          if (i < j) { ops.push(['+', fMk(an * bd + bn * ad, ad * bd)]); ops.push(['×', fMk(an * bn, ad * bd)]); }
+          if (an * bd - bn * ad > 0) ops.push(['−', fMk(an * bd - bn * ad, ad * bd)]);
+          if (bn !== 0) ops.push(['÷', fMk(an * bd, ad * bn)]);
+          for (const [op, v] of ops) rec([...rest, { v, e: `(${a.e} ${op} ${b.e})` }], [...steps, [fStr(a.v), op, fStr(b.v), v]]);
+        }
+      };
+      rec(nums.map(n => ({ v: [n, 1], e: String(n) })), []);
+      return found;
+    }
+    function generateNumberPuzzle2(seedKey, dateKey) {
+      const rng = rngFor('number2', seedKey);
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const wd = new Date(y, m - 1, d).getDay();
+      const plan = NUM2_PLAN[wd];
+      for (let attempt = 0; attempt < 600; attempt++) {
+        const nums = Array.from({ length: plan.cards }, () => 1 + Math.floor(rng() * 9)).sort((a, b) => b - a);
+        if (Math.max(...nums.map(n => nums.filter(x => x === n).length)) > 2) continue;
+        const sum = nums.reduce((a, b) => a + b, 0);
+        const ints = solveIntegerTargets(nums);
+        let target, first, expr;
+        if (plan.mode === 'frac') {
+          const rat = solveRationalTargets(nums);
+          const cands = [...rat.entries()].filter(([v]) => v >= plan.tmin && v <= plan.tmax && !ints.has(v)).sort((a, b) => a[0] - b[0]);
+          if (!cands.length) continue;
+          const [v, info] = cands[Math.floor(rng() * cands.length)];
+          target = v; first = info.steps[0]; expr = info.expr;
+        } else {
+          let cands = [...ints.entries()].filter(([v]) => v >= plan.tmin && v <= plan.tmax && v !== sum);
+          if (plan.mode === 'int') cands = cands.filter(([, info]) => info.count >= plan.min && info.count <= plan.max);
+          else { // 풀이 수가 적은 쪽 15%만
+            const counts = cands.map(([, info]) => info.count).sort((a, b) => a - b);
+            const cut = counts[Math.floor(counts.length * 0.15)];
+            cands = cands.filter(([, info]) => info.count <= cut);
+          }
+          if (!cands.length) continue;
+          cands.sort((a, b) => a[0] - b[0]);
+          const [v, info] = cands[Math.floor(rng() * cands.length)];
+          const [a, op, b, r] = info.steps[0];
+          target = v; first = [String(a), op, String(b), [r, 1]]; expr = info.expr;
+        }
+        const fv = fStr(first[3]);
+        return {
+          target, nums, level: plan.label, weekday: WEEKDAY_KO[wd], cards: plan.cards, frac: plan.mode === 'frac',
+          hint: `${first[0]} ${first[1]} ${first[2]} = ${fv}${numJosa(first[3][0])} 먼저 만들어 보세요!${plan.mode === 'frac' ? ' (분수도 카드가 돼요)' : ''}`,
+          solution: expr.replace(/^\((.*)\)$/, '$1')
+        };
+      }
+      return generateNumberPuzzle(seedKey, '2026-12-07');
+    }
+
     function generateNumberPuzzle(seedKey, dateKey) {
+      if (practice || dateKey >= NUM2_SINCE) { if (!generateNumberPuzzle.inner) { generateNumberPuzzle.inner = true; try { return generateNumberPuzzle2(seedKey, practice ? ['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-13'][Math.floor(rngFor('number-wd', seedKey)() * 7)] : dateKey); } finally { generateNumberPuzzle.inner = false; } } }
       const rng = rngFor('number', seedKey);
       const level = numberLevelFor(dateKey);
       for (let attempt = 0; attempt < 400; attempt++) {
@@ -2673,6 +3429,8 @@
       document.getElementById('number-ep-badge').textContent = meta.episodeStr;
       document.getElementById('number-target').textContent = p.target;
       document.getElementById('number-level').textContent = `${p.weekday}요일 난이도 ${p.level}`;
+      document.getElementById('number-sub').textContent = `${p.nums.length}개의 카드를 모두 합쳐 목표를 만드세요${p.frac ? ' (분수 카드도 생겨요)' : ''}`;
+      document.getElementById('number-cards').className = `grid ${p.nums.length > 4 ? 'grid-cols-3' : 'grid-cols-2'} gap-3`;
       const box = document.getElementById('number-hint-box');
       box.textContent = `💡 첫 단계 힌트: ${p.hint}`;
       box.classList.toggle('hidden', !numberState.hintShown);
@@ -2686,26 +3444,26 @@
       numberState.timerId = setInterval(updateNumberTimer, 100);
     }
 
+    // 카드 값 표시: 분수는 8/3처럼
+    function fmtCardVal(v) {
+      if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+      for (let d = 2; d <= 500; d++) { const n = v * d; if (Math.abs(n - Math.round(n)) < 1e-7) return `<span class="text-[1.375rem]">${Math.round(n)}/${d}</span>`; }
+      return String(Number(v.toFixed(2)));
+    }
     function renderNumberUI() {
       document.getElementById('number-cards').innerHTML = numberState.cards.map(c => {
         const sel = c.id === numberState.selectedCardId;
-        const valStr = Number.isInteger(c.val) ? c.val : Number(c.val.toFixed(2));
+        const valStr = fmtCardVal(c.val);
         return `
-          <button onclick="selectNumberCard(${c.id})" class="tactile h-24 rounded-3xl flex items-center justify-center animate-pop ${
-            sel
-              ? 'bg-emerald-600 text-white shadow-lg ring-4 ring-emerald-300 dark:ring-emerald-500/40'
-              : 'bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 shadow-sm'
-          }">
-            <span class="text-3xl font-black">${valStr}</span>
+          <button onclick="selectNumberCard(${c.id})" class="tactile num-tile animate-pop ${sel ? 'on' : ''}">
+            <span class="text-[2rem] font-black">${valStr}</span>
           </button>
         `;
       }).join('');
 
       document.querySelectorAll('.op-btn').forEach(btn => {
         const op = btn.getAttribute('data-op');
-        btn.className = op === numberState.selectedOp
-          ? 'op-btn tactile py-3.5 rounded-2xl bg-emerald-600 border-2 border-emerald-600 text-xl font-black text-white shadow-md'
-          : 'op-btn tactile py-3.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-xl font-black';
+        btn.className = op === numberState.selectedOp ? 'op-btn tactile op-circle on' : 'op-btn tactile op-circle';
       });
     }
 
@@ -2738,8 +3496,9 @@
         if (Math.abs(numberState.cards[0].val - numberState.puzzle.target) < 1e-6) {
           numberState.finished = true;
           clearInterval(numberState.timerId);
-          const timeSec = ((Date.now() - numberState.startTime) / 1000).toFixed(1);
-          const res = { won: true, timeSec, undos: numberState.undos, target: numberState.puzzle.target, solution: numberState.puzzle.solution, level: numberState.puzzle.level };
+          const ms = Date.now() - numberState.startTime;
+          const timeSec = (ms / 1000).toFixed(1);
+          const res = { won: true, timeSec, ms, undos: numberState.undos, target: numberState.puzzle.target, solution: numberState.puzzle.solution, level: numberState.puzzle.level };
           recordGameCompletion('number', res);
           showNumberResultModal(res);
         } else {
@@ -2814,6 +3573,7 @@
       }
       if (new URLSearchParams(location.search).has('dev')) document.getElementById('dev-tools').classList.remove('hidden');
       refreshStreak();
+      if (appState.xp == null) { backfillXp(); saveState(); }
       applyPreferences();
       renderHub();
       updateMidnightCountdown();

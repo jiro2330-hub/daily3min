@@ -1419,6 +1419,126 @@ function brBankQuestion(rng, diff = 'HARD') {
   };
 }
 
+/* =========================================================================
+   2026-12-10부터 추가된 스타일 8가지
+========================================================================= */
+const brNumQ = (diff, type, ans, prompt, text, hint, ex) => ({
+  diff, type, numeric: true, answers: [String(ans)], display: String(ans),
+  prompt, stem: `<div class="br-text">${text}</div>`, hint, ex
+});
+/* 물통 계량: 두 물통으로 정확히 c L — 최소 몇 번 (BFS로 계산) */
+function brWaterSteps(A, B, c) {
+  const key = (a, b) => a * 100 + b, seen = new Map([[key(0, 0), 0]]), q = [[0, 0]];
+  while (q.length) {
+    const [a, b] = q.shift(), d = seen.get(key(a, b));
+    if (a === c || b === c) return d;
+    const t1 = Math.min(a, B - b), t2 = Math.min(b, A - a);
+    for (const [x, y] of [[A, b], [a, B], [0, b], [a, 0], [a - t1, b + t1], [a + t2, b - t2]]) {
+      if (!seen.has(key(x, y))) { seen.set(key(x, y), d + 1); q.push([x, y]); }
+    }
+  }
+  return -1;
+}
+function brWaterQuestion(rng, diff) {
+  for (let t = 0; t < 300; t++) {
+    const A = brInt(rng, 3, 13), B = brInt(rng, 3, 13);
+    if (A <= B) continue;
+    const c = brInt(rng, 1, A - 1);
+    if (c === B) continue;
+    const n = brWaterSteps(A, B, c);
+    const want = diff === 'EASY' ? [2, 4] : diff === 'MEDIUM' ? [5, 6] : [7, 12];
+    if (n < want[0] || n > want[1]) continue;
+    return brNumQ(diff, '물통 계량', n, '최소 몇 번 만에 할 수 있는지 구하세요.',
+      `${A}L 물통과 ${B}L 물통이 있습니다(눈금 없음). 물은 마음껏 쓸 수 있고, 한 번에 할 수 있는 일은 <b>물통 하나를 가득 채우기 / 비우기 / 한 물통에서 다른 물통으로 붓기</b>입니다. 어느 한 물통에 정확히 <b>${c}L</b>를 담으려면 최소 몇 번?`,
+      `큰 물통을 채워 작은 물통으로 옮기는 방법과, 작은 물통을 채워 큰 물통으로 옮기는 방법 두 가지를 모두 세어 보세요.`,
+      `가장 짧은 방법은 ${n}번입니다 (두 방향을 모두 따져 보면 더 짧은 쪽).`);
+  }
+  return null;
+}
+/* 숫자 세기: 1부터 N까지 쓸 때 숫자 d는 몇 번 */
+function brDigitCountQuestion(rng, diff) {
+  const N = diff === 'EASY' ? brPick(rng, [30, 40, 50, 60]) : diff === 'MEDIUM' ? brPick(rng, [100, 120, 150, 199]) : brPick(rng, [300, 365, 500, 999]);
+  const d = brInt(rng, 1, 9);
+  let cnt = 0;
+  for (let i = 1; i <= N; i++) cnt += String(i).split('').filter(ch => ch === String(d)).length;
+  return brNumQ(diff, '숫자 세기', cnt, '몇 번인지 구하세요.',
+    `1부터 ${N}까지의 수를 모두 쓸 때, 숫자 <b>${d}</b>${[1, 3, 6, 7, 8].includes(d) ? '은' : '는'} 모두 몇 번 쓰일까요? (예: ${d}${d}에는 두 번)`,
+    '일의 자리, 십의 자리, 백의 자리에 나오는 횟수를 따로 세어 더하세요.',
+    `자리마다 나누어 세면 모두 ${cnt}번`);
+}
+/* 쪽수 숫자: 책 쪽수를 매기는 데 쓴 숫자 개수 ↔ 쪽수 */
+function brPagesQuestion(rng, diff) {
+  const digitsFor = n => { let s = 0; for (let i = 1; i <= n; i++) s += String(i).length; return s; };
+  if (diff === 'EASY') {
+    const n = brInt(rng, 20, 99), ans = digitsFor(n);
+    return brNumQ(diff, '쪽수 숫자', ans, '숫자 개수를 구하세요.', `1쪽부터 ${n}쪽까지 쪽 번호를 찍었습니다. 찍은 숫자(글자)는 모두 몇 개?`, '1~9쪽은 한 자리, 10쪽부터는 두 자리예요.', `9 + 2×${n - 9} = ${ans}개`);
+  }
+  const n = diff === 'MEDIUM' ? brInt(rng, 100, 250) : brInt(rng, 251, 999), D = digitsFor(n);
+  return brNumQ(diff, '쪽수 숫자', n, '쪽수를 구하세요.', `책의 쪽 번호를 1쪽부터 차례로 찍었더니 숫자(글자)가 모두 <b>${D}개</b> 쓰였습니다. 이 책은 몇 쪽까지 있을까요?`, '1~9쪽 9개, 10~99쪽 180개를 먼저 빼고 남은 숫자를 3으로 나누세요.', `${D} − 9 − 180 = ${D - 189} → ${D - 189} ÷ 3 = ${n - 99}쪽 → 99 + ${n - 99} = ${n}쪽`);
+}
+/* 정육면체 색칠: n×n×n을 겉면 칠하고 잘랐을 때 k면이 칠해진 조각 수 */
+function brPaintCubeQuestion(rng, diff) {
+  const n = diff === 'EASY' ? brPick(rng, [3, 4]) : diff === 'MEDIUM' ? brPick(rng, [4, 5]) : brPick(rng, [5, 6, 7]);
+  const k = diff === 'EASY' ? brPick(rng, [3, 0]) : brPick(rng, [0, 1, 2]);
+  const ans = k === 3 ? 8 : k === 2 ? 12 * (n - 2) : k === 1 ? 6 * (n - 2) ** 2 : (n - 2) ** 3;
+  const kText = k === 0 ? '한 면도 칠해지지 않은' : `정확히 ${k}면만 칠해진`;
+  return brNumQ(diff, '정육면체 색칠', ans, '개수를 구하세요.',
+    `가로·세로·높이가 ${n}개씩인 쌓기나무 정육면체(작은 정육면체 ${n ** 3}개)의 겉면을 모두 빨갛게 칠한 뒤 하나씩 떼어 냈습니다. <b>${kText}</b> 작은 정육면체는 몇 개?`,
+    '3면 = 꼭짓점 8개, 2면 = 모서리 12개의 가운데, 1면 = 면 6개의 가운데, 0면 = 속 부분이에요.',
+    k === 3 ? '꼭짓점 8개' : k === 2 ? `모서리 12개 × (${n}−2) = ${ans}개` : k === 1 ? `면 6개 × (${n}−2)² = ${ans}개` : `속 (${n}−2)³ = ${ans}개`);
+}
+/* 저울로 가짜 동전 찾기: 최소 몇 번 */
+function brWeighQuestion(rng, diff) {
+  const n = diff === 'EASY' ? brPick(rng, [3, 8, 9]) : diff === 'MEDIUM' ? brPick(rng, [10, 20, 27, 26]) : brPick(rng, [28, 50, 81, 100, 243]);
+  let k = 0, c = 1; while (c < n) { c *= 3; k++; }
+  return brNumQ(diff, '저울 추리', k, '최소 몇 번인지 구하세요.',
+    `겉모습이 똑같은 동전 ${n}개 중 1개만 가짜이고, 가짜는 진짜보다 <b>조금 가볍습니다</b>. 양팔 저울로 가짜를 <b>반드시</b> 찾으려면 최소 몇 번 달아야 할까요?`,
+    '한 번 달면 "왼쪽이 가벼움 / 오른쪽이 가벼움 / 같음" 세 가지로 갈려요. 그래서 세 묶음으로 나누는 게 좋아요.',
+    `한 번에 후보를 3분의 1로 줄일 수 있으므로 3^${k} = ${3 ** k} ≥ ${n} 인 가장 작은 ${k}번`);
+}
+/* 비둘기집: 눈 감고 꺼내서 반드시 ~ 하려면 최소 몇 개 */
+function brPigeonQuestion(rng, diff) {
+  const cols = ['빨간', '파란', '노란', '초록', '검은', '흰'];
+  if (diff === 'EASY') {
+    const k = brInt(rng, 2, 5), names = cols.slice(0, k);
+    return brNumQ(diff, '비둘기집 원리', k + 1, '최소 개수를 구하세요.', `서랍에 ${names.join('·')} 양말이 아주 많이 섞여 있습니다. 불을 끄고 꺼낼 때, <b>같은 색 양말 2짝</b>을 반드시 얻으려면 최소 몇 짝을 꺼내야 할까요?`, '가장 운이 나쁜 경우를 생각하세요. 색마다 한 짝씩 다 나온 다음이 문제예요.', `${k}가지 색이 한 짝씩 나와도 ${k}짝, 다음 한 짝은 반드시 겹침 → ${k + 1}짝`);
+  }
+  if (diff === 'MEDIUM') {
+    const k = brInt(rng, 3, 5), m = brInt(rng, 3, 5), ans = k * (m - 1) + 1;
+    return brNumQ(diff, '비둘기집 원리', ans, '최소 개수를 구하세요.', `주머니에 ${cols.slice(0, k).join('·')} 구슬이 색마다 20개씩 들어 있습니다. 보지 않고 꺼낼 때, <b>같은 색 구슬 ${m}개</b>를 반드시 얻으려면 최소 몇 개를 꺼내야 할까요?`, `색마다 ${m - 1}개씩 나오는 가장 운 나쁜 경우를 생각하세요.`, `${k}색 × ${m - 1}개 = ${k * (m - 1)}개까지는 실패할 수 있고, 하나 더 → ${ans}개`);
+  }
+  let a, b, c, m;
+  do { a = brInt(rng, 5, 12); b = brInt(rng, 3, 9); c = brInt(rng, 2, 6); m = brInt(rng, 3, 6); } while (c >= m || Math.max(a, b) < m);
+  const ans = Math.min(a, m - 1) + Math.min(b, m - 1) + Math.min(c, m - 1) + 1;
+  return brNumQ(diff, '비둘기집 원리', ans, '최소 개수를 구하세요.', `상자에 빨간 공 ${a}개, 파란 공 ${b}개, 노란 공 ${c}개가 있습니다. 보지 않고 꺼낼 때, <b>같은 색 공 ${m}개</b>를 반드시 얻으려면 최소 몇 개를 꺼내야 할까요?`, `색마다 ${m - 1}개까지 나오는 경우를 세되, ${m - 1}개보다 적게 들어 있는 색은 전부 나온다고 보세요.`, `빨강 ${Math.min(a, m - 1)} + 파랑 ${Math.min(b, m - 1)} + 노랑 ${Math.min(c, m - 1)} = ${ans - 1}개까지는 실패 가능 → ${ans}개`);
+}
+/* 달팽이 우물 */
+function brSnailQuestion(rng, diff) {
+  for (let t = 0; t < 100; t++) {
+    const up = brInt(rng, 3, 9), down = brInt(rng, 1, up - 1), h = diff === 'EASY' ? brInt(rng, 8, 20) : diff === 'MEDIUM' ? brInt(rng, 20, 45) : brInt(rng, 45, 100);
+    if (h <= up) continue;
+    const days = Math.ceil((h - up) / (up - down)) + 1;
+    if (diff === 'HARD' && (h - up) % (up - down) === 0) continue; // 나누어떨어지지 않는 경우만
+    return brNumQ(diff, '달팽이 우물', days, '며칠째인지 구하세요.', `깊이 ${h}m인 우물 바닥에서 달팽이가 낮에는 ${up}m 올라가고 밤에는 ${down}m 미끄러집니다. 우물 밖으로 나오는 것은 며칠째 낮일까요?`, '마지막 날은 낮에 올라가자마자 나오므로 미끄러지지 않아요. 그 전까지만 하루에 (올라감 − 미끄러짐)씩 계산하세요.', `마지막 날 ${up}m를 빼면 ${h - up}m를 하루 ${up - down}m씩 → ${days - 1}일 걸려 도착 → ${days}일째 낮에 탈출`);
+  }
+  return null;
+}
+/* 대칭수(회문): 다음 대칭수까지 몇 km */
+function brPalinQuestion(rng, diff) {
+  const isPal = n => { const s = String(n); return s === [...s].reverse().join(''); };
+  for (let t = 0; t < 200; t++) {
+    const L = diff === 'EASY' ? 3 : diff === 'MEDIUM' ? 4 : 5;
+    const half = [brInt(rng, 1, 9), ...Array.from({ length: Math.ceil(L / 2) - 1 }, () => (diff === 'HARD' && rng() < 0.6 ? 9 : brInt(rng, 0, 9)))];
+    const start = Number(half.join('') + half.slice(0, Math.floor(L / 2)).reverse().join(''));
+    if (!isPal(start)) continue;
+    let n = start + 1; while (!isPal(n)) n++;
+    const gap = n - start;
+    if (diff === 'HARD' && gap < 100) continue;
+    return brNumQ(diff, '대칭수', gap, '몇 km인지 구하세요.', `자동차 주행 거리계가 <b>${start.toLocaleString()}km</b>로, 앞에서 읽어도 뒤에서 읽어도 같은 수(대칭수)입니다. 다음에 다시 대칭수가 되려면 최소 몇 km를 더 달려야 할까요?`, '가운데 자리를 하나 올려 보세요. 가운데가 9면 받아올림이 생겨요.', `다음 대칭수는 ${n.toLocaleString()} → ${n.toLocaleString()} − ${start.toLocaleString()} = ${gap}km`);
+  }
+  return null;
+}
+
 /* ---------- 문제 스타일 목록: 날마다 5가지를 무작위로 골라 아무 칸에나 배치 ---------- */
 const BR_STYLES = [
   { key: 'bank', w: 3, make: (rng, d) => brBankQuestion(rng, d) },
@@ -1466,7 +1586,15 @@ const BR_STYLES = [
   { key: 'interval', w: 0.8, make: brIntervalQuestion, since: '2026-12-09' },
   { key: 'polygon', w: 0.8, make: brPolygonQuestion, since: '2026-12-09' },
   { key: 'binary', w: 0.8, make: brBinaryQuestion, since: '2026-12-09' },
-  { key: 'caesar', w: 0.9, make: brCaesarQuestion, since: '2026-12-09' }
+  { key: 'caesar', w: 0.9, make: brCaesarQuestion, since: '2026-12-09' },
+  { key: 'water', w: 0.8, make: brWaterQuestion, since: '2026-12-10' },
+  { key: 'digitcount', w: 0.8, make: brDigitCountQuestion, since: '2026-12-10' },
+  { key: 'pages', w: 0.8, make: brPagesQuestion, since: '2026-12-10' },
+  { key: 'paint', w: 0.9, make: brPaintCubeQuestion, since: '2026-12-10' },
+  { key: 'weigh', w: 0.6, make: brWeighQuestion, since: '2026-12-10' },
+  { key: 'pigeon', w: 0.9, make: brPigeonQuestion, since: '2026-12-10' },
+  { key: 'snail', w: 0.8, make: brSnailQuestion, since: '2026-12-10' },
+  { key: 'palin', w: 0.8, make: brPalinQuestion, since: '2026-12-10' }
 ];
 const BR_SLOT_DIFF = ['EASY', 'EASY', 'MEDIUM', 'MEDIUM', 'HARD'];
 function generateBrainy(rng) {
@@ -1644,6 +1772,7 @@ function finishBrainyGame() {
     won: score >= Math.ceil(total * 0.6), score, total,
     firstTry: results.filter(r => r === 'first').length,
     timeSec: Math.max(1, Math.floor((Date.now() - brState.startTime) / 1000)),
+    ms: Date.now() - brState.startTime,
     emoji: results.map(r => (r === 'first' ? '🟦' : r === 'retry' ? '🟨' : '🟥')).join(''),
     results, log: (brState.log || []).slice(0, total),
     grade: score === total && results.every(r => r === 'first') ? '번뜩 천재 💡' : score === total ? 'S등급' : score >= total - 1 ? 'A등급' : score >= Math.ceil(total * 0.6) ? 'B등급' : 'C등급 · 내일 다시!'
