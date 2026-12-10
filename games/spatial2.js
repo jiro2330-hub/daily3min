@@ -6,6 +6,7 @@
 const SP2_SINCE = '2026-12-10';
 
 function spGenerate(type, meta) {
+  if (type === 'weekend') return SPATIAL.weekend.generate(rngFor('weekend', (typeof practice !== 'undefined' && practice) ? meta.seedKey : weekendKey(meta.dateKey)));
   const v2 = (typeof practice !== 'undefined' && practice) || meta.dateKey >= SP2_SINCE;
   return (v2 && SPATIAL2[type] ? SPATIAL2[type] : SPATIAL[type]).generate(rngFor(type, meta.seedKey));
 }
@@ -575,3 +576,48 @@ const SPATIAL2 = {
     r => spRotate3dOddQuestion(r, 6, 'HARD'),
     r => spRotate3dQuestion(r, 7, ['mirror', 'movemirror', 'movemirror'], 'EXPERT')]) }
 };
+
+/* ---------------------------------------------------------------------
+   🏅 주말 공간 마스터 — 토·일에만 열리는 특별전: 8종에서 최상(EXPERT) 1문제씩 = 8문제
+   토·일 같은 문제, 한 번만 도전, 정답률 100%면 주말 랭킹(토요일 날짜로 저장)
+--------------------------------------------------------------------- */
+function weekendKey(dateKey) { // 그 주의 토요일 (일요일이면 전날)
+  const [y, m, d] = dateKey.split('-').map(Number), dt = new Date(y, m - 1, d), wd = dt.getDay();
+  if (wd === 0) dt.setDate(dt.getDate() - 1);
+  else if (wd !== 6) return null;
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+const WEEKEND_TYPES = ['rotate', 'rotate3d', 'fold', 'cube', 'blocks', 'view', 'mirror', 'pieces'];
+SPATIAL.weekend = {
+  icon: '🏅', name: '주말 공간 마스터',
+  generate: rng => WEEKEND_TYPES.map(t => {
+    const q = SPATIAL2[t].generate(rngFor('weekend-q', String(rng()), t))[4];
+    return { ...q, prompt: `[${SPATIAL[t].name}] ${q.prompt}` };
+  })
+};
+function weekendOpen() { return Boolean(weekendKey(REAL_TODAY_KEY)); }
+function startWeekend() {
+  const wk = weekendKey(REAL_TODAY_KEY);
+  if (!wk) { showToast('주말 공간 마스터는 토·일에 열려요'); return; }
+  Sound.click();
+  activeDateKey = REAL_TODAY_KEY;
+  const done = (appState.weekend || {})[wk];
+  currentGameKey = 'weekend';
+  if (done) { reviewMc('weekend', done); return; }
+  if (initMcGame('weekend')) switchScreen('screen-mc');
+}
+function recordWeekend(res) {
+  if (typeof practice !== 'undefined' && practice) { appState.practiceCount = (appState.practiceCount || 0) + 1; saveState(); return; }
+  const wk = weekendKey(REAL_TODAY_KEY);
+  appState.weekend = appState.weekend || {};
+  if (!wk || appState.weekend[wk]) return;
+  appState.weekend[wk] = res;
+  clearProgress('weekend');
+  if (res.score === res.total) {
+    Ranking.submit(wk, 'weekend', { ms: Math.round(res.ms), at: Date.now() });
+    unlockBadge('weekend_master');
+  }
+  addXp(30 + 10 * res.score);
+  if (res.score >= 6) Confetti.fire(90);
+  saveState();
+}

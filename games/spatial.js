@@ -1212,7 +1212,8 @@ function finishMcGame() {
     picks: mcState.picks.slice(0, total),
     grade: score === total ? 'S등급' : score >= total - 1 ? 'A등급' : score >= Math.ceil(total * 0.6) ? 'B등급' : 'C등급 · 다시 도전!'
   };
-  recordGameCompletion(mcState.type, res);
+  if (mcState.type === 'weekend') recordWeekend(res);
+  else recordGameCompletion(mcState.type, res);
   showMcResultModal(mcState.type, res);
 }
 function showMcResultModal(type, res) {
