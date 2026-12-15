@@ -258,3 +258,27 @@ html.dark .nono-cell { background: #1e293b; border-color: #334155; }
 .nono-cell.wrong::after { color: #e11d48; }
 .nono-solved .nono-cell.fill { background: linear-gradient(135deg, #10b981, #14b8a6); border-color: #10b981; }
 .nono-mode.on { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
+
+/* 킬러 스도쿠 칸 묶음 */
+.sdk-cell.kc::after { content: ''; position: absolute; inset: 2px; border: 0 dashed #64748b; border-radius: 3px; pointer-events: none; }
+.sdk-cell.kc-t::after { border-top-width: 1.5px; }
+.sdk-cell.kc-r::after { border-right-width: 1.5px; }
+.sdk-cell.kc-b::after { border-bottom-width: 1.5px; }
+.sdk-cell.kc-l::after { border-left-width: 1.5px; }
+.sdk-cell.kc:not(.kc-t)::after { top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
+.sdk-cell.kc:not(.kc-b)::after { bottom: -1px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.sdk-cell.kc:not(.kc-l)::after { left: -1px; }
+.sdk-cell.kc:not(.kc-r)::after { right: -1px; }
+.kc-sum { position: absolute; top: 2px; left: 3px; font-size: 0.5rem; font-weight: 800; line-height: 1; color: #475569; background: inherit; z-index: 2; }
+html.dark .sdk-cell.kc::after { border-color: #94a3b8; }
+html.dark .kc-sum { color: #cbd5e1; }
+
+/* 기억력 매트릭스 */
+.mem-board { padding: 10px; border-radius: 22px; background: #fff; box-shadow: 0 14px 30px -20px rgba(15, 23, 42, 0.45); }
+html.dark .mem-board { background: #0f172a; }
+.mem-cell { aspect-ratio: 1; border-radius: 12px; background: #eef2ff; border: 0; transition: background-color 0.15s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+html.dark .mem-cell { background: #1e293b; }
+.mem-cell:active { transform: scale(0.94); }
+.mem-cell.lit { background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 0 18px rgba(139, 92, 246, 0.55); }
+.mem-cell.got { background: linear-gradient(135deg, #10b981, #14b8a6); }
+.mem-cell.bad { background: #f43f5e; }

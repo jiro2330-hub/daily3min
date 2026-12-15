@@ -1,6 +1,6 @@
 /* =========================================================================
    데일리 챌린지 — 💡 번뜩 사고력 (문제적 남자 스타일 창의 문제, 답 직접 입력)
-   하루 5문제(쉬움·쉬움·보통·보통·어려움). 스타일 53가지(BR_STYLES, 20가지는 2026-12-09부터, 8가지는 2026-12-10부터) 중 서로 다른 5가지를
+   하루 5문제(쉬움·쉬움·보통·보통·어려움). 스타일 58가지(BR_STYLES, 20가지는 2026-12-09부터, 8가지는 2026-12-10부터, 6가지는 2026-12-16부터) 중 서로 다른 5가지를
    날마다 무작위로 골라 아무 칸에나 배치 — 같은 스타일이 같은 자리에 고정되지 않음.
    각 스타일은 칸의 난이도에 맞춰 쉬움·보통·어려움으로 만들어짐.
    생성 문제는 모두 날짜 시드로 만들고, 답이 하나뿐인지 검사한 것만 냅니다.
@@ -1539,6 +1539,149 @@ function brPalinQuestion(rng, diff) {
   return null;
 }
 
+/* =========================================================================
+   2026-12-16부터 추가된 스타일 5가지
+========================================================================= */
+/* 거꾸로 계산: 어떤 수에 ×a, +b, ÷c … 한 결과로 처음 수 찾기 */
+function brReverseQuestion(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    const x = brInt(rng, 2, diff === 'HARD' ? 40 : 20), n = diff === 'EASY' ? 2 : diff === 'MEDIUM' ? 3 : 4;
+    const steps = [];
+    let v = x, guard = 0;
+    while (steps.length < n && guard++ < 50) {
+      const op = brPick(rng, ['+', '−', '×', '÷']);
+      if (op === '+') { const k = brInt(rng, 2, 15); v += k; steps.push([k, op]); }
+      else if (op === '−') { if (v < 4) continue; const k = brInt(rng, 2, Math.min(15, v - 1)); v -= k; steps.push([k, op]); }
+      else if (op === '×') { const k = brInt(rng, 2, diff === 'HARD' ? 5 : 4); v *= k; steps.push([k, op]); }
+      else { const ds = [2, 3, 4, 5, 6].filter(k => v % k === 0 && v / k > 1); if (!ds.length) continue; const k = brPick(rng, ds); v /= k; steps.push([k, op]); }
+    }
+    if (steps.length < n || v > 999 || new Set(steps.map(s => s[1])).size < 2) continue;
+    const mid = ([k, op]) => (op === '÷' ? `${brNumRo(k)} 나누고` : `${brNumJ(k, '을를')} ${op === '+' ? '더하고' : op === '−' ? '빼고' : '곱하고'}`);
+    const last = ([k, op]) => (op === '÷' ? `${brNumRo(k)} 나누었더니` : `${brNumJ(k, '을를')} ${op === '+' ? '더했더니' : op === '−' ? '뺐더니' : '곱했더니'}`);
+    const text = steps.slice(0, -1).map(mid).concat(last(steps[steps.length - 1])).join(', ');
+    const back = steps.slice().reverse().map(([k, op]) => `${op === '+' ? '−' : op === '−' ? '+' : op === '×' ? '÷' : '×'} ${k}`).join(' → ');
+    return brNumQ(diff, '거꾸로 계산', x, '처음 수를 구하세요.', `어떤 수에 ${text} <b>${brNumJ(v, '이가')}</b> 되었습니다. 어떤 수는?`,
+      '마지막 결과에서 거꾸로, 반대 계산을 차례로 해 보세요.', `${v}에서 거꾸로 ${back} = ${x}`);
+  }
+  return null;
+}
+/* 다리 수: 두 종류 동물(또는 탈것)의 수와 다리(바퀴) 수로 하나 구하기 */
+function brLegsQuestion(rng, diff) {
+  const kinds = [['닭', 2, '오리', 2], ['닭', 2, '돼지', 4], ['오리', 2, '강아지', 4], ['자전거', 2, '세발자전거', 3], ['세발자전거', 3, '자동차', 4], ['거미', 8, '개미', 6], ['문어', 8, '오징어', 10]];
+  for (let t = 0; t < 200; t++) {
+    const [a, la, b, lb] = brPick(rng, diff === 'EASY' ? kinds.slice(1, 3) : diff === 'MEDIUM' ? kinds.slice(1, 5) : kinds.slice(3));
+    if (la === lb) continue;
+    const na = brInt(rng, 2, diff === 'HARD' ? 25 : 12), nb = brInt(rng, 2, diff === 'HARD' ? 25 : 12);
+    const unit = a.includes('자전거') || a.includes('자동차') ? '바퀴' : '다리';
+    const cnt = a.includes('자전거') || a.includes('자동차') ? '대' : '마리';
+    const ask = rng() < 0.5;
+    return brNumQ(diff, `${unit} 세기`, ask ? nb : na, '개수를 구하세요.',
+      `${a}(${unit} ${la}개)${brJ(a, '과와').slice(a.length)} ${b}(${unit} ${lb}개)${brJ(b, '이가').slice(b.length)} 모두 <b>${na + nb}${cnt}</b>, ${unit}는 모두 <b>${na * la + nb * lb}개</b>입니다. ${ask ? b : a}${brJ(ask ? b : a, '은는').slice((ask ? b : a).length)} 몇 ${cnt}?`,
+      `모두 ${a}${brHasBatchim(a) ? '이라고' : '라고'} 생각하고, 모자라거나 남는 ${unit} 수를 보세요.`,
+      `모두 ${a}${brHasBatchim(a) ? '이면' : '면'} ${unit} ${(na + nb) * la}개 → 차이 ${Math.abs(na * la + nb * lb - (na + nb) * la)}개 ÷ ${Math.abs(lb - la)} = ${b} ${nb}${cnt}, ${a} ${na}${cnt}`);
+  }
+  return null;
+}
+/* 일의 양: 따로 하면 a일·b일(·c일) → 같이 하면 며칠 */
+function brWorkQuestion(rng, diff) {
+  const pairs = diff === 'EASY' ? [[3, 6], [4, 12], [6, 12], [10, 15], [12, 24], [6, 3]]
+    : diff === 'MEDIUM' ? [[10, 15], [12, 6], [20, 30], [6, 12, 12], [12, 24, 8], [15, 10, 30]]
+    : [[10, 15, 30], [12, 18, 36], [20, 30, 60], [24, 12, 8], [30, 20, 60], [18, 9, 6]];
+  const ns = brPick(rng, pairs), names = ['지우', '현우', '서아'].slice(0, ns.length);
+  const sum = ns.reduce((acc, n) => acc + 1 / n, 0), ans = Math.round(1 / sum * 1000) / 1000;
+  if (Math.abs(1 / sum - Math.round(1 / sum)) > 1e-9) return null;
+  return brNumQ(diff, '일의 양', Math.round(1 / sum), '며칠인지 구하세요.',
+    `어떤 일을 혼자 하면 ${names.map((nm, i) => `${nm}는 ${ns[i]}일`).join(', ')}이 걸립니다. ${names.length === 2 ? '둘이' : '셋이'} 함께 하면 며칠 걸릴까요?`,
+    '하루에 전체 일의 몇 분의 1씩 하는지 더해 보세요.',
+    `하루에 ${ns.map(n => `1/${n}`).join(' + ')} = 1/${Math.round(1 / sum)} → ${Math.round(1 / sum)}일`);
+}
+/* 왕복 평균 속력 (단순 평균이 함정) */
+function brAvgSpeedQuestion(rng, diff) {
+  const opts = diff === 'EASY' ? [[30, 60], [20, 30], [40, 60]] : diff === 'MEDIUM' ? [[60, 40], [30, 70], [12, 6], [15, 10]] : [[60, 90], [30, 45], [20, 80], [35, 140]];
+  const [v1, v2] = brPick(rng, opts), avg = 2 * v1 * v2 / (v1 + v2);
+  if (!Number.isInteger(avg)) return null;
+  return brNumQ(diff, '평균 속력', avg, '속력을 구하세요.',
+    `같은 길을 갈 때는 시속 ${v1}km, 올 때는 시속 ${v2}km로 왔습니다. 왕복 전체의 평균 속력은 시속 몇 km?`,
+    `(${v1} + ${v2}) ÷ 2가 아니에요! 거리를 쉬운 수로 정해 걸린 시간을 구해 보세요.`,
+    `거리를 ${v1 * v2 / brGcd(v1, v2)}km라 하면 갈 때 ${v2 / brGcd(v1, v2)}시간, 올 때 ${v1 / brGcd(v1, v2)}시간 → ${2 * v1 * v2 / brGcd(v1, v2)}km ÷ ${(v1 + v2) / brGcd(v1, v2)}시간 = ${avg}`);
+}
+const brGcd = (a, b) => (b ? brGcd(b, a % b) : a);
+/* 며칠 뒤 날짜 */
+function brDateAddQuestion(rng, diff) {
+  let y = 2027, m, d, add, dt;
+  for (let t = 0; t < 100; t++) {
+    add = diff === 'EASY' ? brInt(rng, 10, 40) : diff === 'MEDIUM' ? brInt(rng, 41, 100) : brInt(rng, 101, 300);
+    m = brInt(rng, 1, diff === 'HARD' ? 3 : 12); d = brInt(rng, 1, 28);
+    dt = new Date(y, m - 1, d + add);
+    if (dt.getFullYear() === y) break;
+  }
+  if (dt.getFullYear() !== y) return null;
+  const M = dt.getMonth() + 1, D = dt.getDate();
+  return {
+    diff, type: '날짜 계산', numeric: false, answers: [`${M}월${D}일`, `${M}/${D}`, `${M}.${D}`], display: `${M}월 ${D}일`, inputMode: 'text',
+    prompt: '날짜를 구하세요. (예: 3월 5일)',
+    stem: `<div class="br-text">2027년 <b>${m}월 ${d}일</b>부터 <b>${add}일 뒤</b>는 몇 월 며칠일까요? (2027년 2월은 28일까지)</div>`,
+    hint: '달마다 날 수(31·30·28일)를 하나씩 빼 나가 보세요.',
+    ex: `${m}월 ${d}일 + ${add}일 = ${M}월 ${D}일`
+  };
+}
+
+/* ---------- 수열 2판 (2026-12-16부터): 규칙 20가지, 빈칸이 가운데에 오는 문제도 ---------- */
+const BR_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71];
+const brDigitSum = n => String(n).split('').reduce((a, c) => a + Number(c), 0);
+const BR_SEQ2 = {
+  // 쉬움
+  down: rng => { const s = brInt(rng, 60, 120), d = brInt(rng, 3, 9); return { t: [...Array(7).keys()].map(i => s - d * i), rule: '이웃한 수의 차이를 보세요.', ex: `${d}씩 작아집니다.` }; },
+  geo: rng => { const s = brInt(rng, 1, 5), m = brPick(rng, [2, 3]); return { t: [...Array(7).keys()].map(i => s * m ** i), rule: '앞의 수와 비교해 몇 배인지 보세요.', ex: `앞의 수 × ${m}` }; },
+  inc: rng => { const s = brInt(rng, 1, 20), d0 = brInt(rng, 1, 3); const t = [s]; for (let i = 0; i < 6; i++) t.push(t[i] + d0 + i); return { t, rule: '이웃한 수의 차이가 1씩 커져요.', ex: `차이 ${d0}, ${d0 + 1}, ${d0 + 2}, …` }; },
+  repeat: rng => { const a = seededShuffle([...Array(9).keys()].map(x => x + 1), rng).slice(0, brPick(rng, [3, 4])); return { t: [...Array(9).keys()].map(i => a[i % a.length]), show: 8, rule: '같은 묶음이 되풀이돼요.', ex: `${a.join(', ')}가 되풀이됩니다.` }; },
+  // 보통
+  cube: rng => { const n0 = brInt(rng, 1, 2), c = brPick(rng, [0, 1, -1, 2]); return { t: [...Array(6).keys()].map(i => (n0 + i) ** 3 + c), show: 5, rule: '1, 8, 27, 64, … (같은 수를 세 번 곱한 수)와 비교해 보세요.', ex: `${n0}³, ${n0 + 1}³, … ${c ? (c > 0 ? `에 ${brNumJ(c, '을를')} 더한 수` : `에서 ${brNumJ(-c, '을를')} 뺀 수`) : ''}` }; },
+  addsub: rng => { const s = brInt(rng, 5, 20), a = brInt(rng, 4, 9), b = brInt(rng, 1, a - 1); const t = [s]; for (let i = 0; i < 7; i++) t.push(i % 2 ? t[i] - b : t[i] + a); return { t, show: 7, rule: '더하기와 빼기가 번갈아 나와요.', ex: `(+${a}, −${b}) 순서로 번갈아 반복됩니다.` }; },
+  mulinc: rng => { const s = brInt(rng, 1, 3); const t = [s]; for (let i = 0; i < 5; i++) t.push(t[i] * (i + 2)); return { t, show: 5, rule: '앞의 수에 곱하는 수가 하나씩 커져요.', ex: '× 2, × 3, × 4, × 5 …' }; },
+  dbl: rng => { const s = brInt(rng, 1, 15), d = brPick(rng, [1, 2]); const t = [s]; for (let i = 0; i < 6; i++) t.push(t[i] + d * 2 ** i); return { t, rule: '이웃한 수의 차이를 적어 보세요. 차이에도 규칙이 있어요.', ex: `차이가 ${d}, ${2 * d}, ${4 * d}, …처럼 2배씩` }; },
+  prime: rng => { const c = brPick(rng, [0, 1, -1, 3, 10]), k = brInt(rng, 0, 2); return { t: BR_PRIMES.slice(k, k + 7).map(p => p + c), rule: '2, 3, 5, 7, 11, … (1과 자기 자신으로만 나누어지는 수)와 비교해 보세요.', ex: c ? `소수에 ${c > 0 ? brNumJ(c, '을를') + ' 더한' : brNumJ(-c, '을를') + ' 뺀'} 수` : '소수가 차례로 나옵니다.' }; },
+  digsum: rng => { const s = brInt(rng, 1, 30); const t = [s]; for (let i = 0; i < 6; i++) t.push(t[i] + brDigitSum(t[i])); return { t, rule: '앞의 수의 각 자리 숫자를 더해 보세요.', ex: '앞의 수 + (앞의 수의 각 자리 숫자의 합)' }; },
+  pronic: rng => { const n0 = brInt(rng, 1, 3), c = brPick(rng, [0, 1, 2]); return { t: [...Array(7).keys()].map(i => (n0 + i) * (n0 + i + 1) + c), rule: '1×2, 2×3, 3×4, … 와 비교해 보세요.', ex: `n × (n + 1)${c ? ` + ${c}` : ''}` }; },
+  // 어려움
+  trib: rng => { const t = [brInt(rng, 0, 2), brInt(rng, 1, 3), brInt(rng, 1, 4)]; for (let i = 3; i < 9; i++) t.push(t[i - 1] + t[i - 2] + t[i - 3]); return { t, show: 7, rule: '앞의 수 몇 개를 더해 보세요.', ex: '바로 앞의 세 수를 더하면 다음 수' }; },
+  inter: rng => { const a = brInt(rng, 1, 3), m = brPick(rng, [2, 3]), b = brInt(rng, 20, 40), d = brInt(rng, 2, 5); const t = []; for (let i = 0; i < 5; i++) { t.push(a * m ** i); t.push(b - d * i); } return { t, show: 7, rule: '홀수 번째와 짝수 번째가 서로 다른 규칙이에요.', ex: `홀수 번째는 × ${m}, 짝수 번째는 − ${d}` }; },
+  fibdiff: rng => { const s = brInt(rng, 1, 10); const d = [1, 1]; for (let i = 2; i < 8; i++) d.push(d[i - 1] + d[i - 2]); const t = [s]; for (let i = 0; i < 7; i++) t.push(t[i] + d[i]); return { t, show: 7, rule: '이웃한 수의 차이를 적어 보세요.', ex: '차이가 1, 1, 2, 3, 5, 8, … (앞의 두 차이를 더함)' }; },
+  primediff: rng => { const s = brInt(rng, 1, 10); const t = [s]; for (let i = 0; i < 7; i++) t.push(t[i] + BR_PRIMES[i]); return { t, show: 7, rule: '이웃한 수의 차이를 적어 보세요.', ex: '차이가 2, 3, 5, 7, 11, … (소수)' }; },
+  pow2n: rng => { const c = brPick(rng, [1, 2, 3]); return { t: [...Array(8).keys()].map(i => 2 ** (i + 1) - c * (i + 1)), show: 6, rule: '2, 4, 8, 16, … 과 비교해 보세요.', ex: `2ⁿ − ${c}n` }; },
+  divinc: rng => { const k = brPick(rng, [1, 2, 3]); const t = [k * 720]; for (let i = 0; i < 5; i++) t.push(t[i] / (i + 2)); return t.every(Number.isInteger) ? { t, show: 5, rule: '앞의 수를 몇으로 나누었는지 보세요.', ex: '÷ 2, ÷ 3, ÷ 4, ÷ 5, …' } : null; },
+  prod2: rng => { const t = [brInt(rng, 1, 2), brPick(rng, [2, 3])]; for (let i = 2; i < 6; i++) t.push(t[i - 1] * t[i - 2]); return { t, show: 5, rule: '바로 앞의 두 수로 다음 수를 만들어요. 더하기가 아니에요.', ex: '앞의 두 수를 곱하면 다음 수' }; },
+  sqdiff: rng => { const s = brInt(rng, 1, 5); const t = [s]; for (let i = 0; i < 6; i++) t.push(t[i] + (i + 1) ** 2); return { t, rule: '이웃한 수의 차이를 적어 보세요.', ex: '차이가 1, 4, 9, 16, … (제곱수)' }; },
+  mulpm: rng => { const s = brInt(rng, 1, 4), m = brPick(rng, [2, 3]), c = brPick(rng, [1, 2, -1]); const t = [s]; for (let i = 0; i < 6; i++) t.push(t[i] * m + c * (i % 2 ? -1 : 1)); return { t, show: 6, rule: '앞의 수에 같은 수를 곱한 뒤, 더하기와 빼기를 번갈아 해요.', ex: `× ${m} 한 뒤 ${brNumJ(Math.abs(c), '을를')} 더하기·빼기 번갈아` }; }
+};
+const BR_SEQ2_FAM = {
+  EASY: ['down', 'geo', 'inc', 'repeat', 'cube', 'addsub'],
+  MEDIUM: ['cube', 'addsub', 'mulinc', 'dbl', 'prime', 'digsum', 'pronic', 'sqdiff'],
+  HARD: ['trib', 'inter', 'fibdiff', 'primediff', 'pow2n', 'divinc', 'prod2', 'mulpm', 'digsum']
+};
+function brSeq2Question(rng, diff) {
+  for (let t = 0; t < 200; t++) {
+    const fam = brPick(rng, BR_SEQ2_FAM[diff] || BR_SEQ2_FAM.MEDIUM), R = BR_SEQ2[fam](rng);
+    if (!R) continue;
+    const show = R.show || 6, terms = R.t.slice(0, show + 1);
+    if (terms.length < show + 1 || terms.some(v => !Number.isInteger(v) || v < 0 || v > 9999)) continue;
+    // 보통·어려움은 30% 정도 가운데 빈칸
+    const mid = diff !== 'EASY' && fam !== 'repeat' && rng() < 0.3;
+    const qi = mid ? brInt(rng, 2, show - 2) : show;
+    const shown = mid ? terms.slice(0, show) : terms.slice(0, show);
+    const ans = terms[qi];
+    const cells = shown.map((v, i) => (i === qi ? '<span class="br-q">?</span>' : v));
+    if (!mid) cells.push('<span class="br-q">?</span>');
+    if (new Set(shown).size < Math.min(shown.length, fam === 'repeat' ? 3 : shown.length - 1)) continue;
+    return {
+      diff, type: '수열', numeric: true, answers: [String(ans)], display: String(ans),
+      prompt: mid ? '규칙을 찾아 가운데 ?에 들어갈 수를 쓰세요.' : '규칙을 찾아 ?에 들어갈 수를 쓰세요.',
+      stem: brBig(cells.join(', ')), hint: R.rule, ex: `${R.ex} → 정답 ${ans}`, seqFam: fam
+    };
+  }
+  return null;
+}
+
 /* ---------- 문제 스타일 목록: 날마다 5가지를 무작위로 골라 아무 칸에나 배치 ---------- */
 const BR_STYLES = [
   { key: 'bank', w: 3, make: (rng, d) => brBankQuestion(rng, d) },
@@ -1594,7 +1737,13 @@ const BR_STYLES = [
   { key: 'weigh', w: 0.6, make: brWeighQuestion, since: '2026-12-10' },
   { key: 'pigeon', w: 0.9, make: brPigeonQuestion, since: '2026-12-10' },
   { key: 'snail', w: 0.8, make: brSnailQuestion, since: '2026-12-10' },
-  { key: 'palin', w: 0.8, make: brPalinQuestion, since: '2026-12-10' }
+  { key: 'palin', w: 0.8, make: brPalinQuestion, since: '2026-12-10' },
+  { key: 'reverse', w: 0.9, make: brReverseQuestion, since: '2026-12-16' },
+  { key: 'legs', w: 0.8, make: brLegsQuestion, since: '2026-12-16' },
+  { key: 'work', w: 0.7, make: brWorkQuestion, since: '2026-12-16' },
+  { key: 'avgspeed', w: 0.6, make: brAvgSpeedQuestion, since: '2026-12-16' },
+  { key: 'dateadd', w: 0.7, make: brDateAddQuestion, since: '2026-12-16' },
+  { key: 'seq2', w: 1.4, make: brSeq2Question, since: '2026-12-16' }
 ];
 const BR_SLOT_DIFF = ['EASY', 'EASY', 'MEDIUM', 'MEDIUM', 'HARD'];
 function generateBrainy(rng) {

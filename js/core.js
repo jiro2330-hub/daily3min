@@ -338,6 +338,8 @@ function refreshStreak() {
 }
 
 const BADGE_DEFS = [
+  { id: 'maze_all', icon: '🌀', name: '미로 탐험가', desc: '하루에 미로 3판 모두 탈출' },
+  { id: 'memory_master', icon: '🧠', name: '사진 기억력', desc: '기억력 매트릭스 12라운드 완주' },
   { id: 'nono_all', icon: '🖼️', name: '그림 완성가', desc: '하루에 노노그램 3판 모두 완성' },
   { id: 'weekend_master', icon: '🏅', name: '주말 마스터', desc: '주말 공간 마스터 8문제 모두 정답' },
   { id: 'first_step', icon: '👣', name: '첫 발걸음', desc: '첫 퍼즐 1개 클리어' },

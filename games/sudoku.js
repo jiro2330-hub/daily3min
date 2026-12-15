@@ -15,8 +15,11 @@ const SDK_ORDER = ['easy', 'normal', 'hard', 'var'];
 // 변형판: 날마다 대각선 스도쿠 또는 짝수 칸 스도쿠
 const SDK_VARIANTS = {
   diag: { name: '대각선 스도쿠', rule: '두 대각선(보라 칸)에도 1~9가 한 번씩 들어가요.', clues: 26 },
-  even: { name: '짝수 칸 스도쿠', rule: '회색 동그라미 칸에는 짝수(2·4·6·8)만 들어가요.', clues: 25 }
+  even: { name: '짝수 칸 스도쿠', rule: '회색 동그라미 칸에는 짝수(2·4·6·8)만 들어가요.', clues: 25 },
+  killer: { name: '킬러 스도쿠', rule: '점선으로 묶인 칸의 합이 왼쪽 위 작은 숫자와 같고, 한 묶음 안에서는 숫자가 겹치지 않아요.', clues: 14 }
 };
+const SDK_KILLER_SINCE = '2026-12-16';
+const sdkMinSum = m => (m * (m + 1)) / 2, sdkMaxSum = m => (m * (19 - m)) / 2;
 const sdkOnD1 = i => Math.floor(i / 9) === i % 9;
 const sdkOnD2 = i => Math.floor(i / 9) + i % 9 === 8;
 const SDK_MAX_HINTS = 3; // 판마다
@@ -30,14 +33,29 @@ const sdkBits = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
 const SDK_EVEN_MASK = (1 << 2) | (1 << 4) | (1 << 6) | (1 << 8);
 function sudokuCount(grid, limit = 2, opt = null) {
   const g = grid.slice(), row = new Array(9).fill(0), col = new Array(9).fill(0), box = new Array(9).fill(0);
-  const dg = [0, 0], diag = opt && opt.diag, even = opt && opt.even;
-  const extra = i => (diag ? (sdkOnD1(i) ? dg[0] : 0) | (sdkOnD2(i) ? dg[1] : 0) : 0);
-  const allow = i => (even && even.has(i) ? SDK_EVEN_MASK : 0x3fe);
+  const dg = [0, 0], diag = opt && opt.diag, even = opt && opt.even, cg = opt && opt.cages;
+  const cUsed = cg ? new Array(cg.sum.length).fill(0) : null, cSum = cg ? new Array(cg.sum.length).fill(0) : null, cLeft = cg ? cg.cells.map(c => c.length) : null;
+  const extra = i => (diag ? (sdkOnD1(i) ? dg[0] : 0) | (sdkOnD2(i) ? dg[1] : 0) : 0) | (cg ? cUsed[cg.of[i]] : 0);
+  // 칸 묶음 합: 이 칸에 v를 넣고 남은 칸으로 나머지 합을 만들 수 있어야 함
+  const cageOk = (i, v) => {
+    const k = cg.of[i], rest = cg.sum[k] - cSum[k] - v, m = cLeft[k] - 1;
+    return m === 0 ? rest === 0 : rest >= sdkMinSum(m) && rest <= sdkMaxSum(m);
+  };
+  const allow = i => {
+    let m = even && even.has(i) ? SDK_EVEN_MASK : 0x3fe;
+    if (cg) for (let v = 1; v <= 9; v++) if ((m & (1 << v)) && !cageOk(i, v)) m &= ~(1 << v);
+    return m;
+  };
+  const put = (i, v, on) => {
+    const b = 1 << v, r = Math.floor(i / 9), c = i % 9, x = sdkBox(i);
+    if (on) { row[r] |= b; col[c] |= b; box[x] |= b; } else { row[r] &= ~b; col[c] &= ~b; box[x] &= ~b; }
+    if (diag) { if (sdkOnD1(i)) dg[0] = on ? dg[0] | b : dg[0] & ~b; if (sdkOnD2(i)) dg[1] = on ? dg[1] | b : dg[1] & ~b; }
+    if (cg) { const k = cg.of[i]; cUsed[k] = on ? cUsed[k] | b : cUsed[k] & ~b; cSum[k] += on ? v : -v; cLeft[k] += on ? -1 : 1; }
+  };
   for (let i = 0; i < 81; i++) if (g[i]) {
     const b = 1 << g[i], r = Math.floor(i / 9), c = i % 9, x = sdkBox(i);
     if ((row[r] | col[c] | box[x] | extra(i)) & b || !(allow(i) & b)) return 0;
-    row[r] |= b; col[c] |= b; box[x] |= b;
-    if (diag) { if (sdkOnD1(i)) dg[0] |= b; if (sdkOnD2(i)) dg[1] |= b; }
+    put(i, g[i], true);
   }
   let count = 0;
   (function rec() {
@@ -53,10 +71,9 @@ function sudokuCount(grid, limit = 2, opt = null) {
     for (let v = 1; v <= 9 && count < limit; v++) {
       const b = 1 << v;
       if (!(bestMask & b)) continue;
-      const d1 = diag && sdkOnD1(best), d2 = diag && sdkOnD2(best);
-      g[best] = v; row[r] |= b; col[c] |= b; box[x] |= b; if (d1) dg[0] |= b; if (d2) dg[1] |= b;
+      g[best] = v; put(best, v, true);
       rec();
-      g[best] = 0; row[r] &= ~b; col[c] &= ~b; box[x] &= ~b; if (d1) dg[0] &= ~b; if (d2) dg[1] &= ~b;
+      g[best] = 0; put(best, v, false);
     }
   })();
   return count;
@@ -85,7 +102,46 @@ function sudokuFill(rng, diag = false) {
 }
 
 function sudokuVariantFor(seedKey) {
-  return rngFor('sudoku-var', seedKey)() < 0.5 ? 'diag' : 'even';
+  const r = rngFor('sudoku-var', seedKey)();
+  const meta = getActiveMeta();
+  // 2026-12-16부터 킬러 스도쿠도 돌아가며 (그 전 회차는 대각선·짝수 칸 그대로)
+  if ((typeof practice !== 'undefined' && practice) || meta.dateKey >= SDK_KILLER_SINCE) return r < 0.34 ? 'killer' : r < 0.67 ? 'diag' : 'even';
+  return r < 0.5 ? 'diag' : 'even';
+}
+// 킬러 스도쿠 칸 묶음: 이웃한 칸을 2~4개씩 묶음, 묶음 안 숫자가 겹치지 않게
+function sudokuCages(rng, solution) {
+  for (let t = 0; t < 200; t++) {
+    const of = new Array(81).fill(-1), cells = [];
+    const order = seededShuffle([...Array(81).keys()], rng);
+    let ok = true;
+    for (const st of order) {
+      if (of[st] >= 0) continue;
+      const k = cells.length, want = [2, 2, 3, 3, 3, 4][Math.floor(rng() * 6)], cage = [st];
+      of[st] = k;
+      while (cage.length < want) {
+        const nb = [];
+        cage.forEach(i => { const r = Math.floor(i / 9), c = i % 9; [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([y, x]) => { if (y >= 0 && y < 9 && x >= 0 && x < 9) { const j = y * 9 + x; if (of[j] < 0 && !cage.some(q => solution[q] === solution[j])) nb.push(j); } }); });
+        if (!nb.length) break;
+        const j = nb[Math.floor(rng() * nb.length)];
+        of[j] = k; cage.push(j);
+      }
+      cells.push(cage);
+    }
+    // 홀로 남은 1칸 묶음은 이웃 묶음에 붙임
+    for (let k = 0; k < cells.length; k++) if (cells[k].length === 1) {
+      const i = cells[k][0], r = Math.floor(i / 9), c = i % 9;
+      const nbK = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([y, x]) => y >= 0 && y < 9 && x >= 0 && x < 9).map(([y, x]) => of[y * 9 + x])
+        .filter(q => q !== k && cells[q].length < 5 && !cells[q].some(j => solution[j] === solution[i]));
+      if (!nbK.length) { ok = false; break; }
+      const q = nbK[0]; cells[q].push(i); of[i] = q; cells[k] = [];
+    }
+    if (!ok) continue;
+    const used = cells.filter(c => c.length);
+    const of2 = new Array(81);
+    used.forEach((c, k) => c.forEach(i => { of2[i] = k; }));
+    return { of: of2, cells: used, sum: used.map(c => c.reduce((a, i) => a + solution[i], 0)) };
+  }
+  return null;
 }
 function generateSudoku(seedKey, levelKey) {
   const rng = rngFor('sudoku', seedKey, levelKey);
@@ -96,6 +152,7 @@ function generateSudoku(seedKey, levelKey) {
     opt = { diag: vk === 'diag' };
   }
   const solution = sudokuFill(rng, Boolean(opt && opt.diag));
+  if (opt && level.variant === 'killer') opt.cages = sudokuCages(rng, solution);
   if (opt && level.variant === 'even') {
     // 짝수 칸 표시: 짝수가 들어간 칸 중 일부(약 3분의 2)를 회색 동그라미로
     opt.even = new Set(seededShuffle(solution.map((v, i) => (v % 2 ? -1 : i)).filter(i => i >= 0), rng).slice(0, 24));
@@ -199,19 +256,28 @@ function renderSudoku() {
   if (vnote) { vnote.classList.toggle('hidden', !s.level.variant); vnote.textContent = s.level.variant ? `✨ ${s.level.vname}: ${s.level.rule}` : ''; }
   const diag = Boolean(s.opt && s.opt.diag), evenSet = s.opt && s.opt.even;
   const onDiag = i => diag && (sdkOnD1(i) || sdkOnD2(i));
+  // 킬러: 묶음 테두리(점선)와 합 표시 칸(묶음에서 가장 위·왼쪽)
+  const cages = s.opt && s.opt.cages;
+  const cageHead = {};
+  if (cages) cages.cells.forEach((c, k) => { cageHead[Math.min(...c)] = k; });
+  const cageCls = i => {
+    const k = cages.of[i], r = Math.floor(i / 9), c = i % 9, same = (y, x) => y >= 0 && y < 9 && x >= 0 && x < 9 && cages.of[y * 9 + x] === k;
+    return 'kc' + (same(r - 1, c) ? '' : ' kc-t') + (same(r, c + 1) ? '' : ' kc-r') + (same(r + 1, c) ? '' : ' kc-b') + (same(r, c - 1) ? '' : ' kc-l');
+  };
   const selVal = sel !== null ? s.values[sel] : 0;
   const cellHtml = i => {
     const r = Math.floor(i / 9), c = i % 9, v = s.values[i];
     const given = s.puzzle[i] !== 0;
     const wrong = !given && v && v !== s.solution[i];
     const related = sel !== null && (Math.floor(sel / 9) === r || sel % 9 === c || sdkBox(sel) === sdkBox(i) ||
-      (diag && ((sdkOnD1(sel) && sdkOnD1(i)) || (sdkOnD2(sel) && sdkOnD2(i)))));
+      (diag && ((sdkOnD1(sel) && sdkOnD1(i)) || (sdkOnD2(sel) && sdkOnD2(i)))) || (cages && cages.of[sel] === cages.of[i]));
     const same = selVal && v === selVal;
-    const cls = ['sdk-cell', i === sel ? 'sel' : wrong ? 'bad' : same ? 'same' : related ? 'rel' : '', onDiag(i) ? 'sdk-diag' : '', evenSet && evenSet.has(i) ? 'sdk-even' : ''].join(' ');
-    let inner = '';
-    if (v) inner = `<span class="sdk-v${given ? ' given' : wrong ? ' wrong' : ''}">${v}</span>`;
+    const kc = cages ? cageCls(i) : '';
+    const cls = ['sdk-cell', i === sel ? 'sel' : wrong ? 'bad' : same ? 'same' : related ? 'rel' : '', onDiag(i) ? 'sdk-diag' : '', evenSet && evenSet.has(i) ? 'sdk-even' : '', kc].join(' ');
+    let inner = cages && cageHead[i] !== undefined ? `<span class="kc-sum">${cages.sum[cageHead[i]]}</span>` : '';
+    if (v) inner += `<span class="sdk-v${given ? ' given' : wrong ? ' wrong' : ''}">${v}</span>`;
     else if (s.notes[i]) {
-      inner = `<span class="sdk-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i${s.notes[i] & (1 << n) && n === selVal ? ' class="sdk-note-hit"' : ''}>${s.notes[i] & (1 << n) ? n : ''}</i>`).join('')}</span>`;
+      inner += `<span class="sdk-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i${s.notes[i] & (1 << n) && n === selVal ? ' class="sdk-note-hit"' : ''}>${s.notes[i] & (1 << n) ? n : ''}</i>`).join('')}</span>`;
     }
     return `<button class="${cls}" onclick="selectSudokuCell(${i})" aria-label="${r + 1}행 ${c + 1}열">${inner}</button>`;
   };
@@ -260,9 +326,9 @@ function toggleSudokuNotes() {
 }
 
 function clearPeerNotes(i, v) {
-  const s = sudokuState, r = Math.floor(i / 9), c = i % 9, b = sdkBox(i), diag = s.opt && s.opt.diag;
+  const s = sudokuState, r = Math.floor(i / 9), c = i % 9, b = sdkBox(i), diag = s.opt && s.opt.diag, cg = s.opt && s.opt.cages;
   for (let k = 0; k < 81; k++) {
-    if (Math.floor(k / 9) === r || k % 9 === c || sdkBox(k) === b || (diag && ((sdkOnD1(i) && sdkOnD1(k)) || (sdkOnD2(i) && sdkOnD2(k))))) s.notes[k] &= ~(1 << v);
+    if (Math.floor(k / 9) === r || k % 9 === c || sdkBox(k) === b || (diag && ((sdkOnD1(i) && sdkOnD1(k)) || (sdkOnD2(i) && sdkOnD2(k)))) || (cg && cg.of[i] === cg.of[k])) s.notes[k] &= ~(1 << v);
   }
 }
 

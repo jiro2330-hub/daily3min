@@ -62,7 +62,7 @@ function copyToClipboard(text) {
 }
 
 function switchScreen(screenId) {
-  ['screen-main', 'screen-pattern', 'screen-quiz', 'screen-number', 'screen-sudoku', 'screen-mc', 'screen-brainy', 'screen-nono'].forEach(id => {
+  ['screen-main', 'screen-pattern', 'screen-quiz', 'screen-number', 'screen-sudoku', 'screen-mc', 'screen-brainy', 'screen-nono', 'screen-maze', 'screen-mem'].forEach(id => {
     const el = document.getElementById(id);
     if (id === screenId) {
       el.classList.remove('hidden');
@@ -85,6 +85,8 @@ function stopAllTimers() {
   clearInterval(quizState.timerId);
   clearTimeout(quizState.advanceTimer);
   if (typeof nonoState !== 'undefined') clearInterval(nonoState.timerId);
+  if (typeof mazeState !== 'undefined') clearInterval(mazeState.timerId);
+  if (typeof memState !== 'undefined') clearTimeout(memState.timer);
   clearInterval(numberState.timerId);
 }
 
@@ -364,10 +366,12 @@ function backfillXp() {
 /* ---------- 게임 방법 안내 ---------- */
 let currentGameKey = null, helpThen = null;
 const HOW = {
+  maze: ['왼쪽 위에서 출발해 오른쪽 아래 🏁 출구까지 가세요. 길은 하나뿐이에요.', '길을 따라 손가락으로 끌면 벽에 막힐 때까지 쭉 미끄러져요. 방향 버튼·키보드 화살표도 돼요.', '지나온 길로 되돌아가면 선이 지워져요. 9×9·13×13·17×17 하루 3판, 빨리 탈출하면 랭킹에 올라요.'],
+  memory: ['잠깐 켜지는 칸들의 위치를 외웠다가, 꺼지면 똑같이 누르세요.', '라운드마다 판이 커지고 외울 칸이 늘어나요(12라운드).', '틀리면 목숨 하나를 잃고 같은 라운드를 새 무늬로 다시 해요. 목숨은 3개, 하루 한 번 기록돼요.'],
   nonogram: ['줄 옆·위의 숫자는 그 줄에서 연속으로 칠할 칸 수예요. "3 1"이면 3칸 덩어리, 한 칸 이상 띄우고 1칸.', '숫자가 큰 줄부터 겹치는 칸을 찾아 칠하고, 확실히 빈 칸은 ✕로 표시하세요.', '끌면 여러 칸을 한 번에 칠해요. 틀리면 바로 알려 주고 실수로 셉니다.', '5×5·8×8·10×10 하루 3판, 실수·힌트 없이 풀면 랭킹에 올라요.'],
   weekend: ['토·일에만 열리는 특별전. 공간지각 8종의 최상 문제를 1개씩, 모두 8문제예요.', '주말마다 한 번만 도전할 수 있고, 8문제 모두 맞히면 주말 랭킹에 올라요.'],
   brainy: ['하루 5문제, 쉬움 → 어려움. 50가지가 넘는 스타일이 날마다 섞여 나와요.', '답은 직접 입력하고, 문제마다 기회는 3번(같은 오답은 안 셈).', '아래 메모장에 손으로 쓰고, 계산기를 펼쳐 계산할 수 있어요.', '막히면 하트 옆 📺 힌트. 풀고 나면 해설이 나와요.'],
-  sudoku: ['가로줄·세로줄·3×3 칸에 1~9가 한 번씩 들어가게 채우세요.', '하·중·상·변형 4판 중 골라서 풀고, 한 판만 풀어도 완료예요. 변형판은 날마다 대각선 스도쿠나 짝수 칸 스도쿠가 나와요.', '✏️ 메모를 켜면 작은 후보 숫자를 적을 수 있어요.', '실수는 3번까지. 더 하려면 광고를 보고 이어 풀어요.'],
+  sudoku: ['가로줄·세로줄·3×3 칸에 1~9가 한 번씩 들어가게 채우세요.', '하·중·상·변형 4판 중 골라서 풀고, 한 판만 풀어도 완료예요. 변형판은 날마다 대각선·짝수 칸·킬러 스도쿠 중 하나가 나와요.', '✏️ 메모를 켜면 작은 후보 숫자를 적을 수 있어요.', '실수는 3번까지. 더 하려면 광고를 보고 이어 풀어요.'],
   pattern: ['3×3 표에서 모양·개수·크기·색·채우기가 각각 어떤 규칙으로 바뀌는지 찾으세요.', '규칙은 여러 개가 동시에 적용돼요. 가로줄을 기준으로 보세요.', '3문제: 1번은 보기 4개, 2·3번은 보기 8개. 보기끼리 비교해서는 답을 알 수 없어요.'],
   number: ['숫자 카드(4장 또는 5장)를 모두 써서 목표 숫자를 만드세요. 분수가 필요한 날도 있어요.', '카드 → 연산 기호 → 카드 순서로 누르면 두 카드가 합쳐져요.', '↩️로 한 단계 되돌리고, 🔄로 처음부터 다시 할 수 있어요.'],
   quiz: ['75초 안에 5문제: 빈칸 채우기·어휘·⭕❌ 판정·상식·4문장 중 틀린 문장 찾기 (예전 회차는 60초 2지선다). 헷갈리는 맞춤법·어휘·상식이 나와요.', '고르면 바로 정답과 해설이 보여요. 광고 1번으로 새 5문제 재도전 가능.'],
@@ -380,7 +384,7 @@ const HOW = {
   mirror: ['빨간 점선이 거울이에요. 반쪽 무늬를 비춰 완성한 모양을 고르세요.', '그냥 옆으로 옮긴(복사한) 모양이 함정이에요.', '점대칭(180° 돌려도 같은 모양), 대각선 거울 문제도 나와요.'],
   pieces: ['조각을 돌리거나 뒤집어서 왼쪽 모양을 빈틈없이 채울 수 있는 묶음을 고르세요.', '모든 보기의 칸 수가 같아서 모양으로만 판단해야 해요.', '점선 빈자리에 맞는 마지막 조각 찾기(뒤집기 금지 포함) 문제도 나와요.']
 };
-const EXTRA_GAMES = { nonogram: { icon: '🖼️', name: '노노그램' }, weekend: { icon: '🏅', name: '주말 공간 마스터' } };
+const EXTRA_GAMES = { nonogram: { icon: '🖼️', name: '노노그램' }, maze: { icon: '🌀', name: '미로' }, memory: { icon: '🧠', name: '기억력 매트릭스' }, weekend: { icon: '🏅', name: '주말 공간 마스터' } };
 function showHelp(key, then) {
   const g = GAME_BY_KEY[key] || EXTRA_GAMES[key];
   if (!g) return;
@@ -455,7 +459,7 @@ function renderPractice() {
   wb.classList.toggle('hidden', !weak.length);
   wb.innerHTML = weak.length ? `<div class="text-[0.8125rem] font-black mb-2">🎯 나에게 필요한 연습 <span class="text-[0.6875rem] font-bold text-slate-500 dark:text-slate-400">최근 기록에서 점수가 낮은 게임</span></div>
     <div class="grid grid-cols-3 gap-2">${weak.map(x => `<button onclick="startPractice('${x.g.key}')" class="tactile rounded-2xl px-2 py-2.5 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-500/30 text-center"><div class="text-[1.375rem]">${x.g.icon}</div><div class="text-[0.6875rem] font-extrabold truncate">${x.g.name}</div><div class="text-[0.625rem] font-bold text-amber-600 dark:text-amber-300">평균 ${Math.round(x.avg * 100)}점</div></button>`).join('')}</div>` : '';
-  document.getElementById('practice-weekend').innerHTML = `<button onclick="startPracticeNono()" class="tactile w-full flex items-center gap-3 rounded-2xl px-4 py-3 mb-2 text-left text-white bg-gradient-to-r from-sky-500 to-indigo-500 shadow"><span class="text-[1.5rem]">🖼️</span><span class="flex-1"><span class="block text-[0.8125rem] font-black">노노그램 연습</span><span class="block text-[0.6875rem] font-bold opacity-90">새 그림 3판 · 기록에 남지 않음</span></span><span class="font-black">›</span></button>` + `<button onclick="startPracticeWeekend()" class="tactile w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-white bg-gradient-to-r from-amber-500 to-rose-500 shadow"><span class="text-[1.5rem]">🏅</span><span class="flex-1"><span class="block text-[0.8125rem] font-black">주말 공간 마스터 연습</span><span class="block text-[0.6875rem] font-bold opacity-90">8종 최상 문제 8개 · 기록에 남지 않음</span></span><span class="font-black">›</span></button>`;
+  document.getElementById('practice-weekend').innerHTML = `<div class="grid grid-cols-2 gap-2 mb-2"><button onclick="startPracticeMaze()" class="tactile flex items-center gap-2 rounded-2xl px-3 py-3 text-left text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow"><span class="text-[1.375rem]">🌀</span><span class="text-[0.8125rem] font-black leading-tight">미로 연습<span class="block text-[0.625rem] font-bold opacity-90">새 미로 3판</span></span></button><button onclick="startPracticeMemory()" class="tactile flex items-center gap-2 rounded-2xl px-3 py-3 text-left text-white bg-gradient-to-r from-fuchsia-500 to-purple-500 shadow"><span class="text-[1.375rem]">🧠</span><span class="text-[0.8125rem] font-black leading-tight">기억력 연습<span class="block text-[0.625rem] font-bold opacity-90">새 무늬 12라운드</span></span></button></div>` + `<button onclick="startPracticeNono()" class="tactile w-full flex items-center gap-3 rounded-2xl px-4 py-3 mb-2 text-left text-white bg-gradient-to-r from-sky-500 to-indigo-500 shadow"><span class="text-[1.5rem]">🖼️</span><span class="flex-1"><span class="block text-[0.8125rem] font-black">노노그램 연습</span><span class="block text-[0.6875rem] font-bold opacity-90">새 그림 3판 · 기록에 남지 않음</span></span><span class="font-black">›</span></button>` + `<button onclick="startPracticeWeekend()" class="tactile w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-white bg-gradient-to-r from-amber-500 to-rose-500 shadow"><span class="text-[1.5rem]">🏅</span><span class="flex-1"><span class="block text-[0.8125rem] font-black">주말 공간 마스터 연습</span><span class="block text-[0.6875rem] font-bold opacity-90">8종 최상 문제 8개 · 기록에 남지 않음</span></span><span class="font-black">›</span></button>`;
   document.getElementById('cards-practice').innerHTML = GAMES.map(g => `
     <div onclick="startPractice('${g.key}')" class="tile tactile">
       <div class="flex items-start justify-between gap-2">
@@ -474,6 +478,15 @@ function startPractice(key) {
   currentGameKey = key;
   withHelp(key, () => { g.open(); showToast('🔁 연습 모드 — 기록에 남지 않아요'); });
 }
+function startPracticeBonus(key, open) {
+  Sound.click();
+  stopAllTimers();
+  practice = { key, seed: Math.floor(Math.random() * 1e6), box: { allClearRecorded: false, progress: {} } };
+  currentGameKey = key;
+  withHelp(key, () => { open(); showToast('🔁 연습 모드 — 기록에 남지 않아요'); });
+}
+function startPracticeMaze() { startPracticeBonus('maze', () => { initMaze('s'); switchScreen('screen-maze'); }); }
+function startPracticeMemory() { startPracticeBonus('memory', () => { initMemory(); switchScreen('screen-mem'); }); }
 function startPracticeNono() {
   Sound.click();
   stopAllTimers();
@@ -492,7 +505,7 @@ function practiceAgain() {
   if (!practice) return;
   const key = practice.key;
   document.getElementById('modal-result').classList.add('hidden');
-  if (key === 'weekend') startPracticeWeekend(); else if (key === 'nonogram') startPracticeNono(); else startPractice(key);
+  if (key === 'weekend') startPracticeWeekend(); else if (key === 'nonogram') startPracticeNono(); else if (key === 'maze') startPracticeMaze(); else if (key === 'memory') startPracticeMemory(); else startPractice(key);
 }
 
 /* ---------- 일일 랭킹 ----------
@@ -500,7 +513,7 @@ function practiceAgain() {
    지금은 서버가 없어서 Ranking 안의 두 함수가 이 기기에만 저장하고, 다른 사람 기록은 예시로 만듦.
    서버(Supabase 등)를 붙일 때는 Ranking.submit / Ranking.fetch 두 개만 바꾸면 됨. */
 const RANK_BOARDS = () => GAMES.flatMap(g => g.key === 'sudoku' ? SDK_ORDER.map(k => `sudoku:${k}`) : [g.key]);
-const RANK_BASE = { brainy: 250, 'sudoku:easy': 320, 'sudoku:normal': 560, 'sudoku:hard': 900, 'sudoku:var': 800, pattern: 120, number: 70, weekend: 420, 'nono:s': 45, 'nono:m': 150, 'nono:l': 320, quiz: 30, rotate: 70, rotate3d: 95, fold: 85, cube: 80, blocks: 65, view: 80, mirror: 55, pieces: 90 };
+const RANK_BASE = { brainy: 250, 'sudoku:easy': 320, 'sudoku:normal': 560, 'sudoku:hard': 900, 'sudoku:var': 800, pattern: 120, number: 70, weekend: 420, 'nono:s': 45, 'nono:m': 150, 'nono:l': 320, 'maze:s': 25, 'maze:m': 55, 'maze:l': 110, quiz: 30, rotate: 70, rotate3d: 95, fold: 85, cube: 80, blocks: 65, view: 80, mirror: 55, pieces: 90 };
 const RANK_NAMES = ['번뜩여우', '퍼즐곰', '스도쿠장인', '새벽두뇌', '공간천재', '수학하는고래', '아침퍼즐', '두뇌근육', '느긋한판다', '빛의속도', '생각하는갈대', '도형마스터', '맞춤법요정', '계산기형', '종이학', '큐브러버', '반짝별', '논리왕', '조용한천재', '커피한잔', '출근길퍼즐', '점심두뇌', '밤도깨비', '귤까는중', '무지개', '고양이집사', '산책러', '책벌레', '토끼발', '바람개비', '구름빵', '단풍잎', '초코칩', '하늘색', '달토끼', '별헤는밤', '퍼즐조각', '머리회전', '순발력', '집중모드'];
 // ▼ 진짜 랭킹 서버(Supabase): 프로젝트 주소와 공개(anon) 키를 넣으면 예시 대신 실제 기록을 씀. 설정 방법은 tools/supabase_ranking.sql
 const RANK_SERVER = window.D3_RANK_SERVER || { url: '', key: '' };
@@ -624,6 +637,14 @@ function renderResultRank() {
     el.textContent = mr ? `🏅 주말 랭킹 ${mr.rank}위 / ${mr.total}명 ›` : '🏅 8문제 모두 맞혀야 주말 랭킹에 올라요 ›';
     return;
   }
+  if ((key === 'maze' || key === 'memory') && !practice) {
+    if (key === 'memory') { el.classList.add('hidden'); return; }
+    const sk = mazeState.sizeKey, mr = activeDateKey === REAL_TODAY_KEY ? myRank(REAL_TODAY_KEY, `maze:${sk}`) : null;
+    resRankBoard = `maze:${sk}`;
+    el.className = 'tactile mt-2.5 mx-auto rounded-full px-3.5 py-1.5 text-[0.75rem] font-extrabold ' + (mr ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300');
+    el.textContent = mr ? `🏆 오늘 ${MAZE_SIZES[sk].label} 미로 랭킹 ${mr.rank}위 / ${mr.total}명 ›` : '📅 지난 회차는 랭킹에 들어가지 않아요';
+    return;
+  }
   if (key === 'nonogram' && !practice) {
     const sk = nonoState.sizeKey, r = (((appState.nonogram || {})[activeDateKey]) || {})[sk];
     const mr = activeDateKey === REAL_TODAY_KEY && r && r.mistakes === 0 && r.hints === 0 ? myRank(REAL_TODAY_KEY, `nono:${sk}`) : null;
@@ -667,15 +688,17 @@ function renderRanking() {
   const wkChip = `<button onclick="setRankView('board', 'weekend')" class="tactile shrink-0 rounded-full px-3 py-1.5 text-[0.75rem] font-extrabold whitespace-nowrap ${cur === 'weekend' ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow' : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300'}">🏅 주말</button>`;
   const nonoB = cur.startsWith('nono:') ? rankView.board : 'nono:s';
   const nonoChip = `<button onclick="setRankView('board', '${nonoB}')" class="tactile shrink-0 rounded-full px-3 py-1.5 text-[0.75rem] font-extrabold whitespace-nowrap ${cur.startsWith('nono:') ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow' : 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300'}">🖼️ 노노그램</button>`;
-  document.getElementById('rank-games').innerHTML = wkChip + nonoChip + GAMES.map(g => {
+  const mazeB = cur.startsWith('maze:') ? rankView.board : 'maze:s';
+  const mazeChip = `<button onclick="setRankView('board', '${mazeB}')" class="tactile shrink-0 rounded-full px-3 py-1.5 text-[0.75rem] font-extrabold whitespace-nowrap ${cur.startsWith('maze:') ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow' : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}">🌀 미로</button>`;
+  document.getElementById('rank-games').innerHTML = wkChip + nonoChip + mazeChip + GAMES.map(g => {
     const b = g.key !== 'sudoku' ? g.key : cur === 'sudoku' ? rankView.board : 'sudoku:easy';
     const on = g.key === cur;
     const has = g.key === 'sudoku' ? SDK_ORDER.some(k => ((rankStore().mine[dk] || {})[`sudoku:${k}`])) : Boolean((rankStore().mine[dk] || {})[g.key]);
     return `<button onclick="setRankView('board', '${b}')" class="tactile shrink-0 rounded-full px-3 py-1.5 text-[0.75rem] font-extrabold whitespace-nowrap ${on ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${g.icon} ${g.name}${has ? ' ✓' : ''}</button>`;
   }).join('');
   const lv = document.getElementById('rank-levels');
-  lv.style.display = cur === 'sudoku' || cur.startsWith('nono:') ? '' : 'none';
-  lv.innerHTML = cur.startsWith('nono:') ? NONO_ORDER.map(k => `<button onclick="setRankView('board', 'nono:${k}')" class="tactile text-[0.8125rem] font-extrabold ${rankView.board === 'nono:' + k ? 'on' : 'text-slate-500'}">${NONO_SIZES[k].label}</button>`).join('') : SDK_ORDER.map(k => `<button onclick="setRankView('board', 'sudoku:${k}')" class="tactile text-[0.8125rem] font-extrabold ${rankView.board === 'sudoku:' + k ? 'on' : 'text-slate-500'}">${SDK_LEVELS[k].label}</button>`).join('');
+  lv.style.display = cur === 'sudoku' || cur.startsWith('nono:') || cur.startsWith('maze:') ? '' : 'none';
+  lv.innerHTML = cur.startsWith('maze:') ? MAZE_ORDER.map(k => `<button onclick="setRankView('board', 'maze:${k}')" class="tactile text-[0.8125rem] font-extrabold ${rankView.board === 'maze:' + k ? 'on' : 'text-slate-500'}">${MAZE_SIZES[k].label}</button>`).join('') : cur.startsWith('nono:') ? NONO_ORDER.map(k => `<button onclick="setRankView('board', 'nono:${k}')" class="tactile text-[0.8125rem] font-extrabold ${rankView.board === 'nono:' + k ? 'on' : 'text-slate-500'}">${NONO_SIZES[k].label}</button>`).join('') : SDK_ORDER.map(k => `<button onclick="setRankView('board', 'sudoku:${k}')" class="tactile text-[0.8125rem] font-extrabold ${rankView.board === 'sudoku:' + k ? 'on' : 'text-slate-500'}">${SDK_LEVELS[k].label}</button>`).join('');
   document.getElementById('rank-demo').classList.toggle('hidden', !Ranking.demo);
   const isWk = rankView.board === 'weekend';
   const dkB = isWk ? (weekendKey(dk) || lastWeekendKey(dk)) : dk;
@@ -692,7 +715,7 @@ function renderRanking() {
   const tail = meIdx >= 20 ? `<div class="text-center text-slate-400 text-xs py-1">⋯</div>${row(list[meIdx], meIdx)}` : '';
   let note = '';
   if (meIdx < 0) {
-    const r = isWk ? (appState.weekend || {})[dkB] : rankView.board.startsWith('nono:') ? (((appState.nonogram || {})[dk]) || {})[rankView.board.slice(5)] : rankResultOf(dk, rankView.board);
+    const r = isWk ? (appState.weekend || {})[dkB] : rankView.board.startsWith('maze:') ? (((appState.maze || {})[dk]) || {})[rankView.board.slice(5)] : rankView.board.startsWith('nono:') ? (((appState.nonogram || {})[dk]) || {})[rankView.board.slice(5)] : rankResultOf(dk, rankView.board);
     note = `<div class="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 px-3.5 py-3 text-center text-[0.75rem] font-bold text-slate-500 dark:text-slate-400 mb-1">${
       isWk ? `${dkB} 주말 랭킹 · ${r ? '8문제를 모두 맞히지 못해 랭킹에 오르지 않았어요' : '토·일에 8문제를 모두 맞히면 올라가요'}`
       : r ? '이 게임은 정답률 100%가 아니어서 랭킹에 오르지 않았어요' : rankView.day === 0 ? '아직 기록이 없어요 · 모든 문제를 맞히면 자동으로 올라가요' : '어제는 이 게임 기록이 없어요'}</div>`;
@@ -859,7 +882,17 @@ async function shareVs(dateKey = REAL_TODAY_KEY) {
 function renderBonusCards() {
   const done = ((appState.nonogram || {})[activeDateKey]) || {};
   const n = NONO_ORDER.filter(k => done[k]).length;
-  document.getElementById('cards-bonus').innerHTML = `<div onclick="openNonogram()" class="tile tactile ${n === 3 ? 'done' : ''}" style="min-height:auto">
+  const mz = ((appState.maze || {})[activeDateKey]) || {}, mzN = MAZE_ORDER.filter(k => mz[k]).length;
+  const mem = (appState.memory || {})[activeDateKey];
+  const small = (fn, icon, grad, title, sub, chip, chipCls, bars) => `<div onclick="${fn}" class="tile tactile" style="min-height:auto">
+      <div class="flex items-start justify-between gap-2"><div class="tile-icon bg-gradient-to-br ${grad}">${icon}</div><span class="chip ${chipCls} shadow-sm">${chip}</span></div>
+      <h3 class="font-extrabold text-[0.875rem] leading-tight text-slate-900 dark:text-white">${title}</h3>
+      <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 -mt-1">${sub}</p>${bars || ''}</div>`;
+  const bonus2 = `<div class="grid grid-cols-2 gap-2.5 mt-2.5">${
+    small('openMaze()', '🌀', 'from-emerald-400 to-teal-500', '미로 탈출', mzN ? MAZE_ORDER.filter(k => mz[k]).map(k => `${MAZE_SIZES[k].label} ${fmtClock(mz[k].timeSec)}`).join(' · ') : '9×9 · 13×13 · 17×17', mzN === 3 ? '완료' : mzN ? `${mzN}/3` : '도전', mzN === 3 ? 'bg-emerald-500 text-white' : 'bg-teal-500 text-white',
+      `<div class="flex gap-1">${MAZE_ORDER.map(k => `<span class="flex-1 h-1.5 rounded-full ${mz[k] ? 'bg-gradient-to-r from-emerald-400 to-teal-500' : 'bg-slate-200 dark:bg-slate-700'}"></span>`).join('')}</div>`)}${
+    small('openMemory()', '🧠', 'from-fuchsia-400 to-purple-500', '기억력 매트릭스', mem ? `오늘 ${mem.rounds}/12라운드 · 최고 ${appState.memoryBest || mem.rounds}` : '켜진 칸 외워 누르기 · 12라운드', mem ? '완료' : '도전', mem ? 'bg-emerald-500 text-white' : 'bg-purple-500 text-white')}</div>`;
+  document.getElementById('cards-bonus').innerHTML = bonus2.replace('<div class="grid grid-cols-2 gap-2.5 mt-2.5">', '<div class="grid grid-cols-2 gap-2.5 mb-2.5">') + `<div onclick="openNonogram()" class="tile tactile ${n === 3 ? 'done' : ''}" style="min-height:auto">
     <div class="flex items-center gap-3">
       <div class="tile-icon bg-gradient-to-br from-sky-400 to-indigo-500">🖼️</div>
       <div class="flex-1 min-w-0"><h3 class="font-extrabold text-[0.9375rem] leading-tight text-slate-900 dark:text-white">노노그램 · 숨은 그림 칠하기</h3>
@@ -1283,7 +1316,7 @@ let currentShareText = '';
 
 function openResultModal({ icon, title, subtitle, trivia = '', shareText, showQuizRetry = false, cardContext, review = null }) {
   document.getElementById('res-again-btn').classList.toggle('hidden', !practice);
-  document.getElementById('res-vs-btn').classList.toggle('hidden', Boolean(practice) || currentGameKey === 'weekend' || currentGameKey === 'nonogram');
+  document.getElementById('res-vs-btn').classList.toggle('hidden', Boolean(practice) || currentGameKey === 'weekend' || ['nonogram', 'maze', 'memory'].includes(currentGameKey));
   renderResultRank();
   const rv = document.getElementById('res-review-btn');
   rv.classList.toggle('hidden', !review);
