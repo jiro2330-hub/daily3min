@@ -2,7 +2,7 @@
 <html lang="ko" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>데일리 챌린지</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0f172a" />
@@ -126,18 +126,6 @@
         </section>
       </div>
 
-      <!-- TAB 3: 무한 연습 (기록에 남지 않음) -->
-      <div id="tab-practice" class="hidden flex-1 flex-col px-4 pt-4">
-        <div class="soft-card p-4 mb-4">
-          <h2 class="text-[1rem] font-black">🔁 무한 연습 모드</h2>
-          <p class="text-[0.75rem] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed break-keep">날짜와 상관없이 새 문제를 계속 풀 수 있어요. 기록·연속 출석·올클리어에는 들어가지 않고, 경험치만 조금(1판 5XP) 얻어요.</p>
-          <p class="text-[0.75rem] font-bold text-indigo-600 dark:text-indigo-300 mt-2">지금까지 연습 <span id="practice-count">0</span>판</p>
-        </div>
-        <div id="practice-weak" class="hidden soft-card p-3.5 mb-3"></div>
-        <div id="practice-weekend" class="mb-3"></div>
-        <div id="cards-practice" class="grid grid-cols-2 gap-2.5"></div>
-      </div>
-
       <!-- TAB 2: ARCHIVE (PAST 7 DAYS MONETIZATION FUNNEL) -->
       <div id="tab-archive" class="hidden flex-1 flex-col px-4 pt-4 space-y-3">
         <!-- Archive Pass Promo Banner -->
@@ -171,7 +159,7 @@
               <span id="hub-share-btn-text">오늘의 성적표 공유 & 이미지 저장</span>
             </button>
           </div>
-          <nav class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80">
+          <nav class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80">
             <button id="nav-today" onclick="switchHubTab('today')" class="tactile seg-on flex items-center justify-center gap-1.5 py-2 rounded-xl font-extrabold text-xs">
               <span class="text-base leading-none">🎯</span>
               <span>오늘</span>
@@ -179,10 +167,6 @@
             <button id="nav-archive" onclick="switchHubTab('archive')" class="tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs">
               <span class="text-base leading-none">🕰️</span>
               <span>아카이브</span>
-            </button>
-            <button id="nav-practice" onclick="switchHubTab('practice')" class="tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs">
-              <span class="text-base leading-none">🔁</span>
-              <span>무한 연습</span>
             </button>
           </nav>
         </div>
@@ -360,7 +344,7 @@
         <span id="br-timer" class="text-xs font-mono font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">00:00</span>
         <div class="q-progress absolute left-0 right-0 bottom-0"><div id="br-progress" style="width:0%"></div></div>
       </header>
-      <div class="flex-1 px-4 py-4 flex flex-col gap-3">
+      <div class="br-body flex-1 px-4 py-3 flex flex-col gap-2.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <span id="br-diff-badge" class="text-[0.6875rem] font-extrabold px-2 py-0.5 rounded-md bg-yellow-100 dark:bg-yellow-500/20 text-yellow-800 dark:text-yellow-300 mr-1">EASY</span>
@@ -392,7 +376,7 @@
             <button onclick="stepBrainyReview(1)" class="tactile py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 font-extrabold text-sm">다음 ▶</button>
           </div>
         </div>
-        <div class="pb-4">
+        <div id="br-pad-wrap" class="br-pad-wrap pb-3">
           <div class="flex items-center justify-between px-1 mb-1.5">
             <span class="text-xs font-extrabold text-slate-500 dark:text-slate-400 whitespace-nowrap">✏️ 메모장</span>
             <div class="flex gap-1.5">

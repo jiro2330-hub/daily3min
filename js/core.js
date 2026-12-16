@@ -354,8 +354,7 @@ const BADGE_DEFS = [
   { id: 'level_10', icon: '🌟', name: '레벨 10 달성', desc: '경험치를 모아 Lv.10' },
   { id: 'brainy_perfect', icon: '💡', name: '번뜩 천재', desc: '번뜩 사고력 5문제 모두 한 번에 정답' },
   { id: 'sudoku_hard', icon: '👑', name: '스도쿠 상급자', desc: '스도쿠 상(어려움) 완성' },
-  { id: 'space_all', icon: '📐', name: '공간 지각 마스터', desc: '하루에 공간 지각 8종 모두 완료' },
-  { id: 'practice_10', icon: '🔁', name: '연습 벌레', desc: '무한 연습 10판' }
+  { id: 'space_all', icon: '📐', name: '공간 지각 마스터', desc: '하루에 공간 지각 8종 모두 완료' }
 ];
 
 function unlockBadge(id) {
@@ -374,7 +373,6 @@ function recordGameCompletion(gameKey, resultObj, opts = {}) {
     practice.box[gameKey] = resultObj;
     practice.box.progress[gameKey] = null;
     appState.practiceCount = (appState.practiceCount || 0) + 1;
-    if (appState.practiceCount >= 10) unlockBadge('practice_10');
     addXp(5);
     if (resultObj.won !== false) { Sound.correct(); Confetti.fire(40); }
     saveState();

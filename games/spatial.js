@@ -1135,7 +1135,7 @@ function renderMcUI() {
     if (rv && idx === q.answerIndex) { ring = 'border-emerald-500'; tag = '<span class="absolute top-1.5 right-2 text-[0.6875rem] font-extrabold text-emerald-600">정답</span>'; }
     else if (rv && idx === pick) { ring = 'border-rose-400'; tag = '<span class="absolute top-1.5 right-2 text-[0.6875rem] font-extrabold text-rose-500">내 답</span>'; }
     return `
-    <button id="mc-choice-${idx}" onclick="selectMcChoice(${idx})" class="tactile relative min-h-[120px] rounded-[22px] bg-white dark:bg-slate-100 text-slate-900 border-2 ${ring} hover:border-indigo-400 flex items-center justify-center p-1.5 shadow-[0_10px_22px_-16px_rgba(15,23,42,0.55)]">
+    <button id="mc-choice-${idx}" onclick="selectMcChoice(${idx})" class="tactile mc-choice relative min-h-[120px] rounded-[22px] bg-white dark:bg-slate-100 text-slate-900 border-2 ${ring} hover:border-indigo-400 flex items-center justify-center p-1.5 shadow-[0_10px_22px_-16px_rgba(15,23,42,0.55)]">
       <span class="absolute top-1.5 left-2 w-5 h-5 rounded-full bg-slate-100 text-[0.6875rem] font-extrabold text-slate-500 flex items-center justify-center">${idx + 1}</span>${tag}${html}
     </button>`;
   }).join('');

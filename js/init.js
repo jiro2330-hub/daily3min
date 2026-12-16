@@ -23,6 +23,22 @@ window.onload = function () {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+  // 한 화면 안전장치: 내용이 화면보다 정말 클 때만 그 화면에 스크롤 허용
+  let fitRaf = 0;
+  const fitGuard = () => { fitRaf = 0;
+    document.querySelectorAll('#app > [id^="screen-"]').forEach(el => {
+      if (el.id === 'screen-main' || el.classList.contains('hidden')) { el.classList.remove('fit-overflow'); return; }
+      const over = el.classList.contains('fit-overflow') ? el.scrollHeight > el.clientHeight + 1 : el.scrollHeight > el.clientHeight + 4;
+      el.classList.toggle('fit-overflow', over);
+      if (!over) el.scrollTop = 0;
+    });
+  };
+  const queueFit = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fitGuard); };
+  new MutationObserver(queueFit).observe(document.getElementById('app'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', queueFit);
+  // 손가락 두 개로 확대·축소 막기 (iOS 사파리는 viewport 설정을 무시하므로 직접 막음)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
   // 브라우저가 저장 공간을 정리할 때 기록이 지워지지 않도록 요청 (지원하는 브라우저만)
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   document.addEventListener('visibilitychange', () => {

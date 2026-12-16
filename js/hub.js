@@ -73,6 +73,7 @@ function switchScreen(screenId) {
     }
   });
   window.scrollTo(0, 0);
+  const cur = document.getElementById(screenId); if (cur && screenId !== 'screen-main') cur.scrollTop = 0;
 }
 
 function stopAllTimers() {
@@ -97,7 +98,7 @@ function goHub() {
     practice = null;
     renderHub();
     switchScreen('screen-main');
-    switchHubTab('practice', true);
+    switchHubTab('today', true);
     return;
   }
   if (pendingRollover) applyRollover(pendingRollover);
@@ -110,15 +111,12 @@ function switchHubTab(tab, quiet) {
   const isToday = tab === 'today';
   document.getElementById('tab-today').classList.toggle('hidden', !isToday);
   document.getElementById('tab-archive').classList.toggle('hidden', tab !== 'archive');
-  document.getElementById('tab-practice').classList.toggle('hidden', tab !== 'practice');
   document.getElementById('hub-cta-wrap').classList.toggle('hidden', !isToday);
-  if (tab === 'practice') renderPractice();
 
   const on = 'tactile seg-on flex items-center justify-center gap-1.5 py-2 rounded-xl font-extrabold text-xs';
   const off = 'tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs';
   document.getElementById('nav-today').className = isToday ? on : off;
   document.getElementById('nav-archive').className = tab === 'archive' ? on : off;
-  document.getElementById('nav-practice').className = tab === 'practice' ? on : off;
 
   if (tab === 'archive') renderArchiveList();
 }

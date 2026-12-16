@@ -1955,11 +1955,12 @@ function setupBrainyPad() {
     if (cv.width === w && cv.height === h) return;
     const keep = cv.width && brPad.ready ? cv.toDataURL() : null;
     cv.width = w; cv.height = h;
-    if (keep) { const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, w, h); img.src = keep; }
+    if (keep) { const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0); img.src = keep; }
   };
   brPad.fit = fit;
   if (brPad.ready) { fit(); return; }
   brPad.ready = true;
+  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(cv);
   const ctx = () => cv.getContext('2d', { desynchronized: true });
   const scale = () => cv.width / cv.getBoundingClientRect().width;
   const pos = e => { const r = cv.getBoundingClientRect(), k = cv.width / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, p: e.pressure }; };
@@ -2089,6 +2090,10 @@ function brCalcRender() {
 function toggleBrainyCalc(force) {
   const shell = document.querySelector('.calc-shell');
   const open = typeof force === 'boolean' ? force : !shell.classList.contains('open');
+  // 계산기를 펼치면 메모장 높이는 그대로 두고 화면만 스크롤되게
+  const cv = document.getElementById('br-pad'), scr = document.getElementById('screen-brainy');
+  if (open) { cv.style.height = `${cv.getBoundingClientRect().height}px`; scr.classList.add('calc-open'); }
+  else { cv.style.height = ''; scr.classList.remove('calc-open'); scr.scrollTop = 0; }
   shell.classList.toggle('open', open);
   document.getElementById('br-calc-toggle').setAttribute('aria-expanded', String(open));
   if (typeof force !== 'boolean') Sound.click();
