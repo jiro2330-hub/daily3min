@@ -1,7 +1,7 @@
 /* =========================================================================
    데일리 챌린지 — 🌀 미로 (보너스 퍼즐 · 매일 13종 기록과 별개)
    하루 3판(작은 9×9 · 중간 13×13 · 큰 17×17), 날짜 시드로 생성한 '길이 하나뿐인' 미로.
-   손가락으로 길을 따라 끌거나 방향 버튼·키보드 화살표로 이동. 왼쪽 위 → 오른쪽 아래 출구.
+   손가락으로 길을 따라 끌거나 조이스틱·키보드 화살표로 이동. 왼쪽 위 → 오른쪽 아래 출구.
 ========================================================================= */
 const MAZE_SIZES = {
   s: { n: 9, label: '9×9', short: '작은 미로', xp: 10 },
@@ -195,7 +195,56 @@ function checkMazeDone() {
     shareText: `🌀 데일리 챌린지 미로 ${meta.episodeStr}\n${Z.label} ${fmtClock(res.timeSec)} 탈출!\n\n너는 몇 초 만에 빠져나올까? 🏃\n👉 ${GAME_URL}`
   }), 600);
 }
+// 조이스틱: 손잡이를 민 방향으로 한 칸 이동, 계속 밀고 있으면 일정 간격으로 계속 이동
+function setupMazeJoystick() {
+  const joy = document.getElementById('maze-joy');
+  if (!joy) return;
+  const knob = joy.querySelector('.joy-knob');
+  const arrows = { '0,-1': joy.querySelector('.up'), '0,1': joy.querySelector('.down'), '-1,0': joy.querySelector('.left'), '1,0': joy.querySelector('.right') };
+  let pid = null, dir = null, timer = 0;
+  const stopRepeat = () => { clearTimeout(timer); timer = 0; };
+  const setDir = d => {
+    const k = d ? d.join(',') : null, cur = dir ? dir.join(',') : null;
+    if (k === cur) return;
+    stopRepeat();
+    Object.entries(arrows).forEach(([key, el]) => el.classList.toggle('on', key === k));
+    dir = d;
+    if (!d) return;
+    const go = first => {
+      if (!dir || mazeState.finished) return;
+      mazeMoveDir(dir[0], dir[1]);
+      timer = setTimeout(() => go(false), first ? 280 : 150);
+    };
+    go(true);
+  };
+  const move = e => {
+    const r = joy.getBoundingClientRect(), max = r.width * 0.3;
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (len < max * 0.45) setDir(null);
+    else if (Math.abs(dx) > Math.abs(dy)) setDir([Math.sign(dx), 0]);
+    else setDir([0, Math.sign(dy)]);
+  };
+  const end = e => {
+    if (e.pointerId !== pid) return;
+    pid = null; joy.classList.remove('active'); knob.style.transform = ''; setDir(null);
+  };
+  joy.addEventListener('pointerdown', e => {
+    if (mazeState.finished || pid !== null) return;
+    e.preventDefault(); pid = e.pointerId; joy.classList.add('active');
+    try { joy.setPointerCapture(pid); } catch (_) {}
+    move(e);
+  });
+  joy.addEventListener('pointermove', e => { if (e.pointerId === pid) move(e); });
+  joy.addEventListener('pointerup', end);
+  joy.addEventListener('pointercancel', end);
+  joy.addEventListener('lostpointercapture', end);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  setupMazeJoystick();
   const cv = document.getElementById('maze-canvas');
   if (!cv) return;
   cv.addEventListener('pointerdown', e => { if (mazeState.finished) return; e.preventDefault(); mazeState.drag = true; const c = mazeCellOf(e); if (c) mazeTowards(c[0], c[1]); });

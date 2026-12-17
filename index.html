@@ -486,11 +486,11 @@
         <div id="maze-sizes" class="sdk-seg"></div>
         <div class="text-right text-[0.75rem] font-bold text-slate-500 dark:text-slate-400" id="maze-status"></div>
         <canvas id="maze-canvas" class="self-center rounded-[18px] shadow-[0_14px_30px_-20px_rgba(15,23,42,0.45)]" style="touch-action:none"></canvas>
-        <div class="grid grid-cols-3 gap-2 w-44 self-center">
-          <span></span><button onclick="mazeMoveDir(0,-1)" class="tactile tool-card">▲</button><span></span>
-          <button onclick="mazeMoveDir(-1,0)" class="tactile tool-card">◀</button><button onclick="mazeMoveDir(0,1)" class="tactile tool-card">▼</button><button onclick="mazeMoveDir(1,0)" class="tactile tool-card">▶</button>
+        <div id="maze-joy" class="joy self-center" aria-label="조이스틱" role="application">
+          <span class="joy-arrow up">▲</span><span class="joy-arrow down">▼</span><span class="joy-arrow left">◀</span><span class="joy-arrow right">▶</span>
+          <div class="joy-knob"></div>
         </div>
-        <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 text-center">길을 따라 손가락으로 끌거나 방향 버튼을 누르세요. 지나온 길로 돌아가면 선이 지워져요.</p>
+        <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 text-center">조이스틱을 밀거나 길을 손가락으로 끌어 보세요. 지나온 길로 돌아가면 선이 지워져요.</p>
       </div>
     </div>
 
