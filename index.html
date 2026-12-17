@@ -680,6 +680,23 @@
       </div>
     </div>
 
+    <!-- 튜토리얼 (처음 여는 게임 / ? 버튼) -->
+    <div id="tutor" class="hidden intro fixed inset-0 z-[60]" onclick="tutorNext()">
+      <div id="tutor-hole" class="tutor-hole"></div>
+      <div id="tutor-tip" class="tutor-tip" onclick="event.stopPropagation()">
+        <div class="tutor-head">
+          <div id="tutor-icon" class="tutor-icon">💡</div>
+          <h2 id="tutor-title" class="text-[1.0625rem] font-black"></h2>
+        </div>
+        <p id="tutor-text" class="text-[0.9375rem] leading-relaxed text-slate-700 dark:text-slate-200 break-keep"></p>
+        <div class="flex items-center justify-between gap-2 mt-3">
+          <button id="tutor-skip" onclick="tutorEnd()" class="tactile px-3 py-2 rounded-xl text-[0.8125rem] font-bold text-slate-500 dark:text-slate-400">건너뛰기</button>
+          <span id="tutor-count" class="text-[0.75rem] font-bold text-slate-400"></span>
+          <button id="tutor-next" onclick="tutorNext()" class="tactile px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[0.875rem] font-extrabold">다음 ▶</button>
+        </div>
+      </div>
+    </div>
+
     <div id="modal-help" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-[360px] bg-white dark:bg-slate-900 rounded-[28px] p-5 shadow-2xl animate-pop">
         <div class="text-center">
@@ -832,6 +849,7 @@
   <script src="games/memory.js"></script>
   <script src="js/core.js"></script>
   <script src="js/hub.js"></script>
+  <script src="js/tutorial.js"></script>
   <script src="js/classic.js"></script>
   <script src="js/init.js"></script>
 </body>

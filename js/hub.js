@@ -384,6 +384,8 @@ const HOW = {
 };
 const EXTRA_GAMES = { nonogram: { icon: '🖼️', name: '노노그램' }, maze: { icon: '🌀', name: '미로' }, memory: { icon: '🧠', name: '기억력 매트릭스' }, weekend: { icon: '🏅', name: '주말 공간 마스터' } };
 function showHelp(key, then) {
+  // 게임 화면이 열려 있으면 화면 위 튜토리얼로 보여 줌
+  if (!then && typeof startTutorial === 'function' && startTutorial(key)) return;
   const g = GAME_BY_KEY[key] || EXTRA_GAMES[key];
   if (!g) return;
   helpThen = then || null;
@@ -403,15 +405,15 @@ function closeHelp() {
 function withHelp(key, start) {
   appState.seenHelp = appState.seenHelp || {};
   if (!appState.seenHelp[key] && HOW[key]) {
-    appState.seenHelp[key] = true;
-    saveState();
-    showHelp(key, start);
+    start();
+    // 게임 화면이 열린 뒤 그 위에서 튜토리얼 (리뷰 화면 등으로 열리면 다음에 다시)
+    if (startTutorial(key)) { appState.seenHelp[key] = true; saveState(); }
   } else start();
 }
 function resetHelp() {
   appState.seenHelp = {};
   saveState();
-  showToast('게임을 처음 열 때 방법 안내가 다시 나와요');
+  showToast('게임을 처음 열 때 튜토리얼이 다시 나와요');
 }
 
 /* ---------- 설정 ---------- */

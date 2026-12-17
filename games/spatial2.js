@@ -604,7 +604,7 @@ function startWeekend() {
   const done = (appState.weekend || {})[wk];
   currentGameKey = 'weekend';
   if (done) { reviewMc('weekend', done); return; }
-  if (initMcGame('weekend')) switchScreen('screen-mc');
+  withHelp('weekend', () => { if (initMcGame('weekend')) switchScreen('screen-mc'); });
 }
 function recordWeekend(res) {
   if (typeof practice !== 'undefined' && practice) { appState.practiceCount = (appState.practiceCount || 0) + 1; saveState(); return; }

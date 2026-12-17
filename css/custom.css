@@ -342,4 +342,20 @@ body { position: fixed; inset: 0; min-height: 0 !important; -webkit-text-size-ad
   box-shadow: 0 8px 16px -6px rgba(67,56,202,0.6), inset 0 -4px 8px rgba(30,27,75,0.35), inset 0 3px 6px rgba(255,255,255,0.45);
   transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
 .joy.active .joy-knob { transition: none; }
-@media (max-height: 760px) { .joy { width: 116px; height: 116px; } .joy-knob { width: 50px; height: 50px; margin: -25px 0 0 -25px; } }
+@media (max-height: 760px) { .joy { width: 104px; height: 104px; } .joy-knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; } }
+
+/* 튜토리얼 */
+#tutor { cursor: pointer; }
+.tutor-hole { position: fixed; border-radius: 18px; pointer-events: none; z-index: 0;
+  box-shadow: 0 0 0 200vmax rgba(15, 23, 42, 0.72), 0 0 0 3px #a5b4fc, 0 0 24px 6px rgba(165, 180, 252, 0.55);
+  transition: left .28s ease, top .28s ease, width .28s ease, height .28s ease; }
+.tutor-tip { position: fixed; left: 50%; transform: translateX(-50%); width: min(360px, calc(100% - 24px)); z-index: 1; cursor: default;
+  background: #fff; border-radius: 22px; padding: 14px 16px 12px; box-shadow: 0 20px 40px -16px rgba(15,23,42,.6); animation: tutorFade .2s ease-out; }
+@keyframes tutorFade { from { opacity: 0; } to { opacity: 1; } }
+.dark .tutor-tip { background: #0f172a; border: 1px solid #334155; }
+.tutor-head { display: none; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tutor-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.625rem;
+  background: linear-gradient(135deg, #818cf8, #c084fc); }
+#tutor.intro .tutor-head { display: flex; }
+#tutor.intro .tutor-tip { top: 50% !important; transform: translate(-50%, -50%); }
+@media (max-height: 760px) { #br-stem svg { max-height: 170px; width: auto; margin-left: auto; margin-right: auto; } }
