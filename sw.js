@@ -1,12 +1,13 @@
 // 데일리 챌린지 — 서비스 워커 (홈 화면 설치·오프라인 지원)
 // 같은 사이트 파일은 '네트워크 우선': 온라인이면 항상 최신 문제·코드를 받고, 오프라인이면 마지막으로 받은 것을 씀.
-// 글꼴(CDN)은 '캐시 우선'.
-const CACHE = 'd3m-v32'; // 아이콘·핵심 파일이 바뀌면 숫자를 올림
+// 글꼴(fonts/)은 '캐시 우선' — 바뀌지 않는 파일이라 한 번 받으면 다시 받지 않음.
+const CACHE = 'd3m-v36'; // 아이콘·핵심 파일이 바뀌면 숫자를 올림
 const CORE = [
   './',
   'index.html',
   'app.css',
   'css/custom.css',
+  'fonts/pretendard/pretendard.css',
   'js/core.js',
   'js/hub.js',
   'js/tutorial.js',
@@ -45,6 +46,13 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
+  if (url.origin === self.location.origin && url.pathname.includes('/fonts/')) {
+    event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)
@@ -58,14 +66,6 @@ self.addEventListener('fetch', event => {
         .catch(() =>
           caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined))
         )
-    );
-  } else if (url.hostname === 'cdn.jsdelivr.net') {
-    event.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      }))
     );
   }
 });

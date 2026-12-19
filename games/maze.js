@@ -132,7 +132,7 @@ function drawMaze() {
   const vis = V.length - 1 - (back ? 1 : 0);
   const ax = s.ax, ay = s.ay;
   g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = s.finished ? '#10b981' : '#8b5cf6';
+  g.strokeStyle = s.finished ? '#03B26C' : '#3182F6';
   g.globalAlpha = 0.55;
   g.lineWidth = Math.max(4, cell * 0.42);
   g.beginPath();
@@ -141,7 +141,7 @@ function drawMaze() {
   g.lineTo(px(ax), px(ay));
   g.stroke();
   g.globalAlpha = 1;
-  g.fillStyle = s.finished ? '#10b981' : '#6366f1';
+  g.fillStyle = s.finished ? '#03B26C' : '#3182F6';
   g.beginPath(); g.arc(px(ax), px(ay), Math.max(4, cell * 0.32), 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
   document.getElementById('maze-status').textContent = s.finished ? '탈출 성공!' : `이동 ${s.moves}칸`;

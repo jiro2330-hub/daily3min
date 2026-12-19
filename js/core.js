@@ -70,10 +70,14 @@ const Sound = {
 /* =========================================================================
    2. CONFETTI PARTICLE ENGINE
 ========================================================================= */
+// 난이도 표시는 한국어로
+const DIFF_LABEL = { EASY: '쉬움', MEDIUM: '보통', NORMAL: '보통', HARD: '어려움', EXPERT: '최상' };
+function diffLabel(d) { return DIFF_LABEL[String(d || '').toUpperCase()] || d || ''; }
 const Confetti = {
   particles: [],
   running: false,
   fire(count = 70) {
+    if (!window.D3_CONFETTI) return; // 토스 UX 가이드: 파티클 효과를 쓰지 않음 (예전 효과는 D3_CONFETTI로만 켬)
     const canvas = document.getElementById('confetti-canvas');
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -128,7 +132,16 @@ const Confetti = {
    3. DATE SEEDING, PERSISTENCE & ACHIEVEMENTS
 ========================================================================= */
 const STORAGE_KEY = 'daily_3min_challenge_v2_prod';
-const GAME_URL = 'https://jiro2330-hub.github.io/daily3min/';
+// 광고·결제 스위치. 토스 광고·인앱결제 SDK를 붙이기 전까지는 둘 다 꺼 둠.
+//  - 광고가 꺼져 있으면: 힌트는 그냥 보기, 지난 7일 회차는 모두 무료, 광고 재도전·이어 풀기는 숨김
+//  - 결제가 꺼져 있으면: 아카이브 패스 안내를 모두 숨김
+// (토스 빌드에서 window.D3_MONEY = { ads: true, pass: true } 로 켬)
+const MONEY = Object.assign({ ads: false, pass: false }, window.D3_MONEY || {});
+// 진짜 SDK 연결(훅)이 없으면 켜지지 않음 — 가짜 광고·가짜 결제가 다시 나올 수 없게
+if (typeof window.D3_SHOW_REWARDED_AD !== 'function') MONEY.ads = false;
+if (typeof window.D3_BUY_PASS !== 'function') MONEY.pass = false;
+// 공유 링크: 토스 빌드에서는 토스 공유 링크(getTossShareLink)로 바꿈
+const GAME_URL = window.D3_SHARE_URL || 'https://jiro2330-hub.github.io/daily3min/';
 const BASE_DATE = new Date(2026, 11, 4); // #001 기준일 (2026-12-04, 공개일)
 // ⚠️ 출제 순서를 결정하는 값입니다. 출시 후에는 절대 바꾸지 마세요 (바꾸면 모든 회차의 문제가 바뀝니다).
 const SEED_SALT = 'd3m-2026';
@@ -265,7 +278,7 @@ function defaultState() {
     unlockedArchives: [],
     hasPass: false,
     sound: true,
-    theme: 'light',
+    theme: 'system', // 'system'(기기 설정 따름) | 'light' | 'dark'
     seedOffset: 0,
     badges: [],
     days: {}
@@ -281,6 +294,8 @@ function loadState() {
 }
 
 let appState = loadState();
+// 예전 '모의 결제'로 켜진 패스는 진짜 결제가 아니므로 무효 (진짜 결제는 인앱결제 SDK로 확인)
+if (appState.hasPass && !MONEY.pass) { appState.hasPass = false; saveState(); }
 let REAL_TODAY_KEY = todayKey();
 let activeDateKey = REAL_TODAY_KEY;
 let pendingUnlockDateKey = null;
@@ -327,9 +342,27 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-// 마지막 플레이가 어제·오늘이 아니면 연속 출석을 0으로 되돌림
+// 마지막 플레이가 어제·오늘이 아니면 연속 출석을 0으로 되돌림.
+// 단, 연속 기록 보호권(7일 연속마다 1장, 최대 2장)이 빠진 날 수만큼 있으면 자동으로 써서 기록을 지킴
+const SHIELD_MAX = 2;
+function daysBetween(a, b) { // 날짜 키 a → b 사이 일 수
+  const p = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((p(b) - p(a)) / 86400000);
+}
 function refreshStreak() {
   if (appState.lastPlayedDate && appState.lastPlayedDate !== REAL_TODAY_KEY && appState.lastPlayedDate !== yesterdayKey()) {
+    const missed = daysBetween(appState.lastPlayedDate, REAL_TODAY_KEY) - 1; // 어제까지 빠진 날 수
+    const shields = appState.shields || 0;
+    if (appState.streak > 0 && missed >= 1 && missed <= shields) {
+      appState.shields = shields - missed;
+      appState.shieldLog = (appState.shieldLog || []).concat([...Array(missed).keys()].map(i => {
+        const [y, m, d] = appState.lastPlayedDate.split('-').map(Number); return formatDateKey(new Date(y, m - 1, d + 1 + i));
+      })).slice(-30);
+      appState.lastPlayedDate = yesterdayKey(); // 빠진 날은 보호권으로 메움 (연속 일수는 늘지 않음)
+      appState.shieldJustUsed = missed;
+      saveState();
+      return;
+    }
     if (appState.streak !== 0) {
       appState.streak = 0;
       saveState();
@@ -343,11 +376,12 @@ const BADGE_DEFS = [
   { id: 'nono_all', icon: '🖼️', name: '그림 완성가', desc: '하루에 노노그램 3판 모두 완성' },
   { id: 'weekend_master', icon: '🏅', name: '주말 마스터', desc: '주말 공간 마스터 8문제 모두 정답' },
   { id: 'first_step', icon: '👣', name: '첫 발걸음', desc: '첫 퍼즐 1개 클리어' },
-  { id: 'all_clear', icon: '🏆', name: '올클리어 마스터', desc: '하루 13종 퍼즐 모두 완료' },
+  { id: 'all_clear', icon: '🏆', name: '올클리어 마스터', desc: '하루 올클리어 기준 달성 (기본: 오늘의 3판)' },
+  { id: 'all13', icon: '👑', name: '13종 정복', desc: '하루에 13종 퍼즐을 모두 풀기' },
   { id: 'no_hint', icon: '🧠', name: '노힌트 천재', desc: '힌트 없이 스도쿠 완성' },
   { id: 'speedrunner', icon: '⚡', name: '스피드러너', desc: '숫자조합 15초 이내 클리어' },
   { id: 'streak_3', icon: '🔥', name: '3일 연속 출석', desc: '3일 연속 챌린지 참여' },
-  { id: 'archive_exp', icon: '🕰️', name: '아카이브 탐험가', desc: '지난 회차 1회 이상 해제' },
+  { id: 'archive_exp', icon: '🕰️', name: '아카이브 탐험가', desc: '지난 회차를 한 번 이상 열기' },
   { id: 'streak_7', icon: '📅', name: '일주일 개근', desc: '7일 연속 챌린지 참여' },
   { id: 'streak_30', icon: '🗓️', name: '한 달 개근', desc: '30일 연속 챌린지 참여' },
   { id: 'level_5', icon: '⭐', name: '레벨 5 달성', desc: '경험치를 모아 Lv.5' },
@@ -395,6 +429,11 @@ function recordGameCompletion(gameKey, resultObj, opts = {}) {
       appState.streak = appState.lastPlayedDate === yesterdayKey() ? appState.streak + 1 : 1;
       appState.bestStreak = Math.max(appState.bestStreak || 0, appState.streak);
       appState.lastPlayedDate = REAL_TODAY_KEY;
+      appState.attendDays = (appState.attendDays || 0) + 1;
+      if (appState.streak % 7 === 0 && (appState.shields || 0) < SHIELD_MAX) {
+        appState.shields = (appState.shields || 0) + 1;
+        setTimeout(() => showToast(`${appState.streak}일 연속! 연속 기록 보호권을 1장 받았어요`), 1800);
+      }
       if (appState.streak >= 3) unlockBadge('streak_3');
       if (appState.streak >= 7) unlockBadge('streak_7');
       if (appState.streak >= 30) unlockBadge('streak_30');
@@ -414,9 +453,10 @@ function recordGameCompletion(gameKey, resultObj, opts = {}) {
   if (gameKey === 'brainy' && resultObj.total && resultObj.firstTry === resultObj.total) unlockBadge('brainy_perfect');
   if (gameKey === 'sudoku' && resultObj.levels && resultObj.levels.hard) unlockBadge('sudoku_hard');
   if (GAMES.filter(g => g.group === 'space').every(g => dayData[g.key])) unlockBadge('space_all');
+  if (GAME_KEYS.every(k => dayData[k])) unlockBadge('all13');
   if (!prev) addXp(gameXp(gameKey, resultObj));
 
-  if (clearInfo(dayData).ok && !dayData.allClearRecorded) {
+  if (clearInfo(dayData).ok && !dayData.allClearRecorded && activeDateKey === REAL_TODAY_KEY) { // 올클리어 집계는 그날 당일만
     dayData.allClearRecorded = true;
     appState.allClearCount = (appState.allClearCount || 0) + 1;
     unlockBadge('all_clear');

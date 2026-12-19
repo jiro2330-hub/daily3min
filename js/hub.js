@@ -8,7 +8,10 @@ function applyPreferences() {
   document.documentElement.style.fontSize = FONT_SCALES[appState.fontScale || 'm'] || '100%';
   Sound.enabled = appState.sound !== false;
   document.getElementById('btn-sound').textContent = Sound.enabled ? '🔊' : '🔇';
-  const isDark = appState.theme === 'dark';
+  // 예전 기본값 'light'(직접 고른 적 없음)는 기기 설정을 따르게 바꿈
+  if (appState.theme === 'light' && !appState.themeChosen) appState.theme = 'system';
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = appState.theme === 'dark' || (appState.theme === 'system' && sysDark);
   document.documentElement.classList.toggle('dark', isDark);
   document.getElementById('btn-theme').textContent = isDark ? '☀️' : '🌙';
 }
@@ -18,12 +21,17 @@ function toggleSound() {
   applyPreferences();
   saveState();
   if (Sound.enabled) Sound.click();
-  showToast(Sound.enabled ? '사운드 ON 🔊' : '사운드 OFF 🔇');
+  showToast(Sound.enabled ? '소리를 켰어요' : '소리를 껐어요');
 }
 
 function toggleTheme() {
   Sound.click();
-  appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+  // 기기 설정 → 라이트 → 다크 → 기기 설정 …
+  // 기기 설정 → (지금과 반대 색) → (같은 색) → 기기 설정 … — 처음 누르면 화면이 바로 바뀌게
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const flip = sysDark ? 'light' : 'dark', same = sysDark ? 'dark' : 'light';
+  appState.theme = appState.theme === 'system' ? flip : appState.theme === flip ? same : 'system';
+  appState.themeChosen = true;
   applyPreferences();
   saveState();
 }
@@ -104,6 +112,7 @@ function goHub() {
   if (pendingRollover) applyRollover(pendingRollover);
   renderHub();
   switchScreen('screen-main');
+  maybeShowDayEnd();
 }
 
 function switchHubTab(tab, quiet) {
@@ -111,31 +120,39 @@ function switchHubTab(tab, quiet) {
   const isToday = tab === 'today';
   document.getElementById('tab-today').classList.toggle('hidden', !isToday);
   document.getElementById('tab-archive').classList.toggle('hidden', tab !== 'archive');
-  document.getElementById('hub-cta-wrap').classList.toggle('hidden', !isToday);
+  document.getElementById('tab-records').classList.toggle('hidden', tab !== 'records');
 
   const on = 'tactile seg-on flex items-center justify-center gap-1.5 py-2 rounded-xl font-extrabold text-xs';
   const off = 'tactile flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-bold text-xs';
   document.getElementById('nav-today').className = isToday ? on : off;
   document.getElementById('nav-archive').className = tab === 'archive' ? on : off;
+  document.getElementById('nav-records').className = tab === 'records' ? on : off;
 
   if (tab === 'archive') renderArchiveList();
+  if (tab === 'records') renderRecords();
 }
 
 function switchToTodayDate() {
   Sound.click();
   activeDateKey = REAL_TODAY_KEY;
   renderHub();
-  showToast('오늘의 챌린지로 돌아왔습니다!');
+  showToast('오늘의 챌린지로 돌아왔어요');
 }
 
 /* =========================================================================
-   5. SIMULATED REWARDED AD (2.5s Progress Bar)
+   5. 보상형 광고 자리
+   - MONEY.ads가 꺼져 있으면(지금) 광고 없이 바로 보상을 줌 (힌트 무료)
+   - 켜면 토스 애즈 SDK를 불러야 함. 아래 showRewardedAd의 개발용 대체 화면은 출시 빌드에서 쓰지 않음
 ========================================================================= */
 let adBusy = false;
 
-// 실제 출시 시 이 함수만 AdMob / 토스 보상형 광고 SDK 호출로 교체하면 됩니다.
-// 반드시 SDK의 "보상 지급" 콜백을 받은 뒤 resolve(true), 중도 이탈·실패 시 resolve(false).
+// 토스 애즈 SDK(loadFullScreenAd / showFullScreenAd)로 바꿀 자리.
+// 반드시 SDK의 보상 지급(userEarnedReward) 이벤트를 받은 뒤 resolve(true), 닫기·실패는 resolve(false).
 function showRewardedAd() {
+  if (typeof window.D3_SHOW_REWARDED_AD === 'function') return window.D3_SHOW_REWARDED_AD();
+  return Promise.resolve(false); // SDK가 없으면 보상 없음 (아래 대체 화면은 쓰지 않음)
+}
+function showRewardedAdPlaceholder() {
   return new Promise(resolve => {
     const modal = document.getElementById('modal-ad');
     const bar = document.getElementById('ad-progress-bar');
@@ -164,12 +181,13 @@ function showRewardedAd() {
 function canReceiveReward(action) {
   switch (action) {
     case 'sudoku': return !sudokuState.finished && !sudokuLocked() && sudokuState.hints < SDK_MAX_HINTS && sudokuHintTarget() !== null;
-    case 'sudoku-continue': return !sudokuState.finished && sudokuLocked();
+    case 'sudoku-continue': return MONEY.ads && !sudokuState.finished && sudokuLocked();
     case 'mc': return !mcState.finished && !mcState.busy && !mcState.hintShown;
     case 'brainy': return !brState.finished && brState.phase === 'answer' && !brState.hintShown;
     case 'pattern': return !patternState.finished && !patternState.busy && !patternState.hintShown;
     case 'number': return !numberState.finished && !numberState.hintShown;
     case 'quiz-retry': {
+      if (!MONEY.ads) return false;
       const q = getDayData().quiz;
       return Boolean(q) && !q.retried && q.score < 5 && !getProgress('quiz');
     }
@@ -183,15 +201,33 @@ async function triggerAd(targetAction) {
   Sound.click();
   adBusy = true;
   try {
-    const ok = appState.hasPass ? true : await showRewardedAd();
+    const ok = (!MONEY.ads || appState.hasPass) ? true : await showRewardedAd();
     if (ok && canReceiveReward(targetAction)) completeAdReward(targetAction);
   } finally {
     adBusy = false;
   }
 }
 
+// 힌트를 쓴 게임은 그날 랭킹에 올리지 않음 (힌트가 무료라 공정하게)
+const HINT_ACTIONS = { mc: () => currentGameKey, brainy: () => 'brainy', pattern: () => 'pattern', number: () => 'number', sudoku: () => 'sudoku' };
+function markHintUsed(action) {
+  const f = HINT_ACTIONS[action];
+  if (!f) return;
+  const d = getDayData();
+  d.hintUsed = d.hintUsed || {};
+  const k = f();
+  if (!d.hintUsed[k] && activeDateKey === REAL_TODAY_KEY && !practice) showToast('힌트를 쓰면 이 게임은 오늘 랭킹에 오르지 않아요');
+  d.hintUsed[k] = true;
+  saveState();
+}
+function hintUsedToday(board) {
+  const d = appState.days[REAL_TODAY_KEY];
+  const k = board.startsWith('sudoku:') ? null : board;
+  return Boolean(k && d && d.hintUsed && d.hintUsed[k]);
+}
 function completeAdReward(action) {
   Sound.hint();
+  markHintUsed(action);
   if (action === 'sudoku') applySudokuHint();
   else if (action === 'sudoku-continue') continueSudokuAfterAd();
   else if (action === 'mc') applyMcHint();
@@ -209,7 +245,7 @@ function completeAdReward(action) {
     pendingUnlockDateKey = null;
     renderHub();
     switchHubTab('today');
-    showToast('🔓 지난 회차가 잠금 해제되었습니다!');
+    showToast('지난 회차를 열었어요');
   }
 }
 
@@ -303,18 +339,36 @@ const TILE_GRAD = {
   blocks: 'from-teal-300 to-cyan-500', view: 'from-blue-300 to-sky-500', mirror: 'from-sky-200 to-blue-400', pieces: 'from-cyan-300 to-blue-500'
 };
 // 이어 하는 게임 → 아직 안 한 게임 순서로 다음 도전을 고름
-function nextGameToPlay(t) {
+/* ---------- 오늘의 3판 (1-C) ----------
+   날짜마다 ① 맞춤법·상식 ② 두뇌 1종(번뜩·패턴·타겟 넘버, 스도쿠는 판이 4개라 뺌) ③ 공간 1종을 고름.
+   문제 자체는 바꾸지 않고 '어떤 게임을 오늘의 3판으로 보여 줄지'만 정함 → 지난 회차도 그대로. */
+const TRIO_BRAIN = ['brainy', 'pattern', 'number'];
+const TRIO_SPACE = ['rotate', 'rotate3d', 'fold', 'cube', 'blocks', 'view', 'mirror', 'pieces'];
+function trioFor(dateKey) {
+  const r = rngFor('trio', dateKey);
+  return ['quiz', TRIO_BRAIN[Math.floor(r() * TRIO_BRAIN.length)], TRIO_SPACE[Math.floor(r() * TRIO_SPACE.length)]];
+}
+function trioDone(t, dateKey) { return trioFor(dateKey).filter(k => t && t[k]).length; }
+function isInProgress(g, prog) { return Boolean(g.progressing ? g.progressing(prog) : prog[g.key]); }
+function nextGameToPlay(t, dateKey = activeDateKey) {
   const prog = t.progress || {};
+  // 오늘의 3판부터: 이어 하던 것 → 안 한 것
+  const trio = trioFor(dateKey).map(k => GAME_BY_KEY[k]);
+  const tIn = trio.find(g => isInProgress(g, prog) && !t[g.key]);
+  const tNew = trio.find(g => !t[g.key]);
+  if (tIn || tNew) return tIn || tNew;
   const inProg = GAMES.find(g => (g.progressing ? g.progressing(prog) : prog[g.key]) && !(g.alwaysOpen && t[g.key]));
   return inProg || GAMES.find(g => !t[g.key]) || null;
 }
 function openNextGame() {
-  const next = nextGameToPlay(getDayData(activeDateKey));
+  const t = getDayData(activeDateKey);
+  const next = nextGameToPlay(t);
   if (next) openGame(next.key); else openHubShareModal();
 }
 
 /* ---------- 올클리어 기준 (설정에서 바꿈) ---------- */
 const CLEAR_RULES = {
+  trio: { name: '오늘의 3판', desc: '맞춤법·두뇌·공간 3판을 풀면 오늘 완료 (약 5분)' },
   all: { name: '13종 모두', desc: '모든 게임을 풀어야 올클리어' },
   core: { name: '두뇌 5종 + 공간 4종', desc: '두뇌 퍼즐은 모두, 공간 지각은 8종 중 4종 이상' },
   seven: { name: '아무 게임 7종', desc: '13종 중 아무거나 7종을 풀면 올클리어' }
@@ -322,6 +376,7 @@ const CLEAR_RULES = {
 function clearInfo(d) {
   const rule = CLEAR_RULES[appState.clearRule] ? appState.clearRule : 'all';
   const done = countDone(d);
+  if (rule === 'trio') { const n = trioDone(d, activeDateKey); return { rule, target: 3, progress: n, ok: n >= 3 }; }
   const has = g => Boolean(d && d[g.key]);
   const brain = GAMES.filter(g => g.group === 'brain' && has(g)).length, brainAll = GAMES.filter(g => g.group === 'brain').length;
   const space = GAMES.filter(g => g.group === 'space' && has(g)).length;
@@ -366,13 +421,13 @@ let currentGameKey = null, helpThen = null;
 const HOW = {
   maze: ['왼쪽 위에서 출발해 오른쪽 아래 🏁 출구까지 가세요. 길은 하나뿐이에요.', '길을 따라 손가락으로 끌면 벽에 막힐 때까지 쭉 미끄러져요. 아래 조이스틱을 밀면 그 방향으로 한 칸씩, 계속 밀고 있으면 쭉 이동해요. 키보드 화살표도 돼요.', '지나온 길로 되돌아가면 선이 지워져요. 9×9·13×13·17×17 하루 3판, 빨리 탈출하면 랭킹에 올라요.'],
   memory: ['잠깐 켜지는 칸들의 위치를 외웠다가, 꺼지면 똑같이 누르세요.', '라운드마다 판이 커지고 외울 칸이 늘어나요(12라운드).', '틀리면 목숨 하나를 잃고 같은 라운드를 새 무늬로 다시 해요. 목숨은 3개, 하루 한 번 기록돼요.'],
-  nonogram: ['줄 옆·위의 숫자는 그 줄에서 연속으로 칠할 칸 수예요. "3 1"이면 3칸 덩어리, 한 칸 이상 띄우고 1칸.', '숫자가 큰 줄부터 겹치는 칸을 찾아 칠하고, 확실히 빈 칸은 ✕로 표시하세요.', '끌면 여러 칸을 한 번에 칠해요. 틀리면 바로 알려 주고 실수로 셉니다.', '5×5·8×8·10×10 하루 3판, 실수·힌트 없이 풀면 랭킹에 올라요.'],
+  nonogram: ['줄 옆·위의 숫자는 그 줄에서 연속으로 칠할 칸 수예요. "3 1"이면 3칸 덩어리, 한 칸 이상 띄우고 1칸.', '숫자가 큰 줄부터 겹치는 칸을 찾아 칠하고, 확실히 빈 칸은 ✕로 표시하세요.', '끌면 여러 칸을 한 번에 칠해요. 틀리면 바로 알려 주고 실수로 세요.', '5×5·8×8·10×10 하루 3판, 실수·힌트 없이 풀면 랭킹에 올라요.'],
   weekend: ['토·일에만 열리는 특별전. 공간지각 8종의 최상 문제를 1개씩, 모두 8문제예요.', '주말마다 한 번만 도전할 수 있고, 8문제 모두 맞히면 주말 랭킹에 올라요.'],
-  brainy: ['하루 5문제, 쉬움 → 어려움. 50가지가 넘는 스타일이 날마다 섞여 나와요.', '답은 직접 입력하고, 문제마다 기회는 3번(같은 오답은 안 셈).', '아래 메모장에 손으로 쓰고, 계산기를 펼쳐 계산할 수 있어요.', '막히면 하트 옆 📺 힌트. 풀고 나면 해설이 나와요.'],
-  sudoku: ['가로줄·세로줄·3×3 칸에 1~9가 한 번씩 들어가게 채우세요.', '하·중·상·변형 4판 중 골라서 풀고, 한 판만 풀어도 완료예요. 변형판은 날마다 대각선·짝수 칸·킬러 스도쿠 중 하나가 나와요.', '✏️ 메모를 켜면 작은 후보 숫자를 적을 수 있어요.', '실수는 3번까지. 더 하려면 광고를 보고 이어 풀어요.'],
+  brainy: ['하루 5문제, 쉬움 → 어려움. 50가지가 넘는 스타일이 날마다 섞여 나와요.', '답은 직접 입력하고, 문제마다 기회는 3번(같은 오답은 안 셈).', '아래 메모장에 손으로 쓰고, 계산기를 펼쳐 계산할 수 있어요.', (MONEY.ads ? '막히면 하트 옆 📺 힌트. ' : '막히면 하트 옆 힌트를 눌러요. ') + '힌트를 쓰면 그날 랭킹에는 오르지 않아요. 풀고 나면 해설이 나와요.'],
+  sudoku: ['가로줄·세로줄·3×3 칸에 1~9가 한 번씩 들어가게 채우세요.', '하·중·상·변형 4판 중 골라서 풀고, 한 판만 풀어도 완료예요. 변형판은 날마다 대각선·짝수 칸·킬러 스도쿠 중 하나가 나와요.', '✏️ 메모를 켜면 작은 후보 숫자를 적을 수 있어요.', MONEY.ads ? '실수는 3번까지. 더 하려면 처음부터 다시 풀거나 광고를 보고 이어 풀어요.' : '실수는 3번까지. 넘으면 처음부터 다시 풀 수 있어요(시간·실수 수는 이어져요).'],
   pattern: ['3×3 표에서 모양·개수·크기·색·채우기가 각각 어떤 규칙으로 바뀌는지 찾으세요.', '규칙은 여러 개가 동시에 적용돼요. 가로줄을 기준으로 보세요.', '3문제: 1번은 보기 4개, 2·3번은 보기 8개. 보기끼리 비교해서는 답을 알 수 없어요.'],
   number: ['숫자 카드(4장 또는 5장)를 모두 써서 목표 숫자를 만드세요. 분수가 필요한 날도 있어요.', '카드 → 연산 기호 → 카드 순서로 누르면 두 카드가 합쳐져요.', '↩️로 한 단계 되돌리고, 🔄로 처음부터 다시 할 수 있어요.'],
-  quiz: ['75초 안에 5문제: 빈칸 채우기·어휘·⭕❌ 판정·상식·4문장 중 틀린 문장 찾기 (예전 회차는 60초 2지선다). 헷갈리는 맞춤법·어휘·상식이 나와요.', '고르면 바로 정답과 해설이 보여요. 광고 1번으로 새 5문제 재도전 가능.'],
+  quiz: ['75초 안에 5문제: 빈칸 채우기·어휘·⭕❌ 판정·상식·4문장 중 틀린 문장 찾기 (예전 회차는 60초 2지선다). 헷갈리는 맞춤법·어휘·상식이 나와요.', MONEY.ads ? '고르면 바로 정답과 해설이 보여요. 광고 1번으로 새 5문제 재도전 가능.' : '고르면 바로 정답과 해설이 보여요.'],
   rotate: ['왼쪽 도형을 돌리기만 한(뒤집지 않은) 모양을 고르세요.', '뒤집은 모양, 칸 하나 옮긴 모양, 표시 자리가 바뀐 모양이 함정이에요.', '정해진 각도만큼 돌리기, 뒤집힌 하나 찾기, 돌린 뒤 뒤집기 문제도 나와요.'],
   rotate3d: ['작은 정육면체를 붙인 입체를 돌린 모양을 찾으세요.', '뒤집은(거울상) 입체와 한 개만 옮긴 입체가 함정이에요.', '셋은 같고 하나만 거울상인 입체를 찾는 문제도 나와요.'],
   fold: ['빨간 점선을 따라 차례로 접고(세모 접기 포함) 구멍을 뚫었어요.', '종이를 다 펼쳤을 때 구멍이 뚫린 모양을 고르세요.', '◣ 모양 구멍(펼치면 방향도 뒤집힘), 펼친 모양을 보고 뚫은 자리 찾기 문제도 나와요.'],
@@ -421,7 +476,7 @@ function openSettings() { Sound.click(); renderSettings(); document.getElementBy
 function closeSettings() { document.getElementById('modal-settings').classList.add('hidden'); }
 function renderSettings() {
   document.getElementById('set-sound').textContent = Sound.enabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
-  document.getElementById('set-theme').textContent = appState.theme === 'dark' ? '🌙 다크 모드' : '☀️ 라이트 모드';
+  document.getElementById('set-theme').textContent = { system: '📱 기기 설정 따름', light: '☀️ 라이트 모드', dark: '🌙 다크 모드' }[appState.theme] || '📱 기기 설정 따름';
   const fs = appState.fontScale || 'm';
   document.getElementById('set-font').innerHTML = [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(([k, n]) =>
     `<button onclick="setFontScale('${k}')" class="tactile ${fs === k ? 'on' : ''}"><span class="font-extrabold ${k === 'm' ? 'text-[0.8125rem]' : k === 'l' ? 'text-[0.9375rem]' : 'text-[1.0625rem]'}">가 ${n}</span></button>`).join('');
@@ -575,11 +630,8 @@ const Ranking = {
       list.forEach(e => { if (e.me) e.name = R.nickname || e.name; });
       return list.sort((a, b) => a.ms - b.ms);
     }
-    const rng = rngFor('rank-demo', dateKey, board);
-    const names = seededShuffle(RANK_NAMES.slice(), rng);
-    const n = 10 + Math.floor(rng() * 16);
-    const base = (RANK_BASE[board] || 80) * 1000;
-    const list = names.slice(0, n).map(name => ({ name, ms: Math.round(base * (0.42 + rng() * 0.8 + rng() * rng() * 1.4)), demo: true }));
+    // 서버(또는 토스 리더보드)가 없으면 다른 사람 기록을 지어내지 않고 내 기록만 보여 줌 (예시 기록은 기만으로 볼 수 있음)
+    const list = [];
     const mine = (rankStore().mine[dateKey] || {})[board];
     if (mine) list.push({ name: rankStore().nickname || '나', ms: mine.ms, me: true });
     return list.sort((a, b) => a.ms - b.ms);
@@ -604,7 +656,8 @@ function fmtRank(ms) {
 // 정답률 100%로 다 풀었는지
 function rankEligible(board, r) {
   if (!r) return false;
-  if (board.startsWith('sudoku:')) return r.mistakes === 0;
+  if (board.startsWith('sudoku:')) return r.mistakes === 0 && !r.hints;
+  if (hintUsedToday(board)) return false;
   if (board === 'number') return Boolean(r.won);
   if (board === 'brainy') return Array.isArray(r.results) && r.results.length === (r.total || 5) && r.results.every(x => x === 'first');
   return r.score === (r.total || (board === 'pattern' ? 3 : 5));
@@ -628,6 +681,12 @@ function myRank(dateKey, board) {
 }
 let resRankBoard = null;
 function renderResultRank() {
+  renderResultRankInner();
+  // 랭킹 서버가 없을 때는 순위(1위/1명)를 보여 주지 않음
+  const el = document.getElementById('res-rank');
+  if (Ranking.demo && / \d+위 \/ \d+명/.test(el.textContent)) el.textContent = '🏆 내 기록이 저장됐어요 · 랭킹은 준비 중이에요 ›';
+}
+function renderResultRankInner() {
   const el = document.getElementById('res-rank');
   const key = currentGameKey;
   if (key === 'weekend' && !practice && weekendKey(REAL_TODAY_KEY)) {
@@ -662,7 +721,7 @@ function renderResultRank() {
   else {
     const mr = myRank(REAL_TODAY_KEY, board);
     if (mr) { cls = 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow'; txt = `🏆 오늘 랭킹 ${mr.rank}위 / ${mr.total}명 ›`; }
-    else { cls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'; txt = '🏆 정답률 100%일 때만 랭킹에 올라요 ›'; }
+    else { cls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'; txt = hintUsedToday(board) ? '힌트를 써서 오늘 랭킹에는 오르지 않아요 ›' : '🏆 정답률 100%일 때만 랭킹에 올라요 ›'; }
   }
   el.className = base.replace('hidden ', '') + cls;
   el.textContent = txt;
@@ -704,7 +763,7 @@ function renderRanking() {
   const dkB = isWk ? (weekendKey(dk) || lastWeekendKey(dk)) : dk;
   const list = Ranking.fetch(dkB, rankView.board);
   const meIdx = list.findIndex(e => e.me);
-  const medal = i => ['🥇', '🥈', '🥉'][i] || `<span class="text-[0.8125rem] font-black text-slate-400">${i + 1}</span>`;
+  const medal = i => Ranking.demo ? '<span class="text-[0.75rem] font-black text-slate-400">내 기록</span>' : ['🥇', '🥈', '🥉'][i] || `<span class="text-[0.8125rem] font-black text-slate-400">${i + 1}</span>`;
   const row = (e, i) => `
     <div class="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 ${e.me ? 'bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-800/70'}">
       <span class="w-7 text-center text-[1.125rem]">${medal(i)}</span>
@@ -745,7 +804,11 @@ function saveNickname(ev) {
 /* ---------- 기록 백업·복원 ---------- */
 function copyBackup() {
   saveState();
-  copyToClipboard('D3B1:' + b64e(JSON.stringify(appState)));
+  const code = 'D3B1:' + b64e(JSON.stringify(appState));
+  copyToClipboard(code);
+  // 복사가 막힌 환경(일부 앱 안 브라우저)에서도 길게 눌러 복사할 수 있게 코드를 화면에도 보여 줌
+  const view = document.getElementById('backup-view');
+  if (view) { view.value = code; view.classList.remove('hidden'); }
   showToast('백업 코드를 복사했어요. 메모장이나 카톡 나에게 보내기에 붙여 두세요');
 }
 let restoreArmed = false;
@@ -768,6 +831,7 @@ function restoreBackup() {
     return;
   }
   appState = Object.assign(defaultState(), data);
+  appState.hasPass = false; // 결제 권한은 백업 코드로 옮기지 않음 (인앱결제 구매 내역으로만 다시 확인)
   saveState();
   restoreArmed = false;
   document.getElementById('restore-box').classList.add('hidden');
@@ -879,25 +943,99 @@ async function shareVs(dateKey = REAL_TODAY_KEY) {
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   copyToClipboard(text);
 }
+/* ---------- 기록 탭 ---------- */
+function renderRecords() {
+  const lv = levelInfo(appState.xp || 0);
+  const box = document.getElementById('records-box');
+  const sh = appState.shields || 0;
+  box.innerHTML = `
+    <div class="rec-card">
+      <p class="rec-kicker">연속 기록</p>
+      <div class="flex items-end gap-1.5 mt-1"><span class="text-[2rem] font-black leading-none">${appState.streak || 0}</span><span class="text-[0.9375rem] font-extrabold tc-weak mb-0.5">일째</span></div>
+      <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+        <div class="rec-mini"><b>${appState.bestStreak || 0}일</b><span>최고 기록</span></div>
+        <div class="rec-mini"><b>${appState.attendDays || 0}일</b><span>누적 출석</span></div>
+        <div class="rec-mini"><b>${sh} / ${SHIELD_MAX}장</b><span>보호권</span></div>
+      </div>
+      <p class="text-[0.75rem] tc-weak mt-2.5 leading-snug">7일 연속마다 보호권을 1장 받아요(최대 ${SHIELD_MAX}장). 하루를 놓치면 자동으로 써서 연속 기록을 지켜 줘요.</p>
+    </div>
+    <div class="rec-card">
+      <div class="flex items-center justify-between"><p class="rec-kicker">레벨</p><span class="text-[0.75rem] font-bold tc-weak">누적 ${appState.xp || 0} XP</span></div>
+      <p class="text-[1.375rem] font-black mt-0.5">Lv.${lv.level}</p>
+      <div class="h-2 rounded-full tc-track overflow-hidden mt-2"><div class="h-full rounded-full tc-bar" style="width:${Math.round(lv.cur / lv.need * 100)}%"></div></div>
+      <p class="text-[0.75rem] tc-weak mt-1.5">다음 레벨까지 ${lv.need - lv.cur} XP</p>
+    </div>
+    <div class="rec-list">
+      <button onclick="openRanking()" class="tactile rec-row"><span>🏆</span><span class="flex-1">오늘의 랭킹</span><span class="tc-weak">›</span></button>
+      <button onclick="openStatsModal()" class="tactile rec-row"><span>📊</span><span class="flex-1">통계 · 배지 · 주간 리포트</span><span class="tc-weak">›</span></button>
+      <button onclick="if (activeDateKey !== REAL_TODAY_KEY) { activeDateKey = REAL_TODAY_KEY; renderHub(); } openHubShareModal()" class="tactile rec-row"><span>📋</span><span class="flex-1">오늘 성적표 공유</span><span class="tc-weak">›</span></button>
+      <button onclick="shareVs(REAL_TODAY_KEY)" class="tactile rec-row"><span>⚔️</span><span class="flex-1">친구에게 도전장 보내기</span><span class="tc-weak">›</span></button>
+    </div>`;
+}
+
+/* ---------- 오늘의 끝 (3판을 다 풀면 한 번) ---------- */
+// 결과 한 줄을 워들처럼 칸으로: 맞힘 🟩 · 다시 맞힘 🟨 · 틀림 🟥
+function gridOf(key, r) {
+  if (!r) return '⬜⬜⬜⬜⬜';
+  if (key === 'number') return r.won ? '🟩' : '🟥';
+  if (r.emoji) return r.emoji.replace(/🟦|✅/gu, '🟩').replace(/❌/gu, '🟥');
+  return r.won === false ? '🟥' : '🟩';
+}
+function trioStatus(k, r) {
+  if (k === 'number') return `${r.timeSec}초`;
+  return r.score != null ? `${r.score}/${r.total || (k === 'pattern' ? 3 : 5)}` : '완료';
+}
+function trioScore(t, dateKey) {
+  const ks = trioFor(dateKey);
+  return Math.round(ks.reduce((a, k) => a + (t[k] ? scoreOf(GAME_BY_KEY[k], t[k]) : 0), 0) / ks.length * 100);
+}
+function trioShareLines(t, dateKey) {
+  return trioFor(dateKey).map(k => `${GAME_BY_KEY[k].icon} ${gridOf(k, t[k])}`);
+}
+function maybeShowDayEnd() {
+  if (window.D3_NO_DAYEND || activeDateKey !== REAL_TODAY_KEY || practice) return; // D3_NO_DAYEND: 자동 검사용
+  const t = getDayData(REAL_TODAY_KEY);
+  if (trioDone(t, REAL_TODAY_KEY) < 3) return;
+  appState.dayEndShown = appState.dayEndShown || {};
+  if (appState.dayEndShown[REAL_TODAY_KEY]) return;
+  appState.dayEndShown[REAL_TODAY_KEY] = true;
+  const ks = Object.keys(appState.dayEndShown).sort().slice(-14); // 오래된 표시는 지움
+  appState.dayEndShown = Object.fromEntries(ks.map(k => [k, true]));
+  saveState();
+  const score = trioScore(t, REAL_TODAY_KEY);
+  document.getElementById('de-score').textContent = score;
+  const yk = yesterdayKey(), yt = appState.days[yk];
+  const ys = yt && trioDone(yt, yk) === 3 ? trioScore(yt, yk) : null;
+  document.getElementById('de-compare').textContent = ys == null ? '' : score > ys ? `어제보다 ${score - ys}점 올랐어요` : score < ys ? `어제는 ${ys}점이었어요` : '어제와 같아요';
+  document.getElementById('de-grid').textContent = trioShareLines(t, REAL_TODAY_KEY).join('\n');
+  document.getElementById('de-streak').textContent = `🔥 ${appState.streak}일째 이어 가고 있어요`;
+  const tm = new Date(); tm.setDate(tm.getDate() + 1);
+  document.getElementById('de-tomorrow').innerHTML = trioFor(formatDateKey(tm)).map(k => `<span class="de-next">${GAME_BY_KEY[k].icon}</span>`).join('');
+  setTimeout(() => { Sound.fanfare && Sound.fanfare(); document.getElementById('modal-dayend').classList.remove('hidden'); }, 350);
+}
+function closeDayEnd() { document.getElementById('modal-dayend').classList.add('hidden'); }
+
 function renderBonusCards() {
   const done = ((appState.nonogram || {})[activeDateKey]) || {};
   const n = NONO_ORDER.filter(k => done[k]).length;
   const mz = ((appState.maze || {})[activeDateKey]) || {}, mzN = MAZE_ORDER.filter(k => mz[k]).length;
   const mem = (appState.memory || {})[activeDateKey];
+  const bc = document.getElementById('sec-bonus-count');
+  if (bc) bc.textContent = (n || mzN || mem) ? `${n + mzN + (mem ? 1 : 0)}/7` : '';
   const small = (fn, icon, grad, title, sub, chip, chipCls, bars) => `<div onclick="${fn}" class="tile tactile" style="min-height:auto">
-      <div class="flex items-start justify-between gap-2"><div class="tile-icon bg-gradient-to-br ${grad}">${icon}</div><span class="chip ${chipCls} shadow-sm">${chip}</span></div>
+      <div class="flex items-start justify-between gap-2"><div class="tile-icon bg-gradient-to-br ${grad}">${icon}</div>${chip ? `<span class="chip ${chipCls}">${chip}</span>` : ''}</div>
       <h3 class="font-extrabold text-[0.875rem] leading-tight text-slate-900 dark:text-white">${title}</h3>
       <p class="text-[0.6875rem] text-slate-500 dark:text-slate-400 -mt-1">${sub}</p>${bars || ''}</div>`;
   const bonus2 = `<div class="grid grid-cols-2 gap-2.5 mt-2.5">${
-    small('openMaze()', '🌀', 'from-emerald-400 to-teal-500', '미로 탈출', mzN ? MAZE_ORDER.filter(k => mz[k]).map(k => `${MAZE_SIZES[k].label} ${fmtClock(mz[k].timeSec)}`).join(' · ') : '9×9 · 13×13 · 17×17', mzN === 3 ? '완료' : mzN ? `${mzN}/3` : '도전', mzN === 3 ? 'bg-emerald-500 text-white' : 'bg-teal-500 text-white',
+    small('openMaze()', '🌀', 'from-emerald-400 to-teal-500', '미로 탈출', mzN ? MAZE_ORDER.filter(k => mz[k]).map(k => `${MAZE_SIZES[k].label} ${fmtClock(mz[k].timeSec)}`).join(' · ') : '9×9 · 13×13 · 17×17', mzN === 3 ? '완료' : mzN ? `${mzN}/3` : '', mzN === 3 ? 'bg-emerald-500 text-white' : 'bg-teal-500 text-white',
       `<div class="flex gap-1">${MAZE_ORDER.map(k => `<span class="flex-1 h-1.5 rounded-full ${mz[k] ? 'bg-gradient-to-r from-emerald-400 to-teal-500' : 'bg-slate-200 dark:bg-slate-700'}"></span>`).join('')}</div>`)}${
-    small('openMemory()', '🧠', 'from-fuchsia-400 to-purple-500', '기억력 매트릭스', mem ? `오늘 ${mem.rounds}/12라운드 · 최고 ${appState.memoryBest || mem.rounds}` : '켜진 칸 외워 누르기 · 12라운드', mem ? '완료' : '도전', mem ? 'bg-emerald-500 text-white' : 'bg-purple-500 text-white')}</div>`;
+    small('openMemory()', '🧠', 'from-fuchsia-400 to-purple-500', '기억력 매트릭스', mem ? `오늘 ${mem.rounds}/12라운드 · 최고 ${appState.memoryBest || mem.rounds}` : '켜진 칸 외워 누르기 · 12라운드', mem ? '완료' : '', mem ? 'bg-emerald-500 text-white' : 'bg-purple-500 text-white')}</div>`;
   document.getElementById('cards-bonus').innerHTML = bonus2.replace('<div class="grid grid-cols-2 gap-2.5 mt-2.5">', '<div class="grid grid-cols-2 gap-2.5 mb-2.5">') + `<div onclick="openNonogram()" class="tile tactile ${n === 3 ? 'done' : ''}" style="min-height:auto">
     <div class="flex items-center gap-3">
       <div class="tile-icon bg-gradient-to-br from-sky-400 to-indigo-500">🖼️</div>
       <div class="flex-1 min-w-0"><h3 class="font-extrabold text-[0.9375rem] leading-tight text-slate-900 dark:text-white">노노그램 · 숨은 그림 칠하기</h3>
       <p class="text-[0.75rem] text-slate-500 dark:text-slate-400 mt-0.5">${n ? NONO_ORDER.filter(k => done[k]).map(k => `${NONO_SIZES[k].label} ${fmtClock(done[k].timeSec)}`).join(' · ') : '5×5 · 8×8 · 10×10 하루 3판'}</p></div>
-      <span class="chip ${n === 3 ? 'bg-emerald-500 text-white' : 'bg-sky-500 text-white'} shadow-sm">${n === 3 ? '완료' : n ? `${n}/3` : '도전'}</span>
+      <span class="chip ${n === 3 ? 'bg-emerald-500 text-white' : 'bg-sky-500 text-white'} shadow-sm">${n === 3 ? '완료' : n ? `${n}/3` : ''}</span>
     </div>
     <div class="flex gap-1 mt-2.5">${NONO_ORDER.map(k => `<span class="flex-1 h-1.5 rounded-full ${done[k] ? 'bg-gradient-to-r from-sky-400 to-indigo-500' : 'bg-slate-200 dark:bg-slate-700'}"></span>`).join('')}</div>
   </div>`;
@@ -908,11 +1046,11 @@ function renderHubWeekend() {
   if (!wk || activeDateKey !== REAL_TODAY_KEY || practice) { box.className = 'hidden'; return; }
   const r = (appState.weekend || {})[wk];
   const mr = r && r.score === r.total ? myRank(wk, 'weekend') : null;
-  box.className = 'mt-3';
-  box.innerHTML = `<button onclick="startWeekend()" class="tactile w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-white bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 shadow-lg">
-    <span class="text-[1.75rem]">🏅</span>
+  box.className = 'mt-2.5';
+  box.innerHTML = `<button onclick="startWeekend()" class="tactile w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-left tc-strip">
+    <span class="text-[1.25rem]">🏅</span>
     <span class="flex-1 min-w-0"><span class="block text-[0.875rem] font-black">주말 공간 마스터</span>
-    <span class="block text-[0.6875rem] font-bold opacity-90">${r ? `완료 ${r.score}/${r.total} · ${fmtRank(rankMs(r))}${mr ? ` · ${mr.rank}위` : ''} — 다시 보기` : '공간지각 8종 최상 문제 8개 · 토·일 한 번만 도전'}</span></span>
+    <span class="block text-[0.6875rem] font-bold opacity-90">${r ? `완료 ${r.score}/${r.total} · ${fmtRank(rankMs(r))}${mr && !Ranking.demo ? ` · ${mr.rank}위` : ''} — 다시 보기` : '공간지각 8종 최상 문제 8개 · 토·일 한 번만 도전'}</span></span>
     <span class="text-[1rem] font-black">›</span></button>`;
 }
 function renderHubVs() {
@@ -946,6 +1084,8 @@ function renderBadgePill(doneObj, inProgress) {
   return `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">✅ 완료</span>`;
 }
 
+let spaceMore = false;
+function toggleSpaceMore() { Sound.click(); spaceMore = !spaceMore; renderHub(); }
 function renderHub() {
   const meta = getActiveMeta();
   const t = getDayData(activeDateKey);
@@ -965,24 +1105,37 @@ function renderHub() {
     banner.classList.add('hidden');
   }
 
+  const trioKeys = trioFor(activeDateKey);
+  const tDone = trioDone(t, activeDateKey);
   const ci = clearInfo(t);
-  const doneCount = ci.progress;
-  const total = ci.target;
-  const pct = Math.round((doneCount / total) * 100);
-  document.getElementById('hub-progress-text').textContent = ci.rule === 'all' ? `${doneCount} / ${total} 완료` : `${countDone(t)}종 완료 · 기준 ${doneCount}/${total}`;
-  document.getElementById('hub-progress-bar').style.width = `${pct}%`;
-  document.getElementById('hub-ring').setAttribute('stroke-dashoffset', (263.9 * (1 - doneCount / total)).toFixed(1));
-  document.getElementById('hub-ring-num').textContent = doneCount;
-  document.getElementById('hub-ring-total').textContent = `/ ${total}`;
+  document.getElementById('hub-progress-text').textContent = `${tDone} / 3 완료`;
+  document.getElementById('hub-progress-bar').style.width = `${Math.round(tDone / 3 * 100)}%`;
+  document.getElementById('hub-ring').setAttribute('stroke-dashoffset', (263.9 * (1 - tDone / 3)).toFixed(1));
+  document.getElementById('hub-ring-num').textContent = tDone;
+  document.getElementById('hub-ring-total').textContent = '/ 3';
   document.getElementById('hub-hero').classList.toggle('allclear', ci.ok);
+  document.getElementById('hub-progress-msg').textContent = tDone >= 3 ? '오늘의 3판을 다 풀었어요' : tDone ? `3판 중 ${3 - tDone}판 남았어요` : '오늘의 3판, 약 5분이면 돼요';
+  // 올클리어 기준이 3판이 아닌 사용자(예전 설정)에게는 그 기준 진행도 한 줄로
+  const note = document.getElementById('hub-rule-note');
+  if (ci.rule !== 'trio') { note.textContent = `올클리어 기준(${CLEAR_RULES[ci.rule].name}) ${ci.progress}/${ci.target}${ci.ok ? ' · 달성' : ''}`; note.classList.remove('hidden'); }
+  else note.classList.add('hidden');
   const lv = levelInfo(appState.xp || 0);
   document.getElementById('hub-level').textContent = `Lv.${lv.level}`;
   document.getElementById('hub-xp-bar').style.width = `${Math.round((lv.cur / lv.need) * 100)}%`;
   document.getElementById('hub-xp-text').textContent = `${lv.cur} / ${lv.need} XP`;
   const next = nextGameToPlay(t);
+  const nextIsTrio = next && trioKeys.includes(next.key);
   document.getElementById('hub-next-text').textContent = next
-    ? `${(next.progressing ? next.progressing(prog) : prog[next.key]) ? '⏸ 이어 하기' : doneCount ? '▶ 다음 도전' : '▶ 오늘의 첫 도전'}: ${next.icon} ${next.name}`
-    : '🏆 오늘 성적표 자랑하기';
+    ? `${isInProgress(next, prog) ? '이어서 하기' : tDone || countDone(t) ? (nextIsTrio ? '다음 판 하기' : '더 풀기') : '시작하기'} · ${next.name}`
+    : '오늘 성적표 공유하기';
+  document.getElementById('hub-share-mini').classList.toggle('hidden', countDone(t) === 0);
+  // 오늘의 3판 목록
+  document.getElementById('hub-trio').innerHTML = trioKeys.map((k, i) => {
+    const g = GAME_BY_KEY[k], r = t[k], inP = isInProgress(g, prog) && !r;
+    const st = r ? (r.won === false ? '<span class="tc-st bad">실패 · 다시 보기</span>' : `<span class="tc-st ok">✓ ${trioStatus(k, r)}</span>`)
+      : inP ? '<span class="tc-st go">이어 하기</span>' : '<span class="tc-st">›</span>';
+    return `<button onclick="openGame('${k}')" class="tactile tc-row ${r ? (r.won === false ? 'fail' : 'done') : ''}"><span class="tc-num">${i + 1}</span><span class="tc-ico">${g.icon}</span><span class="tc-name">${g.name}</span>${st}</button>`;
+  }).join('');
   const grp = gk => GAMES.filter(g => g.group === gk);
   document.getElementById('sec-brain-count').textContent = `${grp('brain').filter(g => t[g.key]).length}/${grp('brain').length}`;
   document.getElementById('sec-space-count').textContent = `${grp('space').filter(g => t[g.key]).length}/${grp('space').length}`;
@@ -990,56 +1143,45 @@ function renderHub() {
   const tier = calcBrainTier(t);
   document.getElementById('hub-tier-badge').textContent = tier.label;
 
-  const msgEl = document.getElementById('hub-progress-msg');
-  const shareBtn = document.getElementById('hub-share-btn');
-  const shareBtnText = document.getElementById('hub-share-btn-text');
-
-  if (ci.ok) {
-    msgEl.textContent = ci.rule === 'all' ? `🏆 ${total}종 퍼즐 올클리어 달성!` : '🏆 오늘의 올클리어 달성!';
-    shareBtn.className = 'tactile w-full py-3 rounded-2xl font-black text-sm flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 text-slate-950 shadow-lg';
-    shareBtnText.textContent = '오늘의 올클리어 성적표 공유 & 이미지 저장';
-  } else {
-    msgEl.textContent = ci.rule === 'all' ? `${total}종 중 ${total - doneCount}개 남았습니다` : `올클리어까지 ${total - doneCount}개 남았어요`;
-    shareBtn.className = 'tactile w-full py-3 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 bg-slate-900 dark:bg-indigo-600 text-white shadow-md';
-    shareBtnText.textContent = '오늘의 성적표 공유 & 이미지 저장';
-  }
-
   const cardHtml = g => {
-    const r = t[g.key], inProg = Boolean(g.progressing ? g.progressing(prog) : prog[g.key]);
+    const r = t[g.key], inProg = isInProgress(g, prog);
     const showProg = inProg && !(g.alwaysOpen && r);
     const sub = showProg ? '진행 중 · 눌러서 이어 풀기' : (r ? g.done(r) : g.idle(meta));
-    const chip = inProg ? '<span class="chip bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">⏸ 이어하기</span>'
-      : r ? (r.won === false ? '<span class="chip bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">✗ 실패</span>' : '<span class="chip bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">✓ 완료</span>')
-        : '<span class="chip bg-indigo-600 text-white shadow-sm">도전</span>';
-    // 진행 칸: 5문제 게임은 푼 문제 수, 스도쿠는 푼 판 수
+    const chip = inProg ? '<span class="chip tc-chip">이어 하기</span>'
+      : r ? (r.won === false ? '<span class="chip tc-chip-bad">실패</span>' : '<span class="chip tc-chip-ok">✓ 완료</span>')
+        : trioKeys.includes(g.key) ? '<span class="chip tc-chip">오늘의 3판</span>' : '';
     const p = prog[g.key];
     let dots = '';
-    const dotRow = (n, total, cls) => `<div class="flex gap-1 mt-auto">${[...Array(total).keys()].map(i => `<span class="h-1.5 flex-1 rounded-full ${i < n ? cls : 'bg-slate-200 dark:bg-slate-700'}"></span>`).join('')}</div>`;
-    if (g.key === 'sudoku') { const L = (r && r.levels) || {}; dots = dotRow(SDK_ORDER.filter(k => L[k]).length, SDK_ORDER.length, 'bg-gradient-to-r from-indigo-500 to-violet-500'); }
-    else if (r && r.emoji) dots = `<div class="mt-auto text-[0.75rem] tracking-tight">${r.emoji}</div>`;
-    else if (p && p.results) dots = dotRow(p.results.length, 5, 'bg-amber-400');
-    const feature = g.key === 'brainy';
+    const dotRow = (n, total, cls) => `<div class="flex gap-1 mt-auto">${[...Array(total).keys()].map(i => `<span class="h-1.5 flex-1 rounded-full ${i < n ? cls : 'tc-track'}"></span>`).join('')}</div>`;
+    if (g.key === 'sudoku') { const L = (r && r.levels) || {}; dots = dotRow(SDK_ORDER.filter(k => L[k]).length, SDK_ORDER.length, 'tc-bar'); }
+    else if (p && p.results && !r) dots = dotRow(p.results.length, 5, 'tc-bar');
     return `
-      <div onclick="openGame('${g.key}')" class="tile tactile ${r && !showProg && r.won !== false ? 'done' : ''} ${feature ? 'tile-feature col-span-2' : ''}">
+      <div onclick="openGame('${g.key}')" class="tile tactile ${r && !showProg && r.won !== false ? 'done' : ''}" data-key="${g.key}">
         <div class="flex items-start justify-between gap-2">
-          <div class="tile-icon bg-gradient-to-br ${TILE_GRAD[g.key] || 'from-slate-300 to-slate-400'}">${g.icon}</div>
-          ${feature && !r && !showProg ? '<span class="chip bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow-sm">🔥 오늘의 추천</span>' : chip}
+          <div class="tile-icon">${g.icon}</div>
+          ${chip}
         </div>
         <div class="min-w-0">
-          <h3 class="font-extrabold text-[0.9375rem] leading-tight text-slate-900 dark:text-white">${g.name}</h3>
-          <p class="mt-1 text-[0.6875rem] leading-snug text-slate-500 dark:text-slate-400 ${feature ? '' : 'line-2'}">${sub}</p>
+          <h3 class="font-extrabold text-[0.9375rem] leading-tight">${g.name}</h3>
+          <p class="mt-1 text-[0.75rem] leading-snug tc-weak line-2">${sub}</p>
         </div>
         ${dots}
       </div>`;
   };
-  document.getElementById('cards-brain').innerHTML = GAMES.filter(g => g.group === 'brain').map(cardHtml).join('');
-  document.getElementById('cards-space').innerHTML = GAMES.filter(g => g.group === 'space').map(cardHtml).join('');
+  // 한 게임을 다 푼 카드는 뒤로, 공간 지각은 처음엔 4개만
+  const rank = g => t[g.key] ? 3 : trioKeys.includes(g.key) ? 0 : isInProgress(g, prog) ? 1 : 2; // 3판 → 하던 것 → 안 한 것 → 다 푼 것
+  const order = list => list.map((g, i) => [g, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  document.getElementById('cards-brain').innerHTML = order(grp('brain')).map(cardHtml).join('');
+  const sp = order(grp('space'));
+  document.getElementById('cards-space').innerHTML = (spaceMore ? sp : sp.slice(0, 4)).map(cardHtml).join('');
+  const moreBtn = document.getElementById('space-more-btn');
+  moreBtn.textContent = spaceMore ? '접기' : `공간 지각 ${sp.length - 4}개 더 보기`;
   renderBonusCards();
 }
 
-// 직접 플레이한 날은 광고 없이 다시 열람 가능
+// 직접 플레이한 날은 광고 없이 다시 열람 가능. 광고·결제가 꺼져 있으면 지난 7일은 모두 무료
 function isArchiveUnlocked(dateKey) {
-  return appState.hasPass || appState.unlockedArchives.includes(dateKey) || hasAnyPlay(appState.days[dateKey]);
+  return (!MONEY.ads && !MONEY.pass) || appState.hasPass || appState.unlockedArchives.includes(dateKey) || hasAnyPlay(appState.days[dateKey]);
 }
 
 function renderArchiveList() {
@@ -1065,7 +1207,7 @@ function renderArchiveList() {
               <span class="font-extrabold text-sm">${meta.episodeStr} 회차</span>
               <span class="text-[0.75rem] text-slate-400">${meta.dateKey}</span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${unlocked ? `${doneCount} / ${GAME_KEYS.length} 완료` : '광고 시청 후 무료 해제'}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${unlocked ? `${doneCount} / ${GAME_KEYS.length} 완료` : (MONEY.ads ? '광고를 보면 무료로 열려요' : '잠겨 있어요')}</p>
           </div>
         </div>
         <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${unlocked ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
@@ -1076,12 +1218,13 @@ function renderArchiveList() {
   }
   listEl.innerHTML = items.length
     ? items.join('')
-    : `<div class="text-center text-xs text-slate-400 py-10 leading-relaxed">아직 지난 회차가 없습니다.<br/>내일부터 이곳에 차곡차곡 쌓여요!</div>`;
+    : `<div class="text-center text-xs text-slate-400 py-10 leading-relaxed">아직 지난 회차가 없어요.<br/>내일부터 이곳에 차곡차곡 쌓여요.</div>`;
 }
 
 function handleArchiveClick(dateKey) {
   Sound.click();
   if (isArchiveUnlocked(dateKey)) {
+    if (dateKey !== REAL_TODAY_KEY) unlockBadge('archive_exp');
     activeDateKey = dateKey;
     renderHub();
     switchHubTab('today');
@@ -1089,6 +1232,7 @@ function handleArchiveClick(dateKey) {
     pendingUnlockDateKey = dateKey;
     const meta = getDateMeta(dateKey);
     document.getElementById('unlock-title').textContent = `${meta.episodeStr} (${meta.displayDate}) 열기`;
+    document.getElementById('unlock-desc').textContent = MONEY.ads ? '짧은 광고를 끝까지 보면 이 날짜의 13종 퍼즐을 모두 풀 수 있어요.' : '아카이브 패스로 지난 7일 회차를 열 수 있어요.';
     document.getElementById('modal-archive-unlock').classList.remove('hidden');
   }
 }
@@ -1103,6 +1247,7 @@ function confirmArchiveAdUnlock() {
 }
 
 function openPassModal() {
+  if (!MONEY.pass) return;
   Sound.click();
   document.getElementById('modal-pass').classList.remove('hidden');
 }
@@ -1116,8 +1261,13 @@ function closePassModal() {
   document.getElementById('modal-pass').classList.add('hidden');
 }
 
-// ⚠️ 모의 결제: 실제 출시 시 결제·패스 보유 여부는 반드시 서버/플랫폼 SDK에서 검증해야 합니다.
-function activateSimulatedPass() {
+// 토스 인앱결제 SDK로 바꿀 자리. 결제 완료와 보유 여부는 SDK(구매 내역 조회)로 확인해야 하며,
+// 그전에는 MONEY.pass가 꺼져 있어 이 함수에 닿지 않음.
+async function activateSimulatedPass() {
+  if (!MONEY.pass) return;
+  let ok = false;
+  try { ok = await window.D3_BUY_PASS(); } catch (e) { ok = false; }
+  if (!ok) { showToast('결제를 마치지 못했어요'); return; }
   appState.hasPass = true;
   unlockBadge('archive_exp');
   saveState();
@@ -1125,7 +1275,7 @@ function activateSimulatedPass() {
   Sound.fanfare();
   Confetti.fire(80);
   renderArchiveList();
-  showToast('👑 무제한 아카이브 패스 체험이 활성화되었습니다!');
+  showToast('아카이브 패스를 시작했어요');
 }
 
 /* --- 자정 넘김 처리: 앱을 켜 둔 채 날짜가 바뀌어도 새 회차로 전환 --- */
@@ -1148,7 +1298,11 @@ function applyRollover(oldKey) {
   if (activeDateKey === oldKey) activeDateKey = REAL_TODAY_KEY;
   renderHub();
   if (!document.getElementById('tab-archive').classList.contains('hidden')) renderArchiveList();
-  showToast('🌅 새 회차가 열렸어요!');
+  showToast('새 회차가 열렸어요');
+  if (appState.shieldJustUsed) {
+    const n = appState.shieldJustUsed; delete appState.shieldJustUsed; saveState();
+    setTimeout(() => showToast(`못 푼 ${n}일은 보호권으로 메워 연속 기록을 지켰어요`), 1600);
+  }
 }
 
 function updateMidnightCountdown() {
@@ -1274,12 +1428,15 @@ function renderPersonalStats() {
     const keys = Object.keys(appState.days).sort();
     const rs = keys.map(k => appState.days[k] && appState.days[k][g.key]).filter(Boolean);
     const recent = rs.slice(-10).map(r => scoreOf(g, r));
-    return { icon: g.icon, name: g.name, plays: rs.length, text: rs.length ? g.stat(rs) : '', spark: sparkline(recent), avg: recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length * 100) : null };
+    // 풀이 시간(최근 10번 평균) — 하루 분량·난이도를 실제 기록으로 맞추기 위한 측정
+    const ts = g.key === 'sudoku' ? [] : rs.slice(-10).map(r => Number(r.timeSec)).filter(t => t > 0 && isFinite(t)); // 스도쿠는 하·중·상이 섞여 평균이 의미 없음
+    const avgT = ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length : null;
+    return { icon: g.icon, name: g.name, plays: rs.length, text: rs.length ? g.stat(rs) : '', avgT, spark: sparkline(recent), avg: recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length * 100) : null };
   });
   document.getElementById('stats-games').innerHTML = rows.map(r => `
     <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs">
       <div class="min-w-0"><div class="font-extrabold">${r.icon} ${r.name}${r.avg != null ? ` <span class="text-indigo-500 dark:text-indigo-300">${r.avg}점</span>` : ''}</div>
-      <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 truncate">${r.plays ? `${r.plays}회 · ${r.text}` : '아직 기록 없음'}</div></div>
+      <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 leading-snug">${r.plays ? `${r.plays}회 · ${r.text}${r.avgT != null ? ` · 평균 시간 ${fmtClock(r.avgT)}` : ''}` : '아직 기록 없음'}</div></div>
       ${r.spark}
     </div>`).join('');
 }
@@ -1296,7 +1453,7 @@ function randomizeDateSeed() {
   saveState();
   closeStatsModal();
   renderHub();
-  showToast('🎲 새로운 랜덤 문제 세트로 변경되었습니다!');
+  showToast('새로운 문제 세트로 바꿨어요');
 }
 
 function resetTodayProgress() {
@@ -1306,7 +1463,7 @@ function resetTodayProgress() {
   saveState();
   closeStatsModal();
   renderHub();
-  showToast('🔄 현재 회차 기록이 초기화되었습니다.');
+  showToast('이번 회차 기록을 지웠어요');
 }
 
 /* =========================================================================
@@ -1358,7 +1515,7 @@ function openHubShareModal() {
   const total = GAME_KEYS.length;
   const allClear = clearInfo(t).ok;
   if (doneCount === 0) {
-    showToast('먼저 1개 이상의 퍼즐을 플레이해 주세요!');
+    showToast('먼저 1개 이상 풀어 주세요');
     return;
   }
 
@@ -1368,11 +1525,15 @@ function openHubShareModal() {
     ? `🏆 데일리 챌린지 ${meta.episodeStr} 올클리어!`
     : `🧠 데일리 챌린지 ${meta.episodeStr} (${doneCount}/${total})`;
 
-  const shareText = `${header}\n🔥 연속 출석: ${appState.streak}일째\n${lines.join('\n')}\n🏅 종합 등급: ${tier.label}\n👉 ${GAME_URL}`;
+  // 워들처럼: 오늘의 3판 칸 + 시간·연속 기록, 그 밖에 푼 게임 수 한 줄
+  const trioK = trioFor(activeDateKey), tN = trioDone(t, activeDateKey);
+  const tSec = trioK.reduce((a, k) => a + (t[k] ? parseFloat(t[k].timeSec) || 0 : 0), 0);
+  const extra = GAMES.filter(g => t[g.key] && !trioK.includes(g.key)).length;
+  const shareText = `데일리 챌린지 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${extra ? `\n+ 더 풀기 ${extra}종` : ''}\n👉 ${GAME_URL}`;
 
   openResultModal({
     icon: allClear ? '🏆' : '📋',
-    title: allClear ? (doneCount === total ? `${total}종 올클리어 성적표!` : `올클리어 성적표! (${doneCount}/${total})`) : `오늘의 성적표 (${doneCount}/${total})`,
+    title: `오늘의 성적표 · 3판 ${tN}/3${extra ? ` + ${extra}종` : ''}`,
     subtitle: `${meta.displayDate} · ${tier.label}`,
     shareText,
     cardContext: { mode: 'hub', meta, dayData: t, tier }
@@ -1493,7 +1654,7 @@ async function downloadShareCard() {
   link.download = fileName;
   link.href = canvas.toDataURL('image/png');
   link.click();
-  showToast('성적표 PNG 이미지가 저장되었습니다! 🖼️');
+  showToast('성적표 이미지를 저장했어요');
 }
 
 function openGame(type) {

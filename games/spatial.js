@@ -1,7 +1,7 @@
 /* =========================================================================
    데일리 챌린지 — 공간 지각 8종 (도형 돌리기 · 종이 접기 · 전개도 · 쌓기나무 · 거울 대칭 · 위·앞·옆 모양 · 조각 맞추기 · 입체 돌리기)
-   날짜 시드로 쉬움 → 어려움 순서의 5문제씩 자동 생성합니다.
-   정답이 정확히 하나인지, 보기 4개가 서로 다른지는 생성할 때 계산으로 확인합니다.
+   날짜 시드로 쉬움 → 어려움 순서의 5문제씩 자동 생성해요.
+   정답이 정확히 하나인지, 보기 4개가 서로 다른지는 생성할 때 계산으로 확인해요.
    (index.html의 rngFor, seededShuffle, getActiveMeta, getProgress, setProgress,
     recordGameCompletion, openResultModal, switchScreen, showToast, Sound 를 사용)
 ========================================================================= */
@@ -113,7 +113,7 @@ function spWrongM(rng, shape, kind) {
   return null;
 }
 const SP_ROT_HINTS = {
-  mirror: '거울에 비친(뒤집힌) 모양은 아무리 돌려도 원래 도형과 겹치지 않습니다.',
+  mirror: '거울에 비친(뒤집힌) 모양은 아무리 돌려도 원래 도형과 겹치지 않아요.',
   cell: '칸 수와 모양을 꼼꼼히 비교하세요. 칸 하나만 자리가 다른 보기가 있어요.',
   mark: '색칠한 칸·점이 도형의 어느 끝에 붙어 있는지부터 확인하세요.',
   cellmirror: '칸 하나가 옮겨진 데다 뒤집히기까지 한 보기도 있어요.',
@@ -250,10 +250,10 @@ function spFoldQuestion(rng, nFolds, nHoles, diff) {
     const choiceSvg = set => spPaperSvg({ region: { x0: 0, y0: 0, x1: FOLD_N, y1: FOLD_N }, holes: set, s: 22 });
     const q = {
       diff,
-      prompt: `빨간 점선을 따라 ${nFolds}번 접고 구멍을 뚫었습니다. 펼치면?`,
+      prompt: `빨간 점선을 따라 ${nFolds}번 접고 구멍을 뚫었어요. 펼치면?`,
       stem: steps.map(svg => `<div class="sp-frame">${svg}</div>`).join('<span class="sp-arrow">→</span>'),
       ...spMix([{ html: choiceSvg(answer), correct: true }, ...wrongs.map(w => ({ html: choiceSvg(w), correct: false }))], rng),
-      hint: `펼칠 때는 접은 순서의 반대로, 접는 선을 기준으로 구멍이 거울처럼 생깁니다. 펼친 종이의 구멍은 모두 ${answer.size}개입니다.`
+      hint: `펼칠 때는 접은 순서의 반대로, 접는 선을 기준으로 구멍이 거울처럼 생겨요. 펼친 종이의 구멍은 모두 ${answer.size}개예요.`
     };
     if (spCheck(q)) return q;
   }
@@ -367,10 +367,10 @@ function spFoldDiagQuestion(rng, plan, nHoles, diff) {
     const choiceSvg = set => spPaperSvg({ region: { x0: 0, y0: 0, x1: FOLD_N, y1: FOLD_N }, holes: set, s: 22 });
     const q = {
       diff,
-      prompt: `빨간 점선을 따라 ${ops.length}번 접고(세모 접기 포함) 구멍을 뚫었습니다. 펼치면?`,
+      prompt: `빨간 점선을 따라 ${ops.length}번 접고(세모 접기 포함) 구멍을 뚫었어요. 펼치면?`,
       stem: steps.map(svg => `<div class="sp-frame">${svg}</div>`).join('<span class="sp-arrow">→</span>'),
       ...spMix([{ html: choiceSvg(answer), correct: true }, ...wrongs.map(w => ({ html: choiceSvg(w), correct: false }))], rng),
-      hint: `대각선으로 접은 종이를 펼치면 구멍은 대각선을 거울로 삼아 비칩니다(가로·세로가 서로 바뀜). 펼친 종이의 구멍은 모두 ${answer.size}개입니다.`
+      hint: `대각선으로 접은 종이를 펼치면 구멍은 대각선을 거울로 삼아 비쳐요(가로·세로가 서로 바뀜). 펼친 종이의 구멍은 모두 ${answer.size}개예요.`
     };
     if (spCheck(q)) return q;
   }
@@ -475,7 +475,7 @@ function spCubeQuestion(rng, level, diff) {
       ...spMix([{ html: spCubeSvg(answer), correct: true }, ...wrongs.map(w => ({ html: spCubeSvg(w), correct: false }))], rng),
       hint: level === 2
         ? '세 면이 만나는 꼭짓점을 위에서 내려다본다고 생각하고, 전개도에서 세 면이 시계 방향으로 어떤 순서로 놓이는지 비교해 보세요.'
-        : '전개도에서 한 칸을 사이에 두고 일직선으로 놓인 두 면은 접으면 서로 마주 봅니다. 마주 보는 두 면은 한 번에 보일 수 없습니다.'
+        : '전개도에서 한 칸을 사이에 두고 일직선으로 놓인 두 면은 접으면 서로 마주 봐요. 마주 보는 두 면은 한 번에 보일 수 없어요.'
     };
     if (spCheck(q)) return q;
   }
@@ -528,7 +528,7 @@ function spCubeOppositeQuestion(rng, diff) {
       prompt: `전개도를 접어 정육면체를 만들 때, 노란 칸(${syms[q0]})과 마주 보는 면은?`,
       stem: `<div class="sp-frame">${spNetSymSvg(cells, labels, 30, fills)}</div>`,
       ...spMix([{ html: box(syms[oppIdx]), correct: true }, ...wrongs.map(w => ({ html: box(syms[w]), correct: false }))], rng),
-      hint: straight ? '한 칸을 사이에 두고 일직선으로 놓인 두 면은 마주 봅니다.' : '노란 칸과 변이 닿아 있거나 꼭짓점에서 만나는 면은 모두 옆면이에요. 남는 하나가 마주 보는 면입니다.'
+      hint: straight ? '한 칸을 사이에 두고 일직선으로 놓인 두 면은 마주 봐요.' : '노란 칸과 변이 닿아 있거나 꼭짓점에서 만나는 면은 모두 옆면이에요. 남는 하나가 마주 보는 면이에요.'
     };
     if (spCheck(qq)) return qq;
   }
@@ -556,7 +556,7 @@ function spCubeNotNetQuestion(rng, diff) {
       prompt: '다음 중 접어서 정육면체를 만들 수 <b>없는</b> 것은?'.replace(/<\/?b>/g, ''),
       stem: `<div class="sp-frame">${spCubeSvg(['#c7d2fe', '#c7d2fe', '#c7d2fe'], 34)}</div>`,
       ...spMix([{ html: draw(bad), correct: true }, ...goods.map(g => ({ html: draw(g), correct: false }))], rng),
-      hint: diff === 'EASY' ? '네 칸이 2×2로 모여 있거나 다섯 칸이 일직선이면 접었을 때 면이 겹칩니다.' : '한 칸씩 머릿속으로 접어 올려 보세요. 두 칸이 같은 자리(같은 면)로 접히면 정육면체가 되지 않습니다.'
+      hint: diff === 'EASY' ? '네 칸이 2×2로 모여 있거나 다섯 칸이 일직선이면 접었을 때 면이 겹쳐요.' : '한 칸씩 머릿속으로 접어 올려 보세요. 두 칸이 같은 자리(같은 면)로 접히면 정육면체가 되지 않아요.'
     };
     if (spCheck(q)) return q;
   }
@@ -589,7 +589,7 @@ function spCubePickNetQuestion(rng, diff) {
       prompt: '왼쪽 주사위를 만들 수 있는 전개도는? (색칠한 면이 바깥)',
       stem: `<div class="sp-frame">${spCubeSvg(view, 34)}</div>`,
       ...spMix([{ html: draw(ans), correct: true }, ...wrongs.map(w => ({ html: draw(w), correct: false }))], rng),
-      hint: '먼저 보이는 세 색 중 두 색이 전개도에서 마주 보는 자리(한 칸 건너 일직선)에 있으면 탈락입니다. 남은 것은 세 면이 시계 방향으로 놓인 순서를 비교하세요.'
+      hint: '먼저 보이는 세 색 중 두 색이 전개도에서 마주 보는 자리(한 칸 건너 일직선)에 있으면 탈락이에요. 남은 것은 세 면이 시계 방향으로 놓인 순서를 비교하세요.'
     };
     if (spCheck(q)) return q;
   }
@@ -646,7 +646,7 @@ function spBlocksQuestion(rng, W, D, maxH, diff) {
       prompt: '쌓기나무는 모두 몇 개일까요? (보이지 않는 칸도 아래에서 받치고 있어요)',
       stem: `<div class="sp-frame">${spBlocksSvg(h, W, D)}</div>`,
       ...spMix([{ html: num(total), correct: true }, ...wrongs.map(v => ({ html: num(v), correct: false }))], rng),
-      hint: `블록이 놓인 기둥은 모두 ${columns}개입니다. 기둥마다 높이를 세어 더해 보세요. 가려진 블록도 위의 블록을 받치고 있어야 합니다.`,
+      hint: `블록이 놓인 기둥은 모두 ${columns}개예요. 기둥마다 높이를 세어 더해 보세요. 가려진 블록도 위의 블록을 받치고 있어야 해요.`,
       answerValue: total
     };
     if (spCheck(q)) return q;
@@ -706,10 +706,10 @@ function spMirrorQuestion(rng, mode, w, h, nCol, diff) {
     const cs = FW > 6 ? 12 : 14;
     const q = {
       diff,
-      prompt: mode === 'vh' ? '빨간 점선 두 개가 거울입니다. 왼쪽 위 무늬를 두 거울에 모두 비추면 완성되는 모양은?' : '빨간 점선이 거울입니다. 칠한 무늬를 거울에 비춰 완성하면?',
+      prompt: mode === 'vh' ? '빨간 점선 두 개가 거울이에요. 왼쪽 위 무늬를 두 거울에 모두 비추면 완성되는 모양은?' : '빨간 점선이 거울이에요. 칠한 무늬를 거울에 비춰 완성하면?',
       stem: `<div class="sp-frame">${spGridSvg(stemGrid, 18, lines)}</div>`,
       ...spMix([{ html: spGridSvg(full, cs), correct: true }, ...wrongs.map(g => ({ html: spGridSvg(g, cs), correct: false }))], rng),
-      hint: mode === 'h' ? '거울선에 가장 가까운 줄부터 비춰 보세요. 거울에 붙은 줄은 거울 건너편에도 붙어 있어야 해요.' : '거울선에 붙은 칸은 건너편에서도 거울선에 붙어 있어야 합니다. 그냥 옆으로 옮긴(복사한) 모양에 속지 마세요.'
+      hint: mode === 'h' ? '거울선에 가장 가까운 줄부터 비춰 보세요. 거울에 붙은 줄은 거울 건너편에도 붙어 있어야 해요.' : '거울선에 붙은 칸은 건너편에서도 거울선에 붙어 있어야 해요. 그냥 옆으로 옮긴(복사한) 모양에 속지 마세요.'
     };
     if (spCheck(q)) return q;
   }
@@ -795,9 +795,9 @@ function spViewQuestion(rng, kind, W, D, maxH, diff) {
       prompt: kind === 'topnum' ? '위에서 본 모양에 각 칸에 쌓인 개수를 쓴 것으로 알맞은 것은? (아래쪽이 앞)' : `쌓기나무를 ${names[kind]}에서 본 모양은?${kind === 'top' ? ' (아래쪽이 앞)' : ''}`,
       stem: `<div class="sp-frame">${spBlocksLabeledSvg(h, W, D)}</div>`,
       ...spMix([{ html: ans, correct: true }, ...wrongs.map(w => ({ html: w, correct: false }))], rng),
-      hint: kind === 'front' ? '앞에서 보면 앞뒤로 겹친 줄은 가장 높은 것만 보입니다. 왼쪽 줄부터 가장 높은 높이를 세어 보세요.'
-        : kind === 'side' ? '오른쪽에서 보면 왼쪽이 앞, 오른쪽이 뒤가 됩니다. 각 줄에서 가장 높은 높이만 보여요.'
-          : '위에서 보면 높이와 상관없이 쌓기나무가 놓인 자리만 보입니다. 아래쪽이 앞이에요.'
+      hint: kind === 'front' ? '앞에서 보면 앞뒤로 겹친 줄은 가장 높은 것만 보여요. 왼쪽 줄부터 가장 높은 높이를 세어 보세요.'
+        : kind === 'side' ? '오른쪽에서 보면 왼쪽이 앞, 오른쪽이 뒤가 돼요. 각 줄에서 가장 높은 높이만 보여요.'
+          : '위에서 보면 높이와 상관없이 쌓기나무가 놓인 자리만 보여요. 아래쪽이 앞이에요.'
     };
     if (spCheck(q)) return q;
   }
@@ -1107,7 +1107,7 @@ function initMcGame(type) {
   };
   mcState.step = mcState.results.length;
   if (mcState.step >= mcState.questions.length) { finishMcGame(); return false; }
-  if (saved) showToast('⏸️ 이어서 진행합니다'); else saveMcProgress();
+  if (saved) showToast('이어서 풀어요'); else saveMcProgress();
   document.getElementById('mc-title').textContent = `${SPATIAL[type].icon} ${SPATIAL[type].name}`;
   document.getElementById('mc-review-nav').classList.add('hidden');
   document.getElementById('mc-ad-hint-btn').classList.remove('hidden');
@@ -1121,11 +1121,11 @@ function renderMcUI() {
   const q = mcState.questions[mcState.step], total = mcState.questions.length, rv = mcState.review;
   document.getElementById('mc-step-badge').textContent = `${mcState.step + 1}/${total}`;
   document.getElementById('mc-progress').style.width = `${((rv ? mcState.step + 1 : mcState.results.length) / total) * 100}%`;
-  document.getElementById('mc-diff-badge').textContent = q.diff;
+  document.getElementById('mc-diff-badge').textContent = diffLabel(q.diff);
   document.getElementById('mc-prompt').textContent = q.prompt;
   document.getElementById('mc-dots').innerHTML = mcState.questions.map((_, i) => {
     const ring = i === mcState.step ? ' ring-2 ring-offset-1 ring-indigo-400 dark:ring-offset-slate-900' : '';
-    if (i < mcState.results.length) return `<span class="w-3 h-3 rounded-full ${mcState.results[i] ? 'bg-blue-500' : 'bg-rose-400'}${ring}"></span>`;
+    if (i < mcState.results.length) return `<span class="w-3 h-3 rounded-full ${mcState.results[i] ? 'bg-emerald-500' : 'bg-rose-400'}${ring}"></span>`;
     return `<span class="w-3 h-3 rounded-full ${i === mcState.step ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'}${ring}"></span>`;
   }).join('');
   document.getElementById('mc-stem').innerHTML = q.stem;
@@ -1191,7 +1191,7 @@ function selectMcChoice(idx) {
   const chosen = document.getElementById(`mc-choice-${idx}`);
   if (chosen) chosen.style.borderColor = ok ? '#10b981' : '#f43f5e';
   if (!ok) { const a = document.getElementById(`mc-choice-${q.answerIndex}`); if (a) a.style.borderColor = '#10b981'; }
-  if (ok) { Sound.click(); showToast('정답입니다! 🟦'); } else { Sound.wrong(); showToast(`아쉽네요! 정답은 ${q.answerIndex + 1}번 🟥`); }
+  if (ok) { Sound.click(); showToast('정답이에요'); } else { Sound.wrong(); showToast(`아쉽네요! 정답은 ${q.answerIndex + 1}번 🟥`); }
   mcState.advanceTimer = setTimeout(() => {
     if (mcState.results.length < mcState.questions.length) { mcState.step = mcState.results.length; mcState.busy = false; renderMcUI(); }
     else finishMcGame();

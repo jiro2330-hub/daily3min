@@ -8,3 +8,7 @@ desktop.ini
 *.bak
 *.log
 /tmp/
+
+# 검사 스크린샷
+tools/tests/_shots/
+__pycache__/

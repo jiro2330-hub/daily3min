@@ -1,8 +1,8 @@
 /* =========================================================================
    데일리 챌린지 — 스도쿠 9×9
-   날짜 시드로 완성판을 만들고, 풀이가 하나뿐일 때만 칸을 지워 문제를 만듭니다.
+   날짜 시드로 완성판을 만들고, 풀이가 하나뿐일 때만 칸을 지워 문제를 만들어요.
    하루 3판: 하(쉬움)·중(보통)·상(어려움)을 골라서 풀고, 세 판 모두 풀 수 있음.
-   한 판이라도 완성하면 허브에서 '완료'로 칩니다.
+   한 판이라도 완성하면 허브에서 '완료'로 쳐요.
 ========================================================================= */
 
 const SDK_LEVELS = {
@@ -23,7 +23,7 @@ const sdkMinSum = m => (m * (m + 1)) / 2, sdkMaxSum = m => (m * (19 - m)) / 2;
 const sdkOnD1 = i => Math.floor(i / 9) === i % 9;
 const sdkOnD2 = i => Math.floor(i / 9) + i % 9 === 8;
 const SDK_MAX_HINTS = 3; // 판마다
-const SDK_MISTAKE_STEP = 3; // 실수 3번마다 광고를 봐야 이어서 풀 수 있음
+const SDK_MISTAKE_STEP = 3; // 실수 3번마다 잠김 → 처음부터 다시(또는 광고가 켜져 있으면 광고 보고 이어서)
 
 const sdkBox = i => Math.floor(Math.floor(i / 9) / 3) * 3 + Math.floor((i % 9) / 3);
 const sdkBits = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
@@ -220,7 +220,7 @@ function initSudokuGame(levelKey) {
   if (finishedRes) {
     document.getElementById('sudoku-timer').textContent = fmtClock(finishedRes.timeSec);
   } else {
-    if (saved) showToast(`⏸️ ${gen.level.short} 단계를 이어서 진행합니다`);
+    if (saved) showToast(`${gen.level.short} 단계를 이어서 풀어요`);
     else saveSudokuProgress();
     const firstEmpty = sudokuState.values.findIndex((v, i) => v !== sudokuState.solution[i]);
     sudokuState.selected = firstEmpty >= 0 ? firstEmpty : null;
@@ -302,6 +302,8 @@ function renderSudoku() {
   document.getElementById('sudoku-mistakes').textContent = s.finished ? `완성! 실수 ${s.mistakes} · 힌트 ${s.hints}` : `실수 ${s.mistakes}/${s.mistakeLimit} · 힌트 ${s.hints}/${SDK_MAX_HINTS}`;
   const lockBox = document.getElementById('sudoku-lock');
   lockBox.classList.toggle('hidden', !locked || s.finished);
+  // 잠기면 숫자판 대신 잠금 안내를 보여 줌(입력도 막혀 있어서) — 작은 폰에서도 한 화면에
+  document.getElementById('sudoku-pad').classList.toggle('hidden', Boolean(locked && !s.finished));
   document.getElementById('sudoku-lock-count').textContent = s.mistakes;
   const noteBtn = document.getElementById('sudoku-note-btn');
   document.getElementById('sudoku-note-label').textContent = s.noteMode ? '메모 ON' : '메모';
@@ -348,10 +350,24 @@ function continueSudokuAfterAd() {
   renderSudoku();
   showToast(`실수 ${SDK_MISTAKE_STEP}번을 더 할 수 있어요. 힘내세요! 💪`);
 }
+// 실수 한도에 닿았을 때 광고 없이 고르는 길: 판을 처음 상태로 되돌리고 실수 3번을 더 줌
+// (시간과 누적 실수 수는 그대로 이어짐 — 기록이 공정하게 남도록)
+function restartSudokuBoard() {
+  const s = sudokuState;
+  if (!sudokuLocked()) return;
+  Sound.click();
+  s.values = s.puzzle.slice();
+  s.notes = new Array(81).fill(0);
+  s.mistakeLimit = s.mistakes + SDK_MISTAKE_STEP;
+  s.selected = s.values.findIndex((v, i) => v !== s.solution[i]);
+  saveSudokuProgress();
+  renderSudoku();
+  showToast('처음부터 다시 풀어요. 실수는 3번 더 할 수 있어요');
+}
 function inputSudoku(n) {
   const s = sudokuState;
   if (s.finished || s.selected === null) return;
-  if (sudokuLocked()) { showToast('실수 한도에 닿았어요. 광고를 보면 이어서 풀 수 있어요'); return; }
+  if (sudokuLocked()) { showToast(MONEY.ads ? '실수 한도에 닿았어요. 처음부터 다시 풀거나 광고를 보고 이어서 풀 수 있어요' : '실수 한도에 닿았어요. 처음부터 다시 풀 수 있어요'); return; }
   if (sudokuDigitDone(n)) return;
   const i = s.selected;
   if (s.puzzle[i]) { showToast('처음부터 있던 숫자는 바꿀 수 없어요'); return; }
@@ -366,7 +382,7 @@ function inputSudoku(n) {
     if (n !== s.solution[i]) {
       s.mistakes += 1;
       Sound.wrong();
-      if (sudokuLocked()) showToast(`실수 ${s.mistakes}번! 이어서 풀려면 광고를 봐 주세요`);
+      if (sudokuLocked()) showToast(`실수 ${s.mistakes}번이에요. 아래에서 다시 풀 수 있어요`);
     } else {
       Sound.click();
       clearPeerNotes(i, n);

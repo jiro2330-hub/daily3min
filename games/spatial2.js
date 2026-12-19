@@ -64,7 +64,7 @@ function spRotateOddQuestion(rng, n, marks, diff, maxExt = 4) {
     const cell = maxExt > 4 ? 17 : 19;
     const q = {
       diff,
-      prompt: '셋은 같은 도형을 돌린 것이고, 하나는 뒤집은 도형입니다. 뒤집은 하나는?',
+      prompt: '셋은 같은 도형을 돌린 것이고, 하나는 뒤집은 도형이에요. 뒤집은 하나는?',
       stem: spNote('🔄 돌리기만 한 같은 도형 3개<br>🪞 뒤집은 도형 1개', spCanonM(shape)),
       ...spMix([{ html: spPolySvgM(odd, '#fca5a5', 104, cell), correct: true }, ...idx.slice(0, 3).map(i => ({ html: spPolySvgM(rots[i], '#fca5a5', 104, cell), correct: false }))], rng),
       hint: '보기 하나를 기준으로 잡고, 나머지를 머릿속으로 돌려 겹쳐 보세요. 색칠한 칸과 점이 같은 쪽 끝에 붙어 있는지 비교하면 빨라요.'
@@ -92,7 +92,7 @@ function spRotateTwoStepQuestion(rng, n, marks, diff, maxExt = 4) {
       prompt: `왼쪽 도형을 ① ${SP_ANG[k]} 돌린 뒤 ② ${flipName} 하면?`,
       stem: `<div class="sp-frame">${spPolySvgM(shape, '#3b82f6', 124, 22)}</div><span class="sp-arrow">${k === 1 ? '↻' : '↺'} → ${fy ? '⇅' : '⇆'}</span>`,
       ...spMix([{ html: spPolySvgM(ans, '#93c5fd', 104, cell), correct: true }, ...wrongs.map(w => ({ html: spPolySvgM(w, '#93c5fd', 104, cell), correct: false }))], rng),
-      hint: `순서가 중요해요. 먼저 돌리고 나서 뒤집어야 합니다. 뒤집은 뒤에 돌린 모양, 돌리기만 한 모양, 반대로 뒤집은 모양이 함정이에요.`
+      hint: `순서가 중요해요. 먼저 돌리고 나서 뒤집어야 해요. 뒤집은 뒤에 돌린 모양, 돌리기만 한 모양, 반대로 뒤집은 모양이 함정이에요.`
     };
     if (spCheck(q)) return q;
   }
@@ -143,10 +143,10 @@ function spFoldReverseQuestion(rng, plan, nHoles, diff) {
     const opened = spPaperSvg({ region: { x0: 0, y0: 0, x1: FOLD_N, y1: FOLD_N }, holes: answer, s: 17 });
     const q = {
       diff,
-      prompt: `빨간 점선을 따라 ${F.ops.length}번 접고 구멍을 ${nHoles}개 뚫었더니, 펼쳤을 때 오른쪽 끝 모양이 되었습니다. 접은 종이의 어디에 뚫었을까요?`,
+      prompt: `빨간 점선을 따라 ${F.ops.length}번 접고 구멍을 ${nHoles}개 뚫었더니, 펼쳤을 때 오른쪽 끝 모양이 됐어요. 접은 종이의 어디에 뚫었을까요?`,
       stem: F.steps.map(svg => `<div class="sp-frame">${svg}</div>`).join('<span class="sp-arrow">→</span>') + `<span class="sp-arrow">⇒ 펼침</span><div class="sp-frame">${opened}</div>`,
       ...spMix([{ html: draw(holes), correct: true }, ...wrongs.map(w => ({ html: draw(w), correct: false }))], rng),
-      hint: '펼친 종이의 구멍 중 접힌 종이 안쪽(마지막 그림에서 남은 부분)에 있는 것만 보면 됩니다. 접힌 종이는 겹친 모든 층이 같은 자리에 구멍이 나요.'
+      hint: '펼친 종이의 구멍 중 접힌 종이 안쪽(마지막 그림에서 남은 부분)에 있는 것만 보면 돼요. 접힌 종이는 겹친 모든 층이 같은 자리에 구멍이 나요.'
     };
     if (spCheck(q)) return q;
   }
@@ -189,10 +189,10 @@ function spFoldNotchQuestion(rng, plan, nHoles, diff) {
     const last = spInject(spPaperPolySvg(F.poly, { layer: F.ops.length }), spNotchPolys(holes, 15));
     const q = {
       diff,
-      prompt: `빨간 점선을 따라 ${F.ops.length}번 접고 ◣ 모양 구멍을 뚫었습니다. 펼치면? (구멍 방향까지 보세요)`,
+      prompt: `빨간 점선을 따라 ${F.ops.length}번 접고 ◣ 모양 구멍을 뚫었어요. 펼치면? (구멍 방향까지 보세요)`,
       stem: F.steps.map(svg => `<div class="sp-frame">${svg}</div>`).join('<span class="sp-arrow">→</span>') + `<span class="sp-arrow">→</span><div class="sp-frame">${last}</div>`,
       ...spMix([{ html: draw(answer), correct: true }, ...wrongs.map(w => ({ html: draw(w), correct: false }))], rng),
-      hint: '펼치면 구멍이 접는 선을 거울로 비친 자리에 생기고, 세모의 방향도 거울처럼 뒤집힙니다. 방향을 그대로 복사한 보기가 함정이에요.'
+      hint: '펼치면 구멍이 접는 선을 거울로 비친 자리에 생기고, 세모의 방향도 거울처럼 뒤집혀요. 방향을 그대로 복사한 보기가 함정이에요.'
     };
     if (spCheck(q)) return q;
   }
@@ -243,7 +243,7 @@ function spCubeDiceOppQuestion(rng, nViews, diff) {
     const wrongs = seededShuffle(syms.filter(x => x !== S && x !== oppSym), rng).slice(0, 3);
     const q = {
       diff,
-      prompt: `같은 주사위를 여러 방향에서 본 그림입니다. ${S} 기호와 마주 보는 면의 기호는?`,
+      prompt: `같은 주사위를 여러 방향에서 본 그림이에요. ${S} 기호와 마주 보는 면의 기호는?`,
       stem: views.map(v => `<div class="sp-frame">${spSymCubeSvg(v, 28)}</div>`).join(''),
       ...spMix([{ html: box(oppSym), correct: true }, ...wrongs.map(w => ({ html: box(w), correct: false }))], rng),
       hint: diff === 'EXPERT'
@@ -310,7 +310,7 @@ function spBlocksFillQuestion(rng, N, maxH, diff) {
       prompt: `쌓기나무를 더 쌓아 가로·세로·높이가 모두 ${N}개인 큰 정육면체(${N ** 3}개)를 만들려면 몇 개가 더 필요할까요?`,
       stem: `<div class="sp-frame">${spBlocksSvg(S.h, N, N)}</div>`,
       ...spMix([{ html: spNum(need), correct: true }, ...wrongs.map(v => ({ html: spNum(v), correct: false }))], rng),
-      hint: `${N ** 3}개에서 지금 있는 쌓기나무 수를 빼면 됩니다. 가려진 쌓기나무도 꼭 세세요.`
+      hint: `${N ** 3}개에서 지금 있는 쌓기나무 수를 빼면 돼요. 가려진 쌓기나무도 꼭 세세요.`
     };
     if (spCheck(q)) return q;
   }
@@ -338,7 +338,7 @@ function spMirrorPointQuestion(rng, w, h, nCol, diff) {
       prompt: '빨간 점을 중심으로 180° 돌려도 똑같아 보이도록(점대칭) 오른쪽을 채우면?',
       stem: `<div class="sp-frame">${spInject(spGridSvg(stemGrid, 18), dot)}</div>`,
       ...spMix([{ html: spGridSvg(full, 14), correct: true }, ...wrongs.map(g => ({ html: spGridSvg(g, 14), correct: false }))], rng),
-      hint: '점대칭은 좌우로도, 위아래로도 뒤집힌 모양이에요. 왼쪽 맨 위 칸은 오른쪽 맨 아래 칸과 짝입니다. 거울(좌우만) 대칭이 함정이에요.'
+      hint: '점대칭은 좌우로도, 위아래로도 뒤집힌 모양이에요. 왼쪽 맨 위 칸은 오른쪽 맨 아래 칸과 짝이에요. 거울(좌우만) 대칭이 함정이에요.'
     };
     if (spCheck(q)) return q;
   }
@@ -360,10 +360,10 @@ function spMirrorDiagQuestion(rng, n, nCol, diff) {
     const stemGrid = full.map((r, y) => r.map((v, x) => (x <= y ? v : null)));
     const q = {
       diff,
-      prompt: '빨간 대각선이 거울입니다. 왼쪽 아래 무늬를 거울에 비춰 오른쪽 위를 채우면?',
+      prompt: '빨간 대각선이 거울이에요. 왼쪽 아래 무늬를 거울에 비춰 오른쪽 위를 채우면?',
       stem: `<div class="sp-frame">${spGridSvg(stemGrid, 20, [[-0.3, -0.3, n + 0.3, n + 0.3]])}</div>`,
       ...spMix([{ html: spGridSvg(full, n > 4 ? 13 : 15), correct: true }, ...wrongs.map(a => ({ html: spGridSvg(a, n > 4 ? 13 : 15), correct: false }))], rng),
-      hint: '대각선 거울은 가로줄과 세로줄을 바꿉니다. 왼쪽 첫 세로줄(위→아래)이 맨 위 가로줄(왼→오른)로 옮겨 가요.'
+      hint: '대각선 거울은 가로줄과 세로줄을 바꿔요. 왼쪽 첫 세로줄(위→아래)이 맨 위 가로줄(왼→오른)로 옮겨 가요.'
     };
     if (spCheck(q)) return q;
   }
@@ -390,7 +390,7 @@ function spViewBackQuestion(rng, kind, W, D, maxH, diff) {
       prompt: `쌓기나무를 ${kind === 'back' ? '뒤' : '왼쪽 옆'}에서 본 모양은?`,
       stem: `<div class="sp-frame">${spBlocksLabeledSvg(S.h, W, D)}</div>`,
       ...spMix([{ html: prof(ans), correct: true }, ...wrongs.map(w => ({ html: prof(w), correct: false }))], rng),
-      hint: kind === 'back' ? '뒤에서 보면 앞에서 본 모양이 좌우로 뒤집혀 보입니다(오른쪽 줄이 왼쪽에).' : '왼쪽에서 보면 오른쪽 옆에서 본 모양이 좌우로 뒤집혀 보입니다(뒤쪽이 왼쪽에).'
+      hint: kind === 'back' ? '뒤에서 보면 앞에서 본 모양이 좌우로 뒤집혀 보여요(오른쪽 줄이 왼쪽에).' : '왼쪽에서 보면 오른쪽 옆에서 본 모양이 좌우로 뒤집혀 보여요(뒤쪽이 왼쪽에).'
     };
     if (spCheck(q)) return q;
   }
@@ -513,7 +513,7 @@ function spRotate3dOddQuestion(rng, n, diff) {
     if (!odd) continue;
     const q = {
       diff,
-      prompt: '셋은 같은 입체를 돌린 것이고, 하나는 거울에 비친(뒤집힌) 입체입니다. 다른 하나는?',
+      prompt: '셋은 같은 입체를 돌린 것이고, 하나는 거울에 비친(뒤집힌) 입체예요. 다른 하나는?',
       stem: spNote('🧊 같은 입체 3개 + 🪞 거울상 1개', sp3Canon(shape)),
       ...spMix([{ html: odd.svg, correct: true }, ...renders.map(r => ({ html: r.svg, correct: false }))], rng),
       hint: '정육면체 3개가 일직선인 뼈대를 찾고, 양 끝에 붙은 가지가 서로 어느 방향(시계/반시계)으로 꺾이는지 비교하세요.'

@@ -71,7 +71,7 @@ function generateDailyPatterns(rng) {
     q1 = {
       cells: grid((r, c) => svgArrow(ang(r, c), c1)),
       ...shuffleChoices([0, 90, 180, 270].map(d => ({ svg: svgArrow(d, c1), correct: d === ans })), rng),
-      hint: `오른쪽으로 한 칸 갈 때마다 ${rotName(hStep)}, 아래로 한 칸 갈 때마다 ${rotName(vStep)} 회전합니다.`
+      hint: `오른쪽으로 한 칸 갈 때마다 ${rotName(hStep)}, 아래로 한 칸 갈 때마다 ${rotName(vStep)} 회전해요.`
     };
   } else {
     const shapes3 = seededShuffle(['circle', 'square', 'triangle'], rng);
@@ -85,7 +85,7 @@ function generateDailyPatterns(rng) {
         { svg: svgShapeSized(shapes3[2], sc[1], c1), correct: false },
         { svg: svgShapeSized(shapes3[0], sc[2], c1), correct: false }
       ], rng),
-      hint: `가로줄마다 같은 도형이 오른쪽으로 갈수록 ${grow ? '커집니다' : '작아집니다'}.`
+      hint: `가로줄마다 같은 도형이 오른쪽으로 갈수록 ${grow ? '커져요' : '작아져요'}.`
     };
   }
 
@@ -107,7 +107,7 @@ function generateDailyPatterns(rng) {
         { svg: svgDots(others[0], c3, dotShape), correct: false },
         { svg: svgDots(others[1], c3, dotShape), correct: false }
       ], rng),
-      hint: `오른쪽으로 갈수록 개수가 ${increasing ? '1→2→3개로 늘어나고' : '3→2→1개로 줄어들고'}, 각 가로줄은 같은 색을 유지합니다.`
+      hint: `오른쪽으로 갈수록 개수가 ${increasing ? '1→2→3개로 늘어나고' : '3→2→1개로 줄어들고'}, 각 가로줄은 같은 색을 유지해요.`
     };
   } else {
     const k = rng() < 0.5 ? 1 : 2;
@@ -121,7 +121,7 @@ function generateDailyPatterns(rng) {
     q2 = {
       cells: grid((r, c) => svgRing(pos(r, c), c2)),
       ...shuffleChoices([{ svg: svgRing(ans, c2), correct: true }, ...wrong.map(w => ({ svg: svgRing(w, c2), correct: false }))], rng),
-      hint: `가로줄마다 오른쪽으로 한 칸 갈 때마다 점이 ${dir > 0 ? '시계' : '반시계'} 방향으로 ${k}칸씩 이동합니다.`
+      hint: `가로줄마다 오른쪽으로 한 칸 갈 때마다 점이 ${dir > 0 ? '시계' : '반시계'} 방향으로 ${k}칸씩 움직여요.`
     };
   }
 
@@ -145,7 +145,7 @@ function generateDailyPatterns(rng) {
         { svg: svgComposite(shapes[oSh], styles[aSt], 0, c2), correct: false },
         { svg: svgComposite(shapes[3 - aSh - oSh], styles[3 - aSt - oSt], 0, c2), correct: false }
       ], rng),
-      hint: '각 가로줄과 세로줄에 원·네모·세모와 채우기(채움/테두리/중앙점)가 한 번씩만 등장합니다.'
+      hint: '각 가로줄과 세로줄에 원·네모·세모와 채우기(채움/테두리/중앙점)가 한 번씩만 나와요.'
     };
   } else {
     const randBits = () => { let b; do { b = Array.from({ length: 9 }, () => (rng() < 0.42 ? 1 : 0)); } while (b.filter(Boolean).length < 2); return b; };
@@ -168,7 +168,7 @@ function generateDailyPatterns(rng) {
     q3 = {
       cells: grid((r, c) => svgBits(rows[r][c], c3)),
       ...shuffleChoices([{ svg: svgBits(x, c3), correct: true }, ...wrong.map(w => ({ svg: svgBits(w, c3), correct: false }))], rng),
-      hint: '가로줄마다 첫째·둘째 칸을 겹치면 셋째 칸이 됩니다. 둘 다 칠해진 칸은 지워지고, 한쪽만 칠해진 칸만 남습니다.'
+      hint: '가로줄마다 첫째·둘째 칸을 겹치면 셋째 칸이 돼요. 둘 다 칠해진 칸은 지워지고, 한쪽만 칠해진 칸만 남아요.'
     };
   }
 
@@ -209,7 +209,7 @@ function initPatternGame() {
   document.getElementById('pattern-review-nav').classList.add('hidden');
   document.getElementById('pattern-ad-hint-btn').classList.remove('hidden');
   if (patternState.step >= 3) { finishPatternGame(); return false; }
-  if (saved) showToast('⏸️ 이어서 진행합니다');
+  if (saved) showToast('이어서 풀어요');
   else savePatternProgress();
 
   renderPatternUI();
@@ -223,11 +223,11 @@ function renderPatternUI() {
   const q = patternState.questions[patternState.step];
   document.getElementById('pattern-step-badge').textContent = `${patternState.step + 1}/3`;
   document.getElementById('pattern-progress').style.width = `${(patternState.results.length / 3) * 100}%`;
-  document.getElementById('pattern-diff-badge').textContent = q.diff;
+  document.getElementById('pattern-diff-badge').textContent = diffLabel(q.diff);
 
   document.getElementById('pattern-dots').innerHTML = [0, 1, 2].map(i => {
     if (i < patternState.results.length) {
-      return `<span class="w-3 h-3 rounded-full ${patternState.results[i] ? 'bg-blue-500' : 'bg-rose-400'}"></span>`;
+      return `<span class="w-3 h-3 rounded-full ${patternState.results[i] ? 'bg-emerald-500' : 'bg-rose-400'}"></span>`;
     }
     return `<span class="w-3 h-3 rounded-full ${i === patternState.step ? 'bg-indigo-600 ring-2 ring-indigo-300' : 'bg-slate-200 dark:bg-slate-700'}"></span>`;
   }).join('');
@@ -283,7 +283,7 @@ function selectPatternChoice(idx) {
     const ansBtn = document.getElementById(`pattern-choice-${q.answerIndex}`);
     if (ansBtn) ansBtn.style.borderColor = '#10b981';
   }
-  if (ok) { Sound.click(); showToast('정답입니다! 🟦'); }
+  if (ok) { Sound.click(); showToast('정답이에요'); }
   else { Sound.wrong(); showToast('아쉽네요! 다음 문제로 🟥'); }
 
   if (patternState.results.length < 3) {
@@ -476,7 +476,7 @@ function initQuizGame(isRetry) {
     finishQuizGame();
     return false;
   }
-  if (saved) showToast('⏸️ 이어서 진행합니다 (타이머는 계속 흐르고 있어요)');
+  if (saved) showToast('이어서 풀어요. 타이머는 계속 흐르고 있어요');
   else saveQuizProgress();
 
   renderQuizUI();
@@ -550,7 +550,7 @@ function selectQuizOption(optIdx) {
   fb.className = ok
     ? 'mt-5 w-full rounded-2xl p-3.5 text-left animate-fade-up bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
     : 'mt-5 w-full rounded-2xl p-3.5 text-left animate-fade-up bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-900 dark:text-rose-200';
-  document.getElementById('quiz-feedback-title').textContent = ok ? '⭕ 정답입니다!' : q.sentences ? `❌ 아쉽네요! 정답은 ${'ABCD'[q.ans]}` : `❌ 아쉽네요! 정답은 '${q.opts[q.ans]}'`;
+  document.getElementById('quiz-feedback-title').textContent = ok ? '⭕ 정답이에요' : q.sentences ? `❌ 아쉽네요! 정답은 ${'ABCD'[q.ans]}` : `❌ 아쉽네요! 정답은 '${q.opts[q.ans]}'`;
   document.getElementById('quiz-feedback-desc').textContent = q.exp;
 
   clearTimeout(quizState.advanceTimer);
@@ -596,7 +596,7 @@ function retryQuizAfterAd() {
   document.getElementById('modal-result').classList.add('hidden');
   if (initQuizGame(true)) {
     switchScreen('screen-quiz');
-    showToast('재도전! 새로운 5문제가 출제됩니다 🔥');
+    showToast('새로운 5문제로 다시 도전해요');
   }
 }
 
@@ -635,8 +635,8 @@ function reviewQuiz(res) {
    GAME: 타겟 넘버 숫자조합 (날짜별 자동 생성)
 ========================================================================= */
 /* --- 타겟 넘버 자동 생성기 ---
-   날짜 시드로 숫자 4개를 뽑고, 정수만 쓰는 풀이가 존재하는 목표 숫자를 고릅니다.
-   힌트는 실제 풀이의 첫 단계에서 자동으로 만들어지므로 '막다른 힌트'가 생기지 않습니다. */
+   날짜 시드로 숫자 4개를 뽑고, 정수만 쓰는 풀이가 존재하는 목표 숫자를 골라요.
+   힌트는 실제 풀이의 첫 단계에서 자동으로 만들어지므로 '막다른 힌트'가 생기지 않아요. */
 function solveIntegerTargets(nums) {
   const found = new Map(); // value -> { count, steps, expr }
   const rec = (items, steps) => {
@@ -823,7 +823,7 @@ function initNumberGame() {
     hintShown: saved ? Boolean(saved.hintShown) : false,
     finished: false
   };
-  if (saved) showToast('⏸️ 이어서 진행합니다 (기록 시간은 계속 흐르고 있어요)');
+  if (saved) showToast('이어서 풀어요. 기록 시간은 계속 흐르고 있어요');
   else saveNumberProgress();
 
   document.getElementById('number-ep-badge').textContent = meta.episodeStr;
@@ -877,7 +877,7 @@ function selectNumberCard(cardId) {
   const c1 = numberState.cards.find(c => c.id === numberState.selectedCardId);
   const c2 = numberState.cards.find(c => c.id === cardId);
   if (!c1 || !c2) return;
-  if (numberState.selectedOp === '/' && Math.abs(c2.val) < 1e-9) { Sound.wrong(); showToast('0으로 나눌 수 없습니다!'); return; }
+  if (numberState.selectedOp === '/' && Math.abs(c2.val) < 1e-9) { Sound.wrong(); showToast('0으로 나눌 수 없어요'); return; }
 
   let resVal = 0;
   if (numberState.selectedOp === '+') resVal = c1.val + c2.val;
@@ -903,7 +903,7 @@ function selectNumberCard(cardId) {
       showNumberResultModal(res);
     } else {
       Sound.wrong();
-      showToast('목표 숫자와 다릅니다! 되돌리기를 눌러보세요.');
+      showToast('목표 숫자와 달라요. 되돌리기를 눌러 보세요');
     }
   }
 }
