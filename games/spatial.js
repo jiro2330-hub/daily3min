@@ -1,5 +1,5 @@
 /* =========================================================================
-   데일리 챌린지 — 공간 지각 8종 (도형 돌리기 · 종이 접기 · 전개도 · 쌓기나무 · 거울 대칭 · 위·앞·옆 모양 · 조각 맞추기 · 입체 돌리기)
+   퍼즐 도장깨기 — 공간 지각 8종 (도형 돌리기 · 종이 접기 · 전개도 · 쌓기나무 · 거울 대칭 · 위·앞·옆 모양 · 조각 맞추기 · 입체 돌리기)
    날짜 시드로 쉬움 → 어려움 순서의 5문제씩 자동 생성해요.
    정답이 정확히 하나인지, 보기 4개가 서로 다른지는 생성할 때 계산으로 확인해요.
    (index.html의 rngFor, seededShuffle, getActiveMeta, getProgress, setProgress,
@@ -1223,6 +1223,6 @@ function showMcResultModal(type, res) {
     title: `${g.name} ${res.score} / ${res.total} 정답!`,
     subtitle: `소요 시간 ${res.timeSec}초 · ${res.grade}`,
     review: () => reviewMc(type, res),
-    shareText: `${g.icon} 데일리 챌린지 ${g.name} ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${res.timeSec}초)\n🏆 ${res.grade}\n\n공간 지각력, 너는 몇 개 맞힐까? 🧠\n👉 ${GAME_URL}`
+    shareText: `${g.icon} 퍼즐 도장깨기 ${g.name} ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${res.timeSec}초)\n🏆 ${res.grade}\n\n공간 지각력, 너는 몇 개 맞힐까? 🧠${SHARE_TAIL}`
   });
 }

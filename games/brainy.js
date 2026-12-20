@@ -1,5 +1,5 @@
 /* =========================================================================
-   데일리 챌린지 — 💡 번뜩 사고력 (문제적 남자 스타일 창의 문제, 답 직접 입력)
+   퍼즐 도장깨기 — 💡 번뜩 사고력 (문제적 남자 스타일 창의 문제, 답 직접 입력)
    하루 5문제(쉬움·쉬움·보통·보통·어려움). 스타일 58가지(BR_STYLES, 20가지는 2026-12-09부터, 8가지는 2026-12-10부터, 6가지는 2026-12-16부터) 중 서로 다른 5가지를
    날마다 무작위로 골라 아무 칸에나 배치 — 같은 스타일이 같은 자리에 고정되지 않음.
    각 스타일은 칸의 난이도에 맞춰 쉬움·보통·어려움으로 만들어짐.
@@ -1406,8 +1406,32 @@ function brCaesarQuestion(rng, diff) {
 }
 
 /* ---------- 7. 직접 쓴 문제 ---------- */
+// 2026-12-24 회차부터: 직접 쓴 문제는 '그 스타일이 실제로 뽑힌 날'에만 다음 문제로 넘어감
+// (예전에는 안 뽑힌 날에도 출제표가 넘어가 절반쯤은 한 번도 나오지 않았음). 그 전 회차는 예전 방식 그대로.
+const BR_BANK_V4 = '2026-12-24';
+const brBankDayCache = {};
+function brBankPickedOn(dateKey) { // 그날 번뜩 사고력에 '직접 쓴 문제' 스타일이 뽑혔는지
+  if (!(dateKey in brBankDayCache)) {
+    const save = activeDateKey; activeDateKey = dateKey;
+    try { brBankDayCache[dateKey] = brainyStylePicks(rngFor('brainy', dateKey), dateKey).some(st => st.key === 'bank'); }
+    finally { activeDateKey = save; }
+  }
+  return brBankDayCache[dateKey];
+}
+function brBankIndexV4(meta) {
+  const eligible = [];
+  let epochKey = '';
+  BRAINY_BANK.forEach((it, i) => { if (!it.since || it.since <= meta.dateKey) { eligible.push(i); if (it.since && it.since > epochKey) epochKey = it.since; } });
+  if (!eligible.length) return null;
+  const from = epochKey > BR_BANK_V4 ? epochKey : BR_BANK_V4;
+  let slot = 0;
+  for (let d = from; d < meta.dateKey; d = formatDateKey(new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)) + 1))) if (brBankPickedOn(d)) slot++;
+  const off = meta.slotIndex - meta.dayIndex; // 오늘 다시 뽑기(seedOffset)를 쓴 경우 다른 문제
+  return eligible[deckItem(`brainy4@${from}`, eligible.length, slot + off)];
+}
 function brBankQuestion(rng, diff = 'HARD') {
-  const idx = pickDaily('brainy', BRAINY_BANK, 1)[0];
+  const meta = getActiveMeta();
+  const idx = (!practice && meta.dateKey >= BR_BANK_V4) ? brBankIndexV4(meta) : pickDaily('brainy', BRAINY_BANK, 1)[0];
   const item = BRAINY_BANK[idx];
   if (!item) return null;
   const numeric = item.a.every(x => /^-?\d+(\.\d+)?$/.test(x));
@@ -1746,18 +1770,25 @@ const BR_STYLES = [
   { key: 'seq2', w: 1.4, make: brSeq2Question, since: '2026-12-16' }
 ];
 const BR_SLOT_DIFF = ['EASY', 'EASY', 'MEDIUM', 'MEDIUM', 'HARD'];
-function generateBrainy(rng) {
-  // 가중치를 두고 서로 다른 스타일 5개를 뽑음 → 칸(난이도)은 뽑힌 순서대로
-  const today = getActiveMeta().dateKey;
+// 가중치를 두고 서로 다른 스타일 5개를 뽑음 → 칸(난이도)은 뽑힌 순서대로 (난수를 쓰는 순서를 바꾸면 지난 회차가 바뀜)
+// 2026-12-24부터: 답의 가짓수가 적어 같은 문제가 자주 되풀이되던 스타일은 덜 나오게 (실측: 1년에 같은 문제 14.5%)
+const BR_W4_FROM = '2026-12-24';
+const BR_W4 = { paths: 0.35, grid: 0.35, stairs: 0.35, avgspeed: 0.3, weigh: 0.3, paint: 0.4, pigeon: 0.4 };
+function brainyStylePicks(rng, today) {
   const pool = BR_STYLES.filter(st => (st.key !== 'bank' || BRAINY_BANK.length) && (!st.since || st.since <= today));
+  const wOf = st => (today >= BR_W4_FROM && BR_W4[st.key] != null ? BR_W4[st.key] : st.w);
   const picked = [];
   while (picked.length < BR_SLOT_DIFF.length) {
     const left = pool.filter(st => !picked.includes(st));
-    let r = rng() * left.reduce((a, st) => a + st.w, 0);
+    let r = rng() * left.reduce((a, st) => a + wOf(st), 0);
     let st = left[left.length - 1];
-    for (const x of left) { r -= x.w; if (r < 0) { st = x; break; } }
+    for (const x of left) { r -= wOf(x); if (r < 0) { st = x; break; } }
     picked.push(st);
   }
+  return picked;
+}
+function generateBrainy(rng) {
+  const picked = brainyStylePicks(rng, getActiveMeta().dateKey);
   return picked.map((st, i) => {
     const diff = BR_SLOT_DIFF[i];
     const q = st.make(rng, diff) || brSeqQuestion(rng, diff);
@@ -1936,7 +1967,7 @@ function showBrainyResultModal(res) {
     icon: res.score === res.total ? '💡' : '🤔',
     title: `번뜩 사고력 ${res.score} / ${res.total} 정답!`,
     subtitle: `소요 시간 ${fmtClock(res.timeSec)} · ${res.grade}`,
-    shareText: `💡 데일리 챌린지 번뜩 사고력 ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${fmtClock(res.timeSec)})\n🏆 ${res.grade}\n\n마지막 문제, 너는 한 번에 풀 수 있을까? 🤔\n👉 ${GAME_URL}`
+    shareText: `💡 퍼즐 도장깨기 번뜩 사고력 ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${fmtClock(res.timeSec)})\n🏆 ${res.grade}\n\n마지막 문제, 너는 한 번에 풀 수 있을까? 🤔${SHARE_TAIL}`
   });
 }
 

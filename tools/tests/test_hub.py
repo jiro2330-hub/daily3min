@@ -82,7 +82,7 @@ async def main():
         await ctx.add_init_script("localStorage.setItem('daily_3min_challenge_v2_prod', JSON.stringify({streak: 3, lastPlayedDate: null, days: {'2026-12-10': {quiz: {won: true, score: 5, timeSec: 30}}}}));")
         page = await ctx.new_page(); await page.goto(URL); await page.wait_for_timeout(900)
         st = await page.evaluate("({rule: appState.clearRule, att: appState.attendDays, note: document.getElementById('hub-rule-note').textContent})")
-        check('예전 사용자: 올클리어 기준 13종 그대로·누적 출석 채움·안내 한 줄', st['rule'] == 'all' and st['att'] == 1 and '13종' in st['note'], st)
+        check('예전 사용자: 목표 두 단계로 통일·누적 출석 채움·완주 안내 한 줄', st['rule'] == 'trio' and st['att'] == 1 and '/13' in st['note'] and '완주' in st['note'], st)
         await ctx.close()
         await b.close()
     print(f'\nPASS {P} FAIL {F}')

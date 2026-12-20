@@ -1,4 +1,4 @@
-/* 데일리 챌린지 — 도형 추리(1판)·맞춤법·상식·숫자조합
+/* 퍼즐 도장깨기 — 도형 추리(1판)·맞춤법·상식·숫자조합
    (index.html에서 나눈 파일: core → hub → classic → init 순서로 읽음) */
 /* =========================================================================
    GAME: 3x3 도형·패턴 추리 (Deterministic Seeded SVG Matrix)
@@ -314,7 +314,7 @@ function finishPatternGame() {
 
 function showPatternResultModal(res) {
   const meta = getActiveMeta();
-  const shareText = `🧩 데일리 도형추리 ${meta.episodeStr}\n${res.emoji} (${res.score}/3 · ${res.timeSec}초)\n🏆 오늘의 두뇌: ${res.grade}\n\n3번 HARD 규칙 찾는데 몇 초 걸릴까? 🧠\n👉 ${GAME_URL}`;
+  const shareText = `🧩 퍼즐 도장깨기 도형 추리 ${meta.episodeStr}\n${res.emoji} (${res.score}/3 · ${res.timeSec}초)\n🏆 오늘의 두뇌: ${res.grade}\n\n3번 HARD 규칙 찾는데 몇 초 걸릴까? 🧠${SHARE_TAIL}`;
   openResultModal({
     icon: res.score === 3 ? '🧠' : '🧩',
     title: `${res.score} / 3 문제 정답!`,
@@ -369,6 +369,49 @@ function ttSentence(i, optIdx) {
   return body.replace(/\(\s+\)/, src.opts[optIdx]);
 }
 const quizIsV3 = () => practice || getActiveMeta().dateKey >= QUIZ_V3_FROM;
+/* 2026-12-24 회차부터(V4): 같은 학습 포인트가 며칠 만에 다시 나오지 않도록 '포인트' 단위 출제표로 고름.
+   포인트 목록은 문제은행에 처음 나온 순서(추가만 하므로 순서가 바뀌지 않음). 포인트 안의 예문은 날짜별로 돌려 씀.
+   새로 추가한 상식 문제는 새 묶음이 열리는 날부터 먼저 나옴. 그 전 회차는 V3 그대로. */
+const QUIZ_V4_FROM = '2026-12-24';
+const quizIsV4 = () => practice || getActiveMeta().dateKey >= QUIZ_V4_FROM;
+function pointPool(bank, filter) {
+  const map = new Map();
+  bank.forEach((q, i) => {
+    if (filter && !filter(i)) return;
+    if (!map.has(q.point)) map.set(q.point, { point: q.point, since: q.since || '', items: [] });
+    const e = map.get(q.point); e.items.push(i);
+    if (!q.since || (e.since && q.since < e.since)) e.since = q.since || '';
+  });
+  return [...map.values()].map(e => ({ ...e, since: e.since || undefined }));
+}
+const TT_POINTS = pointPool(QUIZ_BANK.tt);
+const TT_FILL_SET = new Set(TT_FILL);
+const VOC_POINTS = pointPool(QUIZ_BANK.voc);
+function itemOfPoint(name, entry, onlyFill) {
+  const today = getActiveMeta().dateKey;
+  const bank = name.startsWith('voc') ? QUIZ_BANK.voc : QUIZ_BANK.tt;
+  const items = entry.items.filter(i => (!bank[i].since || bank[i].since <= today) && (!onlyFill || TT_FILL_SET.has(i)));
+  if (!items.length) return null;
+  return items[Math.floor(rngFor('qp-item', name, getActiveMeta().seedKey, entry.point)() * items.length)];
+}
+function pickQuizSet4(isRetry, baseRefs = []) {
+  const sfx = isRetry ? '-retry' : '';
+  const usedPts = baseRefs.flatMap(r => quizRefPoints(r));
+  const ex = new Set(usedPts);
+  // 맞춤법 포인트 6개: 빈칸 1 · ⭕❌ 1 · 4문장 4 — 포인트마다 한 바퀴에 한 번
+  // 건너뛸 포인트(재도전 때 이미 나온 것, 오늘 쓸 예문이 없는 것)는 keyFn 방식으로 빼서 다음 날 몫을 당겨 쓰지 않게 함
+  const noItem = TT_POINTS.filter(e => itemOfPoint('ttp4-chk', e, true) == null).map(e => e.point);
+  const ptIdx = pickDaily('ttp4' + sfx, TT_POINTS, 6, [], { keyFn: e => e.point, excludeKeys: [...ex, ...noItem] });
+  const items = ptIdx.map((p, k) => itemOfPoint('ttp4' + sfx + k, TT_POINTS[p], k >= 1));
+  if (items.length < 6 || items.some(i => i == null)) return null;
+  items.forEach(i => ex.add(QUIZ_BANK.tt[i].point)); // 같은 날 맞춤법과 같은 포인트는 어휘에서 빼기
+  const vp = pickDaily('vocp4' + sfx, VOC_POINTS, 1, [], { keyFn: e => e.point, excludeKeys: [...ex] });
+  const voc = vp.length ? itemOfPoint('vocp4' + sfx, VOC_POINTS[vp[0]], false) : null;
+  const gen = pickDaily('gen' + sfx, GEN_POOL, 1, baseRefs.filter(r => typeof r === 'string' && r.startsWith('gen:')).map(r => GEN_IDX.indexOf(Number(r.split(':')[1]))), { newFirst: true }).map(k => GEN_IDX[k]);
+  if (voc == null || !gen.length) return null;
+  const r = rngFor('quiz3', getActiveMeta().seedKey, sfx);
+  return [`tt:${items[0]}`, `voc:${voc}`, `ox:${items[1]}:${r() < 0.5 ? 0 : 1}`, `gen:${gen[0]}`, `m4:${items.slice(2).join(',')}:${Math.floor(r() * 4)}`];
+}
 function pickQuizSet3(isRetry, baseRefs = []) {
   const sfx = isRetry ? '-retry' : '';
   const usedPts = baseRefs.flatMap(r => quizRefPoints(r));
@@ -396,6 +439,7 @@ function quizRefPoints(ref) {
 }
 function pickQuizSet(isRetry, baseRefs = []) {
   const meta = getActiveMeta();
+  if (quizIsV4() && TT_POINTS.length >= 20) { const v4 = pickQuizSet4(isRetry, baseRefs); if (v4) return v4; }
   if (quizIsV3() && QUIZ_BANK.tt.length && TT_FILL.length >= 10) { const v3 = pickQuizSet3(isRetry, baseRefs); if (v3) return v3; }
   const legacy = () => {
     const base = pickDaily('quiz', QUIZ_POOL, 5);
@@ -603,7 +647,7 @@ function retryQuizAfterAd() {
 function showQuizResultModal(res) {
   const meta = getActiveMeta();
   const comment = res.score === 5 ? '한국어 마스터 인정! 5문제 올킬 😎' : '한국인 90%가 헷갈린다는 문제, 너는 맞힐 듯?';
-  const shareText = `📝 데일리 맞춤법·상식 ${meta.episodeStr}\n${res.emoji} (${res.score}/5 · ${res.timeSec}초${res.retried ? ' · 재도전' : ''})\n\n${comment}\n👉 ${GAME_URL}`;
+  const shareText = `📝 퍼즐 도장깨기 맞춤법·상식 ${meta.episodeStr}\n${res.emoji} (${res.score}/5 · ${res.timeSec}초${res.retried ? ' · 재도전' : ''})\n\n${comment}${SHARE_TAIL}`;
   let subtitle = `소요 시간 ${res.timeSec}초`;
   if (res.retryScore !== undefined) subtitle += ` · 재도전 ${res.retryScore}/5 (기존 기록 유지)`;
   else if (res.retried) subtitle += ' · 재도전 기록';
@@ -953,7 +997,7 @@ function applyNumberAdHint() {
 
 function showNumberResultModal(res) {
   const meta = getActiveMeta();
-  const shareText = `🔢 데일리 숫자조합 ${meta.episodeStr}\n🎯 목표 [${res.target}] 달성!\n⚡ 기록: ${res.timeSec}초 (되돌리기 ${res.undos}회)\n\n이거 10초 안에 푸는 사람 인정함 👀\n👉 ${GAME_URL}`;
+  const shareText = `🔢 퍼즐 도장깨기 숫자조합 ${meta.episodeStr}\n🎯 목표 [${res.target}] 달성!\n⚡ 기록: ${res.timeSec}초 (되돌리기 ${res.undos}회)\n\n이거 10초 안에 푸는 사람 인정함 👀${SHARE_TAIL}`;
   openResultModal({
     icon: '⚡',
     title: `목표 ${res.target} 달성!`,

@@ -1,5 +1,5 @@
 /* =========================================================================
-   데일리 챌린지 — 🧠 기억력 매트릭스 (보너스 퍼즐 · 매일 13종 기록과 별개)
+   퍼즐 도장깨기 — 🧠 기억력 매트릭스 (보너스 퍼즐 · 매일 13종 기록과 별개)
    잠깐 켜진 칸들의 위치를 외워서 똑같이 누르기. 12라운드, 갈수록 판이 커지고 칸이 많아짐.
    목숨 3개(틀리면 하나 잃고 같은 라운드를 새 무늬로 다시). 하루 한 번 기록, 연습은 무제한.
 ========================================================================= */
@@ -87,7 +87,7 @@ function finishMemory() {
     icon: '🧠',
     title: res.rounds >= MEM_ROUNDS.length ? `기억력 만점! 12라운드 완주` : `기억력 ${res.rounds}라운드 통과`,
     subtitle: `최고 기록 ${Math.max(appState.memoryBest || 0, res.rounds)}라운드 · ${fmtClock(res.timeSec)}`,
-    shareText: `🧠 데일리 챌린지 기억력 매트릭스 ${meta.episodeStr}\n${'🟪'.repeat(res.rounds)}${'⬜'.repeat(MEM_ROUNDS.length - res.rounds)} ${res.rounds}/12라운드\n\n너의 순간 기억력은? 👀\n👉 ${GAME_URL}`
+    shareText: `🧠 퍼즐 도장깨기 기억력 매트릭스 ${meta.episodeStr}\n${'🟪'.repeat(res.rounds)}${'⬜'.repeat(MEM_ROUNDS.length - res.rounds)} ${res.rounds}/12라운드\n\n너의 순간 기억력은? 👀${SHARE_TAIL}`
   }), 500);
 }
 function renderMemory() {

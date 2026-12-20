@@ -25,7 +25,7 @@ async def main():
         await page.wait_for_timeout(1500)
         E = page.evaluate
 
-        check('제목 변경', await page.title() == '데일리 챌린지' or '데일리 챌린지' in await page.title(), await page.title())
+        check('제목 변경', await page.title() == '퍼즐 도장깨기' or '퍼즐 도장깨기' in await page.title(), await page.title())
         st = await E("({b: document.querySelectorAll('#cards-brain > div').length, s: document.querySelectorAll('#cards-space > div').length, p: document.getElementById('hub-progress-text').textContent})")
         check('허브 카드 5+공간 4(더 보기), 오늘의 3판 0/3', st == {'b': 5, 's': 4, 'p': '0 / 3 완료'}, st)
         st = await E("({trio: trioFor(activeDateKey), rows: document.querySelectorAll('#hub-trio .tc-row').length, rule: appState.clearRule})")
@@ -170,7 +170,7 @@ async def main():
         await E("openHubShareModal()")
         txt = await E("currentShareText")
         lines = [l for l in txt.split('\n') if any(ch in l for ch in '🟩🟥🟨⬜')]
-        check('공유 문구: 오늘의 3판 칸 3줄·시간·연속', '데일리 챌린지' in txt and '오늘의 3판' in txt and len(lines) == 3 and '⏱' in txt and '3분' not in txt, txt)
+        check('공유 문구: 오늘의 3판 칸 3줄·시간·연속', '퍼즐 도장깨기' in txt and '오늘의 3판' in txt and len(lines) == 3 and '⏱' in txt and '3분' not in txt, txt)
         await E("openImageShareModal()")
         await page.wait_for_timeout(600)
         src = await E("document.getElementById('share-card-img').src")
@@ -218,7 +218,7 @@ async def main():
         await E("goHub()")
         st = await E("({next: nextGameToPlay(getDayData(activeDateKey)), txt: document.getElementById('hub-next-text').textContent})")
         check('다 끝나면 다음 도전 대신 성적표 자랑', st['next'] is None and '성적표' in st['txt'], st)
-        st = await E("(() => { const save = activeDateKey; activeDateKey = '2026-12-25'; const n = nextGameToPlay(getDayData('2026-12-25')); renderHub(); const txt = document.getElementById('hub-next-text').textContent; activeDateKey = save; renderHub(); return {n: n.key, txt}; })()")
+        st = await E("(() => { const save = activeDateKey; const fk = formatDateKey(new Date(Date.now() + 4 * 86400000)); activeDateKey = fk; const n = nextGameToPlay(getDayData(fk)); renderHub(); const txt = document.getElementById('hub-next-text').textContent; activeDateKey = save; renderHub(); return {n: n.key, txt}; })()")
         check('새 날은 오늘의 3판 첫 판(맞춤법)부터', st['n'] == 'quiz' and '시작하기' in st['txt'], st)
 
         # ---- 스도쿠: 메모 강조·완료 숫자 잠금·실수 3번 ----
@@ -250,7 +250,7 @@ async def main():
         await E("goHub(); activeDateKey = REAL_TODAY_KEY; renderHub();")
 
         # ---- 사고력 메모장 ----
-        await E("activeDateKey = '2026-12-21'; renderHub(); openGame('brainy')")
+        await E("activeDateKey = formatDateKey(new Date(Date.now() + 3 * 86400000)); renderHub(); openGame('brainy')")
         await page.wait_for_timeout(300)
         box = await page.locator('#br-pad').bounding_box()
         await page.locator('#br-pad').scroll_into_view_if_needed()
@@ -315,8 +315,8 @@ async def main():
         fs = await E("getComputedStyle(document.documentElement).fontSize")
         check('글자 크게(아주 크게=18px)', fs == '18px', fs)
         await E("setFontScale('m')")
-        st = await E("(() => { const d = {}; ['brainy','sudoku','pattern','number','quiz','rotate','fold','cube','blocks'].forEach(k => d[k] = {}); appState.clearRule = 'all'; const a = clearInfo(d).ok; appState.clearRule = 'core'; const b = clearInfo(d); appState.clearRule = 'seven'; const c = clearInfo(d).ok; delete d.blocks; delete d.cube; delete d.fold; appState.clearRule='core'; const e = clearInfo(d).ok; appState.clearRule = 'all'; return {a, b: b.ok, t: b.target, c, e}; })()")
-        check('올클리어 기준(13종/두뇌5+공간4/아무 7종)', st == {'a': False, 'b': True, 't': 9, 'c': True, 'e': False}, st)
+        st = await E("(() => { const d = {}; trioFor(activeDateKey).forEach(k => d[k] = {won:true}); return {ok: clearInfo(d).ok, full: fullInfo(d).ok, n: fullInfo(d).done}; })()")
+        check('목표 두 단계: 3판이면 오늘 완료, 13종이어야 완주', st == {'ok': True, 'full': False, 'n': 3}, st)
         await E("closeSettings()")
         await E("openStatsModal()")
         st = await E("({wk: document.getElementById('stats-week').innerText, sp: document.querySelectorAll('#stats-games svg').length, bt: document.getElementById('badges-title').textContent})")

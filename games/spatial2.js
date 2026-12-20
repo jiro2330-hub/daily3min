@@ -601,6 +601,12 @@ function startWeekend() {
   if (!wk) { showToast('주말 공간 마스터는 토·일에 열려요'); return; }
   Sound.click();
   activeDateKey = REAL_TODAY_KEY;
+  weekendActiveKey = wk;
+  // 예전 버전은 진행 상황을 그날(토·일) 기록 안에 저장 → 주말 키 아래로 옮김
+  [REAL_TODAY_KEY, wk].forEach(dk => { // 더 최근(오늘) 진행을 먼저
+    const old = appState.days[dk] && appState.days[dk].progress && appState.days[dk].progress.weekend;
+    if (old) { if (!weekendStore()[wk]) weekendStore()[wk] = old; delete appState.days[dk].progress.weekend; }
+  });
   const done = (appState.weekend || {})[wk];
   currentGameKey = 'weekend';
   if (done) { reviewMc('weekend', done); return; }
@@ -608,7 +614,7 @@ function startWeekend() {
 }
 function recordWeekend(res) {
   if (typeof practice !== 'undefined' && practice) { appState.practiceCount = (appState.practiceCount || 0) + 1; saveState(); return; }
-  const wk = weekendKey(REAL_TODAY_KEY);
+  const wk = weekendActiveKey || weekendKey(REAL_TODAY_KEY); // 시작한 주 기준 (일요일 자정을 넘겨도 기록)
   appState.weekend = appState.weekend || {};
   if (!wk || appState.weekend[wk]) return;
   appState.weekend[wk] = res;

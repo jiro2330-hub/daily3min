@@ -1,4 +1,4 @@
-/* 데일리 챌린지 — 시작
+/* 퍼즐 도장깨기 — 시작
    (index.html에서 나눈 파일: core → hub → classic → init 순서로 읽음) */
 /* =========================================================================
    INIT
@@ -10,12 +10,23 @@ window.onload = function () {
   }
   document.documentElement.classList.toggle('ads-on', Boolean(MONEY.ads));
   document.documentElement.classList.toggle('pass-on', Boolean(MONEY.pass));
+  document.documentElement.classList.toggle('no-vs', !GAME_URL); // 공유 링크가 없으면(토스 빌드 준비 전) 도전장 버튼 숨김
   if (new URLSearchParams(location.search).has('dev')) document.getElementById('dev-tools').classList.remove('hidden');
   refreshStreak();
+  compactOld(120); // 120일 지난 날의 끝내지 못한 진행 기록 정리 (결과는 남김)
   // 누적 출석일(예전 기록에서 한 번 채움)
   if (appState.attendDays == null) appState.attendDays = Object.values(appState.days || {}).filter(d => GAME_KEYS.some(k => d && d[k])).length;
-  // 올클리어 기준: 새 사용자는 '오늘의 3판', 예전 사용자는 지금 기준(직접 고른 적 없으면 13종 모두) 그대로
-  if (!appState.clearRule) appState.clearRule = appState.attendDays > 0 ? 'all' : 'trio';
+  // 목표는 두 단계로 통일: 오늘 완료(3판) + 오늘 완주(13종). 예전 '올클리어 기준' 설정은 더 쓰지 않음
+  appState.clearRule = 'trio';
+  // 이달의 도장판(2-C) 이전 기록: 3판을 끝낸 날 중 앱을 연 날(visits)이거나 그날 올클리어가 기록된 날은 '그날 찍은 도장'으로 봄 (한 번만)
+  if (!appState.stampMig1) {
+    const vis = new Set(appState.visits || []);
+    Object.entries(appState.days || {}).forEach(([dk, d]) => { if (d && !d.stampLive && trioDone(d, dk) >= 3 && (vis.has(dk) || d.allClearRecorded)) d.stampLive = true; });
+    if (Object.values(appState.days || {}).filter(d => d && GAME_KEYS.every(k => d[k])).length >= 10 && !appState.badges.includes('full_10')) appState.badges.push('full_10');
+    appState.stampMig1 = true;
+  }
+  // 오늘 이미 3판을 끝냈는데(예전 기준 사용자) 도장이 없으면 찍어 줌
+  { const t = appState.days[REAL_TODAY_KEY]; if (t && trioDone(t, REAL_TODAY_KEY) >= 3 && !t.stampLive) t.stampLive = true; }
   // '13종 정복' 배지: 예전에 하루 13종을 다 푼 적이 있으면 조용히 줌
   if (!appState.badges.includes('all13') && Object.values(appState.days || {}).some(d => GAME_KEYS.every(k => d && d[k]))) appState.badges.push('all13');
   if (appState.shieldJustUsed) {
@@ -24,9 +35,7 @@ window.onload = function () {
   }
   saveState();
   // 방문한 날 기록(최근 120일) — 재방문(D1·D7·D30) 측정용, 기기 밖으로 보내지 않음
-  appState.visits = Array.isArray(appState.visits) ? appState.visits : [];
-  if (!appState.firstOpen) appState.firstOpen = REAL_TODAY_KEY;
-  if (appState.visits[appState.visits.length - 1] !== REAL_TODAY_KEY) { appState.visits.push(REAL_TODAY_KEY); appState.visits = appState.visits.slice(-120); saveState(); }
+  recordVisit();
   if (appState.xp == null) { backfillXp(); saveState(); }
   applyPreferences();
   // 기기의 다크 모드 설정이 바뀌면 바로 따라감 (테마를 "기기 설정 따름"으로 둔 경우)
@@ -36,6 +45,11 @@ window.onload = function () {
   if (vsParam) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   renderHub();
   if (vsGot) setTimeout(() => openVs(0), 300);
+  // 처음 온 사람은 허브를 거치지 않고 오늘의 3판 첫 판을 바로 시작 (닫기·뒤로 가기로 허브에 돌아감)
+  else if (!appState.autoStarted && !appState.lastPlayedDate && (appState.attendDays || 0) === 0 && !hasAnyPlay(appState.days[REAL_TODAY_KEY]) && !(navigator.webdriver && !window.D3_FORCE_AUTOSTART)) { // 자동 검사(webdriver)에서는 D3_FORCE_AUTOSTART일 때만
+    appState.autoStarted = true; saveState();
+    setTimeout(() => openGame(trioFor(REAL_TODAY_KEY)[0]), 250);
+  }
   updateMidnightCountdown();
   setInterval(updateMidnightCountdown, 1000);
   // 홈 화면 설치·오프라인용 서비스 워커 (웹 서버에서 열었을 때만)
@@ -60,7 +74,22 @@ window.onload = function () {
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
   // 브라우저가 저장 공간을 정리할 때 기록이 지워지지 않도록 요청 (지원하는 브라우저만)
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // 다른 탭에서 기록이 바뀌면 다시 읽음 (나중에 저장한 탭이 먼저 끝낸 탭의 기록을 덮지 않게)
+  window.addEventListener('storage', e => {
+    if (e.key !== STORAGE_KEY || !e.newValue) return;
+    try { appState = sanitizeState(JSON.parse(e.newValue)); } catch (err) { return; }
+    if (isHubVisible()) renderHub();
+  });
+  // 잠들었다 깨어난 탭: 저장소에 더 새 기록이 있으면 그걸 읽음 (storage 이벤트를 못 받은 경우)
+  const reloadIfNewer = () => {
+    try {
+      const st = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (st && st.savedAt && st.savedAt > (appState.savedAt || 0)) { appState = sanitizeState(st); if (isHubVisible()) renderHub(); }
+    } catch (err) {}
+  };
+  window.addEventListener('pageshow', reloadIfNewer);
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) reloadIfNewer();
     if (!document.hidden) checkDayRollover();
   });
 };

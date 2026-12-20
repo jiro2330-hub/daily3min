@@ -1,5 +1,5 @@
 /* =========================================================================
-   데일리 챌린지 — 🖼️ 노노그램 (보너스 퍼즐 · 매일 13종 기록과 별개)
+   퍼즐 도장깨기 — 🖼️ 노노그램 (보너스 퍼즐 · 매일 13종 기록과 별개)
    줄마다 적힌 숫자만큼 연속으로 칸을 칠해 숨은 그림을 완성.
    하루 3판(5×5·8×8·10×10), 날짜 시드로 생성하고 '줄 단위 논리만으로 끝까지 풀리는' 판만 출제
    (= 답이 하나뿐이고 찍지 않아도 풀림).
@@ -268,7 +268,7 @@ function showNonoResult(k, res) {
     icon: '🖼️',
     title: `노노그램 ${Z.label} 완성! ${fmtClock(res.timeSec)}`,
     subtitle: `실수 ${res.mistakes} · 힌트 ${res.hints}${perfect ? ' · 완벽한 풀이 🏅' : ''}`,
-    shareText: `🖼️ 데일리 챌린지 노노그램 ${meta.episodeStr}\n${Z.label} ${fmtClock(res.timeSec)}${perfect ? ' · 실수 0' : ''}\n\n숨은 그림, 너는 몇 분 만에 찾을까? 🎨\n👉 ${GAME_URL}`
+    shareText: `🖼️ 퍼즐 도장깨기 노노그램 ${meta.episodeStr}\n${Z.label} ${fmtClock(res.timeSec)}${perfect ? ' · 실수 0' : ''}\n\n숨은 그림, 너는 몇 분 만에 찾을까? 🎨${SHARE_TAIL}`
   });
 }
 // 끌어서 칠하기 (손가락·펜·마우스)

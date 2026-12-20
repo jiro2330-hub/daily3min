@@ -1,4 +1,4 @@
-/* 데일리 챌린지 — 허브·게임 목록·기록·랭킹·대결·설정·통계
+/* 퍼즐 도장깨기 — 허브·게임 목록·기록·랭킹·대결·설정·통계
    (index.html에서 나눈 파일: core → hub → classic → init 순서로 읽음) */
 /* =========================================================================
    4. THEME, SOUND, NAVIGATION & COMMON UI
@@ -40,6 +40,10 @@ let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
   document.getElementById('toast-msg').textContent = msg;
+  // 창(모달)이 떠 있으면 아래쪽 버튼을 가리지 않도록 화면 위쪽에 띄움
+  const modalOpen = Boolean(document.querySelector('[id^="modal-"]:not(.hidden)'));
+  el.style.top = modalOpen ? 'calc(env(safe-area-inset-top, 0px) + 72px)' : '';
+  el.style.bottom = modalOpen ? 'auto' : '';
   el.classList.remove('opacity-0', 'translate-y-2');
   el.classList.add('opacity-100', 'translate-y-0');
   clearTimeout(toastTimer);
@@ -104,6 +108,7 @@ function goHub() {
   stopAllTimers();
   if (practice) {
     practice = null;
+    if (pendingRollover) applyRollover(pendingRollover);
     renderHub();
     switchScreen('screen-main');
     switchHubTab('today', true);
@@ -366,26 +371,19 @@ function openNextGame() {
   if (next) openGame(next.key); else openHubShareModal();
 }
 
-/* ---------- 올클리어 기준 (설정에서 바꿈) ---------- */
-const CLEAR_RULES = {
-  trio: { name: '오늘의 3판', desc: '맞춤법·두뇌·공간 3판을 풀면 오늘 완료 (약 5분)' },
-  all: { name: '13종 모두', desc: '모든 게임을 풀어야 올클리어' },
-  core: { name: '두뇌 5종 + 공간 4종', desc: '두뇌 퍼즐은 모두, 공간 지각은 8종 중 4종 이상' },
-  seven: { name: '아무 게임 7종', desc: '13종 중 아무거나 7종을 풀면 올클리어' }
-};
+/* ---------- 오늘의 목표 (두 단계) ----------
+   ① 오늘 완료: 오늘의 3판(맞춤법·두뇌·공간)을 풀면 — 연속 기록·'오늘 완료' 집계 기준
+   ② 오늘 완주: 13종 도장을 모두 깨면 — 앱의 최종 목표 */
+const CLEAR_RULES = { trio: { name: '오늘의 3판', desc: '맞춤법·두뇌·공간 3판을 풀면 오늘 완료 (약 5분)' } };
 function clearInfo(d) {
-  const rule = CLEAR_RULES[appState.clearRule] ? appState.clearRule : 'all';
-  const done = countDone(d);
-  if (rule === 'trio') { const n = trioDone(d, activeDateKey); return { rule, target: 3, progress: n, ok: n >= 3 }; }
-  const has = g => Boolean(d && d[g.key]);
-  const brain = GAMES.filter(g => g.group === 'brain' && has(g)).length, brainAll = GAMES.filter(g => g.group === 'brain').length;
-  const space = GAMES.filter(g => g.group === 'space' && has(g)).length;
-  let target, progress;
-  if (rule === 'core') { target = brainAll + 4; progress = brain + Math.min(space, 4); }
-  else if (rule === 'seven') { target = 7; progress = Math.min(done, 7); }
-  else { target = GAME_KEYS.length; progress = done; }
-  return { rule, target, progress, ok: progress >= target };
+  const n = trioDone(d, activeDateKey);
+  return { rule: 'trio', target: 3, progress: n, ok: n >= 3 };
 }
+function fullInfo(d) {
+  const n = countDone(d);
+  return { done: n, total: GAME_KEYS.length, ok: n >= GAME_KEYS.length };
+}
+function fullClearDays() { return Object.values(appState.days || {}).filter(d => d && GAME_KEYS.every(k => d[k])).length; }
 
 /* ---------- 경험치·레벨 ---------- */
 function levelInfo(xp) {
@@ -480,23 +478,8 @@ function renderSettings() {
   const fs = appState.fontScale || 'm';
   document.getElementById('set-font').innerHTML = [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(([k, n]) =>
     `<button onclick="setFontScale('${k}')" class="tactile ${fs === k ? 'on' : ''}"><span class="font-extrabold ${k === 'm' ? 'text-[0.8125rem]' : k === 'l' ? 'text-[0.9375rem]' : 'text-[1.0625rem]'}">가 ${n}</span></button>`).join('');
-  const cr = CLEAR_RULES[appState.clearRule] ? appState.clearRule : 'all';
-  document.getElementById('set-rule').innerHTML = Object.entries(CLEAR_RULES).map(([k, r]) =>
-    `<button onclick="setClearRule('${k}')" class="tactile w-full text-left rounded-2xl px-3.5 py-2.5 border-2 ${cr === k ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15' : 'border-slate-200 dark:border-slate-700'}">
-      <div class="text-[0.875rem] font-extrabold">${cr === k ? '✅ ' : ''}${r.name}</div><div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">${r.desc}</div></button>`).join('');
 }
 function setFontScale(k) { appState.fontScale = k; applyPreferences(); saveState(); renderSettings(); Sound.click(); }
-function setClearRule(k) {
-  appState.clearRule = k;
-  // 바꾼 기준으로 오늘 올클리어가 되면 바로 기록
-  const d = getDayData(REAL_TODAY_KEY);
-  if (clearInfo(d).ok && !d.allClearRecorded && activeDateKey === REAL_TODAY_KEY) {
-    d.allClearRecorded = true;
-    appState.allClearCount = (appState.allClearCount || 0) + 1;
-    unlockBadge('all_clear');
-  }
-  saveState(); renderSettings(); renderHub(); Sound.click();
-}
 
 /* ---------- 무한 연습 ---------- */
 // 최근 14일 평균 점수가 낮은 게임 3개
@@ -565,11 +548,10 @@ function practiceAgain() {
 
 /* ---------- 일일 랭킹 ----------
    게임마다 '정답률 100%로 모든 문제를 푼 시간'으로 하루 순위를 매김.
-   지금은 서버가 없어서 Ranking 안의 두 함수가 이 기기에만 저장하고, 다른 사람 기록은 예시로 만듦.
+   지금은 서버가 없어서 Ranking 안의 두 함수가 이 기기에만 저장하고, 내 기록만 보여 줌(다른 사람 기록을 지어내지 않음).
    서버(Supabase 등)를 붙일 때는 Ranking.submit / Ranking.fetch 두 개만 바꾸면 됨. */
 const RANK_BOARDS = () => GAMES.flatMap(g => g.key === 'sudoku' ? SDK_ORDER.map(k => `sudoku:${k}`) : [g.key]);
 const RANK_BASE = { brainy: 250, 'sudoku:easy': 320, 'sudoku:normal': 560, 'sudoku:hard': 900, 'sudoku:var': 800, pattern: 120, number: 70, weekend: 420, 'nono:s': 45, 'nono:m': 150, 'nono:l': 320, 'maze:s': 25, 'maze:m': 55, 'maze:l': 110, quiz: 30, rotate: 70, rotate3d: 95, fold: 85, cube: 80, blocks: 65, view: 80, mirror: 55, pieces: 90 };
-const RANK_NAMES = ['번뜩여우', '퍼즐곰', '스도쿠장인', '새벽두뇌', '공간천재', '수학하는고래', '아침퍼즐', '두뇌근육', '느긋한판다', '빛의속도', '생각하는갈대', '도형마스터', '맞춤법요정', '계산기형', '종이학', '큐브러버', '반짝별', '논리왕', '조용한천재', '커피한잔', '출근길퍼즐', '점심두뇌', '밤도깨비', '귤까는중', '무지개', '고양이집사', '산책러', '책벌레', '토끼발', '바람개비', '구름빵', '단풍잎', '초코칩', '하늘색', '달토끼', '별헤는밤', '퍼즐조각', '머리회전', '순발력', '집중모드'];
 // ▼ 진짜 랭킹 서버(Supabase): 프로젝트 주소와 공개(anon) 키를 넣으면 예시 대신 실제 기록을 씀. 설정 방법은 tools/supabase_ranking.sql
 const RANK_SERVER = window.D3_RANK_SERVER || { url: '', key: '' };
 const Ranking = {
@@ -802,9 +784,37 @@ function saveNickname(ev) {
 
 
 /* ---------- 기록 백업·복원 ---------- */
-function copyBackup() {
+// 백업 코드: 다시 쓰지 않는 기록(끝내지 못한 진행·랭킹 전송 상태 등)을 빼고 압축해 짧게 만듦
+function backupPayload() {
+  const st = JSON.parse(JSON.stringify(appState));
+  const today = REAL_TODAY_KEY;
+  Object.entries(st.days || {}).forEach(([dk, d]) => {
+    if (dk !== today) d.progress = {};
+    GAME_KEYS.forEach(g => { const r = d[g]; if (r && dk !== today) ['picks', 'log', 'refs'].forEach(f => delete r[f]); });
+  });
+  delete st.hasPass; delete st.dayEndShown; delete st.visits; delete st.weekendProg;
+  if (st.rank) st.rank = { id: st.rank.id, nickname: st.rank.nickname, mine: st.rank.mine && st.rank.mine[today] ? { [today]: st.rank.mine[today] } : {} };
+  return JSON.stringify(st);
+}
+const bytesToB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64ToBytes = str => { const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/')); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
+async function streamBytes(u8, stream) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function makeBackupCode() {
+  const json = backupPayload();
+  if (typeof CompressionStream === 'function') {
+    try { return 'D3B2:' + bytesToB64(await streamBytes(new TextEncoder().encode(json), new CompressionStream('deflate-raw'))); } catch (e) {}
+  }
+  return 'D3B1:' + b64e(json);
+}
+async function parseBackupCode(raw) {
+  if (raw.startsWith('D3B1:')) return JSON.parse(b64d(raw.slice(5)));
+  if (raw.startsWith('D3B2:') && typeof DecompressionStream !== 'function') throw new Error('unsupported');
+  if (raw.startsWith('D3B2:')) return JSON.parse(new TextDecoder().decode(await streamBytes(b64ToBytes(raw.slice(5)), new DecompressionStream('deflate-raw'))));
+  throw 0;
+}
+async function copyBackup() {
   saveState();
-  const code = 'D3B1:' + b64e(JSON.stringify(appState));
+  const code = await makeBackupCode();
   copyToClipboard(code);
   // 복사가 막힌 환경(일부 앱 안 브라우저)에서도 길게 눌러 복사할 수 있게 코드를 화면에도 보여 줌
   const view = document.getElementById('backup-view');
@@ -817,23 +827,32 @@ function toggleRestore() {
   document.getElementById('restore-btn').textContent = '이 코드로 복원 (지금 기록을 덮어씀)';
   document.getElementById('restore-box').classList.toggle('hidden');
 }
-function restoreBackup() {
-  const raw = document.getElementById('restore-input').value.trim();
+let restoreArmedCode = '', restoreBusy = false;
+async function restoreBackup() {
+  if (restoreBusy) return;
+  const raw = document.getElementById('restore-input').value.replace(/\s+/g, '');
   let data;
+  restoreBusy = true;
   try {
-    if (!raw.startsWith('D3B1:')) throw 0;
-    data = JSON.parse(b64d(raw.slice(5)));
-    if (!data || typeof data.days !== 'object') throw 0;
-  } catch (e) { showToast('백업 코드가 올바르지 않아요'); return; }
-  if (!restoreArmed) {
-    restoreArmed = true;
+    data = await parseBackupCode(raw);
+    if (!isObj(data) || !isObj(data.days)) throw 0;
+    data = sanitizeState(data);
+  } catch (e) {
+    restoreBusy = false;
+    showToast(e && e.message === 'unsupported' ? '이 기기에서는 이 백업 코드를 열 수 없어요. 앱을 최신으로 업데이트해 주세요' : '백업 코드가 올바르지 않아요');
+    return;
+  }
+  restoreBusy = false;
+  // 확인 문구를 본 그 코드일 때만 덮어씀 (확인 뒤 코드를 바꿔 넣으면 다시 확인)
+  if (!restoreArmed || restoreArmedCode !== raw) {
+    restoreArmed = true; restoreArmedCode = raw;
     document.getElementById('restore-btn').textContent = `기록 ${Object.keys(data.days).length}일치로 덮어쓸까요? 한 번 더 누르세요`;
     return;
   }
-  appState = Object.assign(defaultState(), data);
+  restoreArmed = false; restoreArmedCode = '';
+  appState = data;
   appState.hasPass = false; // 결제 권한은 백업 코드로 옮기지 않음 (인앱결제 구매 내역으로만 다시 확인)
   saveState();
-  restoreArmed = false;
   document.getElementById('restore-box').classList.add('hidden');
   document.getElementById('restore-input').value = '';
   refreshStreak();
@@ -921,7 +940,7 @@ function openVs(idx = 0) {
     <div class="grid grid-cols-2 gap-2 mt-3">
       ${future ? '<div class="col-span-2 text-center text-[0.75rem] text-slate-500">아직 열리지 않은 회차예요</div>'
         : `<button onclick="playVs()" class="tactile py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-sm">${isToday ? '▶ 오늘 문제 풀기' : '▶ 그 회차 풀기'}</button>
-           <button onclick="shareVs('${ch.d}')" class="tactile py-3 rounded-2xl bg-[#FEE500] text-[#191919] font-extrabold text-sm">⚔️ 내 기록 보내기</button>`}
+           <button onclick="shareVs('${ch.d}')" class="vs-only tactile py-3 rounded-2xl bg-[#FEE500] text-[#191919] font-extrabold text-sm">⚔️ 내 기록 보내기</button>`}
     </div>`;
   document.getElementById('modal-vs').classList.remove('hidden');
 }
@@ -934,12 +953,13 @@ function playVs() {
   else handleArchiveClick(ch.d);
 }
 async function shareVs(dateKey = REAL_TODAY_KEY) {
+  if (!GAME_URL) { showToast('도전장은 곧 열려요'); return; }
   Sound.click();
   if (!rankStore().nickname) { askNickname(); showToast('닉네임을 정하면 도전장에 이름이 들어가요'); return; }
   const recs = vsRecordOf(dateKey);
   if (!Object.keys(recs).length) { showToast('먼저 1개 이상 풀어야 도전장을 보낼 수 있어요'); return; }
   const meta = getDateMeta(dateKey);
-  const text = `⚔️ ${rankStore().nickname}의 도전장! 데일리 챌린지 ${meta.episodeStr}\n나는 ${Object.keys(recs).length}종을 풀었어. 같은 문제로 붙어 보자!\n👉 ${vsLink(dateKey)}`;
+  const text = `⚔️ ${rankStore().nickname}의 도전장! 퍼즐 도장깨기 ${meta.episodeStr}\n나는 ${Object.keys(recs).length}종을 풀었어. 같은 문제로 붙어 보자!\n👉 ${vsLink(dateKey)}`;
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   copyToClipboard(text);
 }
@@ -959,6 +979,7 @@ function renderRecords() {
       </div>
       <p class="text-[0.75rem] tc-weak mt-2.5 leading-snug">7일 연속마다 보호권을 1장 받아요(최대 ${SHIELD_MAX}장). 하루를 놓치면 자동으로 써서 연속 기록을 지켜 줘요.</p>
     </div>
+    ${stampBoardHtml(REAL_TODAY_KEY.slice(0, 7))}
     <div class="rec-card">
       <div class="flex items-center justify-between"><p class="rec-kicker">레벨</p><span class="text-[0.75rem] font-bold tc-weak">누적 ${appState.xp || 0} XP</span></div>
       <p class="text-[1.375rem] font-black mt-0.5">Lv.${lv.level}</p>
@@ -969,7 +990,7 @@ function renderRecords() {
       <button onclick="openRanking()" class="tactile rec-row"><span>🏆</span><span class="flex-1">오늘의 랭킹</span><span class="tc-weak">›</span></button>
       <button onclick="openStatsModal()" class="tactile rec-row"><span>📊</span><span class="flex-1">통계 · 배지 · 주간 리포트</span><span class="tc-weak">›</span></button>
       <button onclick="if (activeDateKey !== REAL_TODAY_KEY) { activeDateKey = REAL_TODAY_KEY; renderHub(); } openHubShareModal()" class="tactile rec-row"><span>📋</span><span class="flex-1">오늘 성적표 공유</span><span class="tc-weak">›</span></button>
-      <button onclick="shareVs(REAL_TODAY_KEY)" class="tactile rec-row"><span>⚔️</span><span class="flex-1">친구에게 도전장 보내기</span><span class="tc-weak">›</span></button>
+      <button onclick="shareVs(REAL_TODAY_KEY)" class="vs-only tactile rec-row"><span>⚔️</span><span class="flex-1">친구에게 도전장 보내기</span><span class="tc-weak">›</span></button>
     </div>`;
 }
 
@@ -992,6 +1013,51 @@ function trioScore(t, dateKey) {
 function trioShareLines(t, dateKey) {
   return trioFor(dateKey).map(k => `${GAME_BY_KEY[k].icon} ${gridOf(k, t[k])}`);
 }
+
+/* ---------- 이달의 도장판 (오늘의 3판을 끝낸 날마다 도장 1개, 한 달에 22개면 완성) ----------
+   그날 직접 끝낸 날만 진한 도장. 지난 회차(아카이브)로 나중에 채운 날은 흐린 도장으로만 보이고 완성 개수에는 안 들어감
+   (아카이브는 광고·결제로 열 수 있으므로 돈으로 기록을 메우지 못하게) */
+const STAMP_GOAL = 22;
+const STAMP_THEMES = ['새해 해돋이', '눈꽃 언덕', '봄바람 들판', '벚꽃 길', '초록 숲', '여름 바다', '반딧불 밤', '해바라기 밭', '가을 하늘', '단풍 산', '낙엽 거리', '겨울 마을'];
+function stampOf(dk) {
+  const d = appState.days[dk];
+  if (!d || trioDone(d, dk) < 3) return null;
+  const sc = trioScore(d, dk);
+  return { live: Boolean(d.stampLive || d.allClearRecorded), tier: sc >= 90 ? 's' : sc >= 70 ? 'a' : 'b', score: sc };
+}
+function stampMonthInfo(ym) {
+  const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
+  const days = [];
+  let live = 0, any = 0;
+  for (let i = 1; i <= last; i++) {
+    const dk = `${ym}-${String(i).padStart(2, '0')}`, st = stampOf(dk);
+    if (st) { any++; if (st.live) live++; }
+    days.push({ dk, day: i, st, wd: new Date(y, m - 1, i).getDay() });
+  }
+  return { ym, y, m, days, live, any, done: live >= STAMP_GOAL, theme: STAMP_THEMES[m - 1] };
+}
+function stampBoardHtml(ym) {
+  const info = stampMonthInfo(ym);
+  const pad = info.days[0].wd;
+  const cells = Array(pad).fill('<span></span>').concat(info.days.map(x => {
+    const cls = x.st ? `stamp on ${x.st.tier}${x.st.live ? '' : ' faint'}` : `stamp${x.dk === REAL_TODAY_KEY ? ' today' : ''}${x.dk > REAL_TODAY_KEY ? ' future' : ''}`;
+    return `<span class="${cls}" title="${x.dk}">${x.st ? '✓' : x.day}</span>`;
+  })).join('');
+  return `<div class="rec-card">
+      <div class="flex items-center justify-between"><p class="rec-kicker">이달의 도장판 · ${info.m}월 ${info.theme}</p><span class="text-[0.75rem] font-extrabold ${info.done ? 'tc-ok' : 'tc-weak'}">${info.done ? '완성!' : `${info.live} / ${STAMP_GOAL}`}</span></div>
+      <div class="stamp-grid mt-2.5">${cells}</div>
+      <p class="stamp-legend mt-2"><span class="stamp-key s"></span>90점 이상 <span class="stamp-key a"></span>70점 이상 <span class="stamp-key b"></span>그 밖</p>
+      <p class="text-[0.75rem] tc-weak mt-1.5 leading-snug">오늘의 3판을 끝낸 날마다 도장이 찍혀요. 한 달에 ${STAMP_GOAL}개 모으면 이달의 도장판 완성이에요. 지난 회차로 나중에 푼 날은 흐린 도장이에요.</p>
+    </div>`;
+}
+// 7일 카드: 연속 기록이 7일마다 보호권 1장
+function weekCardHtml() {
+  const s = appState.streak || 0, filled = s ? ((s - 1) % 7) + 1 : 0, sh = appState.shields || 0;
+  const dots = [...Array(7).keys()].map(i => `<span class="wk-dot ${i < filled ? 'on' : ''}"></span>`).join('');
+  const msg = `🔥 ${s}일째 · ` + (filled === 7 ? (appState.shieldGotOn === REAL_TODAY_KEY ? '7일 연속! 보호권 1장을 받았어요' : '보호권은 이미 가득해요')
+    : sh >= SHIELD_MAX ? '보호권이 가득해요' : `${7 - filled}일 더 이어 가면 보호권 1장`);
+  return `<div class="wk-row">${dots}</div><p class="wk-msg">${msg}</p>`;
+}
 function maybeShowDayEnd() {
   if (window.D3_NO_DAYEND || activeDateKey !== REAL_TODAY_KEY || practice) return; // D3_NO_DAYEND: 자동 검사용
   const t = getDayData(REAL_TODAY_KEY);
@@ -1008,10 +1074,24 @@ function maybeShowDayEnd() {
   const ys = yt && trioDone(yt, yk) === 3 ? trioScore(yt, yk) : null;
   document.getElementById('de-compare').textContent = ys == null ? '' : score > ys ? `어제보다 ${score - ys}점 올랐어요` : score < ys ? `어제는 ${ys}점이었어요` : '어제와 같아요';
   document.getElementById('de-grid').textContent = trioShareLines(t, REAL_TODAY_KEY).join('\n');
-  document.getElementById('de-streak').textContent = `🔥 ${appState.streak}일째 이어 가고 있어요`;
+  fillDayEndExtras();
   const tm = new Date(); tm.setDate(tm.getDate() + 1);
   document.getElementById('de-tomorrow').innerHTML = trioFor(formatDateKey(tm)).map(k => `<span class="de-next">${GAME_BY_KEY[k].icon}</span>`).join('');
   setTimeout(() => { Sound.fanfare && Sound.fanfare(); document.getElementById('modal-dayend').classList.remove('hidden'); }, 350);
+}
+function fillDayEndExtras() {
+  document.getElementById('de-streak').innerHTML = weekCardHtml();
+  const info = stampMonthInfo(REAL_TODAY_KEY.slice(0, 7));
+  document.getElementById('de-stamp').innerHTML = info.done ? `<b>이달의 도장판 완성!</b> 도장 ${info.live}개` : `오늘 도장을 찍었어요 · 이달 <b>${info.live} / ${STAMP_GOAL}</b>`;
+}
+// 화면 검사용: 오늘의 끝 창을 내용이 가장 많은 상태로 띄움 (기록은 바꾸지 않음)
+function openDayEndPreview() {
+  document.getElementById('de-score').textContent = 100;
+  document.getElementById('de-compare').textContent = '어제보다 12점 올랐어요';
+  document.getElementById('de-grid').textContent = ['📝 🟩🟩🟩🟨🟥', '💡 🟩🟨🟩🟩🟥', '🧊 🟩🟩🟩🟩🟩'].join('\n');
+  fillDayEndExtras();
+  document.getElementById('de-tomorrow').innerHTML = trioFor(REAL_TODAY_KEY).map(k => `<span class="de-next">${GAME_BY_KEY[k].icon}</span>`).join('');
+  document.getElementById('modal-dayend').classList.remove('hidden');
 }
 function closeDayEnd() { document.getElementById('modal-dayend').classList.add('hidden'); }
 
@@ -1059,7 +1139,7 @@ function renderHubVs() {
   const canSend = !practice && countDone(getDayData(activeDateKey)) > 0;
   if (!list.length && !canSend) { box.className = 'hidden'; box.innerHTML = ''; return; }
   box.className = 'mt-3 space-y-2';
-  box.innerHTML = (canSend ? `<button onclick="shareVs(activeDateKey)" class="tactile w-full rounded-2xl px-4 py-2.5 bg-white/80 dark:bg-slate-800/80 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-300 font-extrabold text-[0.8125rem] shadow-sm">⚔️ 친구에게 도전장 보내기 (내 ${countDone(getDayData(activeDateKey))}종 기록)</button>` : '') + list.map(c => { const { w, l } = vsTally(c); return `<button onclick="openVs(${c.i})" class="tactile w-full flex items-center justify-between rounded-2xl px-4 py-3 bg-gradient-to-r from-rose-500 to-fuchsia-500 text-white shadow-lg"><span class="text-[0.8125rem] font-extrabold truncate">⚔️ ${esc(c.n)}님과 대결 중</span><span class="text-[0.9375rem] font-black">${w} : ${l} ›</span></button>`; }).join('');
+  box.innerHTML = (canSend && GAME_URL ? `<button onclick="shareVs(activeDateKey)" class="tactile w-full rounded-2xl px-4 py-2.5 bg-white/80 dark:bg-slate-800/80 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-300 font-extrabold text-[0.8125rem] shadow-sm">⚔️ 친구에게 도전장 보내기 (내 ${countDone(getDayData(activeDateKey))}종 기록)</button>` : '') + list.map(c => { const { w, l } = vsTally(c); return `<button onclick="openVs(${c.i})" class="tactile w-full flex items-center justify-between rounded-2xl px-4 py-3 bg-gradient-to-r from-rose-500 to-fuchsia-500 text-white shadow-lg"><span class="text-[0.8125rem] font-extrabold truncate">⚔️ ${esc(c.n)}님과 대결 중</span><span class="text-[0.9375rem] font-black">${w} : ${l} ›</span></button>`; }).join('');
 }
 
 function calcBrainTier(dayData) {
@@ -1114,11 +1194,16 @@ function renderHub() {
   document.getElementById('hub-ring-num').textContent = tDone;
   document.getElementById('hub-ring-total').textContent = '/ 3';
   document.getElementById('hub-hero').classList.toggle('allclear', ci.ok);
-  document.getElementById('hub-progress-msg').textContent = tDone >= 3 ? '오늘의 3판을 다 풀었어요' : tDone ? `3판 중 ${3 - tDone}판 남았어요` : '오늘의 3판, 약 5분이면 돼요';
-  // 올클리어 기준이 3판이 아닌 사용자(예전 설정)에게는 그 기준 진행도 한 줄로
+  const wd = new Date(`${activeDateKey}T00:00:00`).getDay();
+  const hardDay = trioKeys.includes('number') && (wd === 0 || wd === 6); // 주말 타겟 넘버는 최상 난이도
+  document.getElementById('hub-progress-msg').textContent = tDone >= 3 ? '오늘의 3판을 다 풀었어요' : tDone ? `3판 중 ${3 - tDone}판 남았어요` : hardDay ? '오늘은 어려운 날이에요 · 천천히 풀어도 돼요' : '오늘의 3판, 약 5분이면 돼요';
+  // 최종 목표: 13종 도장을 모두 깨면 오늘 완주
+  const fi = fullInfo(t);
   const note = document.getElementById('hub-rule-note');
-  if (ci.rule !== 'trio') { note.textContent = `올클리어 기준(${CLEAR_RULES[ci.rule].name}) ${ci.progress}/${ci.target}${ci.ok ? ' · 달성' : ''}`; note.classList.remove('hidden'); }
-  else note.classList.add('hidden');
+  note.innerHTML = fi.ok ? '🏅 <b>오늘 완주!</b> 13종 도장을 모두 깼어요'
+    : `도장 <b>${fi.done}/${fi.total}</b> · 모두 깨면 <b>오늘 완주</b>예요`;
+  note.classList.remove('hidden');
+  note.classList.toggle('full', fi.ok);
   const lv = levelInfo(appState.xp || 0);
   document.getElementById('hub-level').textContent = `Lv.${lv.level}`;
   document.getElementById('hub-xp-bar').style.width = `${Math.round((lv.cur / lv.need) * 100)}%`;
@@ -1288,13 +1373,16 @@ function checkDayRollover() {
   if (k === REAL_TODAY_KEY) return;
   const oldKey = REAL_TODAY_KEY;
   REAL_TODAY_KEY = k;
-  refreshStreak();
+  // 게임 중이면 허브로 돌아올 때 전환. 연속 기록 판정도 그때 함 —
+  // 자정 전에 시작한 게임을 자정 뒤에 끝내도 시작한 날 출석으로 치기 위해
   if (isHubVisible()) applyRollover(oldKey);
-  else pendingRollover = oldKey; // 게임 중이면 허브로 돌아올 때 전환
+  else if (!pendingRollover) pendingRollover = oldKey;
 }
 
 function applyRollover(oldKey) {
   pendingRollover = null;
+  refreshStreak();
+  recordVisit();
   if (activeDateKey === oldKey) activeDateKey = REAL_TODAY_KEY;
   renderHub();
   if (!document.getElementById('tab-archive').classList.contains('hidden')) renderArchiveList();
@@ -1324,7 +1412,7 @@ function openStatsModal() {
   document.getElementById('stat-total-cleared').textContent = appState.totalCleared || 0;
   document.getElementById('stat-streak').textContent = appState.streak || 0;
   document.getElementById('stat-best-streak').textContent = appState.bestStreak || 0;
-  document.getElementById('stat-allclear').textContent = appState.allClearCount || 0;
+  document.getElementById('stat-allclear').textContent = fullClearDays();
 
   renderPersonalStats();
 
@@ -1473,7 +1561,7 @@ let currentShareText = '';
 
 function openResultModal({ icon, title, subtitle, trivia = '', shareText, showQuizRetry = false, cardContext, review = null }) {
   document.getElementById('res-again-btn').classList.toggle('hidden', !practice);
-  document.getElementById('res-vs-btn').classList.toggle('hidden', Boolean(practice) || currentGameKey === 'weekend' || ['nonogram', 'maze', 'memory'].includes(currentGameKey));
+  document.getElementById('res-vs-btn').classList.toggle('hidden', !GAME_URL || Boolean(practice) || currentGameKey === 'weekend' || ['nonogram', 'maze', 'memory'].includes(currentGameKey));
   renderResultRank();
   const rv = document.getElementById('res-review-btn');
   rv.classList.toggle('hidden', !review);
@@ -1489,7 +1577,7 @@ function openResultModal({ icon, title, subtitle, trivia = '', shareText, showQu
     triviaEl.classList.add('hidden');
   }
   // 화면 미리보기에는 주소 줄을 숨김 (복사되는 텍스트에는 포함)
-  document.getElementById('res-share-preview').textContent = shareText.replace(`\n👉 ${GAME_URL}`, '');
+  document.getElementById('res-share-preview').textContent = shareText.replace(`${SHARE_TAIL}`, '');
   document.getElementById('res-retry-ad-btn').classList.toggle('hidden', !showQuizRetry);
 
   currentShareText = shareText;
@@ -1521,19 +1609,16 @@ function openHubShareModal() {
 
   const lines = GAMES.map((g, k) => `${k + 1}. ${g.icon} ${g.name}: ${t[g.key] ? g.share(t[g.key]) : '⬜ 미도전'}`);
   const tier = calcBrainTier(t);
-  const header = allClear
-    ? `🏆 데일리 챌린지 ${meta.episodeStr} 올클리어!`
-    : `🧠 데일리 챌린지 ${meta.episodeStr} (${doneCount}/${total})`;
 
   // 워들처럼: 오늘의 3판 칸 + 시간·연속 기록, 그 밖에 푼 게임 수 한 줄
   const trioK = trioFor(activeDateKey), tN = trioDone(t, activeDateKey);
   const tSec = trioK.reduce((a, k) => a + (t[k] ? parseFloat(t[k].timeSec) || 0 : 0), 0);
   const extra = GAMES.filter(g => t[g.key] && !trioK.includes(g.key)).length;
-  const shareText = `데일리 챌린지 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${extra ? `\n+ 더 풀기 ${extra}종` : ''}\n👉 ${GAME_URL}`;
+  const shareText = `퍼즐 도장깨기 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${doneCount >= total ? `\n🏅 13종 완주` : extra ? `\n+ 도장 ${extra}개 더` : ''}${SHARE_TAIL}`;
 
   openResultModal({
-    icon: allClear ? '🏆' : '📋',
-    title: `오늘의 성적표 · 3판 ${tN}/3${extra ? ` + ${extra}종` : ''}`,
+    icon: doneCount >= total ? '🏅' : allClear ? '🏆' : '📋',
+    title: doneCount >= total ? '오늘의 성적표 · 13종 완주' : `오늘의 성적표 · 3판 ${tN}/3${extra ? ` + ${extra}종` : ''}`,
     subtitle: `${meta.displayDate} · ${tier.label}`,
     shareText,
     cardContext: { mode: 'hub', meta, dayData: t, tier }
@@ -1579,7 +1664,7 @@ async function openImageShareModal() {
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 46px Pretendard, sans-serif';
-  ctx.fillText('데일리 챌린지 성적표', 72, 172);
+  ctx.fillText('퍼즐 도장깨기 성적표', 72, 172);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 24px Pretendard, sans-serif';
@@ -1621,7 +1706,7 @@ async function openImageShareModal() {
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '700 22px Pretendard, sans-serif';
-  ctx.fillText('나보다 잘할 수 있어? 데일리 챌린지에서 도전해 봐!', 72, H - 90);
+  ctx.fillText('나보다 잘할 수 있어? 퍼즐 도장깨기에서 도전해 봐!', 72, H - 90);
 
   const dataUrl = canvas.toDataURL('image/png');
   document.getElementById('share-card-img').src = dataUrl;
@@ -1642,7 +1727,7 @@ async function downloadShareCard() {
     if (blob && navigator.canShare) {
       const file = new File([blob], fileName, { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: '데일리 챌린지 성적표' });
+        await navigator.share({ files: [file], title: '퍼즐 도장깨기 성적표' });
         showToast('성적표 이미지를 공유했어요! 🖼️');
         return;
       }
@@ -1664,5 +1749,6 @@ function openGame(type) {
   const t = getDayData(activeDateKey);
   if (t[type] && !t.progress[type] && !g.alwaysOpen) { g.show(t[type]); return; }
   currentGameKey = type;
+  liveStartKey = activeDateKey === REAL_TODAY_KEY && !practice ? activeDateKey : null; // 오늘 회차를 연 날 (자정을 넘겨 끝내도 출석 인정)
   withHelp(type, () => g.open());
 }

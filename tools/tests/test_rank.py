@@ -102,7 +102,8 @@ async def main():
         # 스도쿠 변형판: 풀면 sudoku:var 랭킹
         await E("activeDateKey = REAL_TODAY_KEY; goHub(); openGame('sudoku'); switchSudokuLevel('var')")
         st = await E("({v: sudokuState.level.variant, note: document.getElementById('sudoku-var-note').textContent, deco: document.querySelectorAll('.sdk-diag, .sdk-even').length})")
-        check('스도쿠 변형판(대각선/짝수 칸) 표시', st['v'] in ('diag', 'even') and '스도쿠' in st['note'] and st['deco'] > 0, st)
+        st['killer'] = await E("document.querySelectorAll('.sdk-cage, [class*=\"sdk-k\"]').length")
+        check('스도쿠 변형판(킬러/대각선/짝수 칸) 표시', st['v'] in ('diag', 'even', 'killer') and '스도쿠' in st['note'] and (st['deco'] > 0 or st['v'] == 'killer'), st)
         await E("for (let i=0;i<81;i++){ if (sudokuState.values[i] !== sudokuState.solution[i] && !sudokuState.finished){ selectSudokuCell(i); inputSudoku(sudokuState.solution[i]); } }")
         await page.wait_for_timeout(700)
         check('변형판 완성 → 기록·랭킹(sudoku:var)', await E("Boolean(appState.days[REAL_TODAY_KEY].sudoku.levels.var) && Boolean(appState.rank.mine[REAL_TODAY_KEY]['sudoku:var'])"))

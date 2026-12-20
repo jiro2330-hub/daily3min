@@ -1,4 +1,4 @@
-/* 데일리 챌린지 — 기본: 날짜·저장·시드·출제표
+/* 퍼즐 도장깨기 — 기본: 날짜·저장·시드·출제표
    (index.html에서 나눈 파일: core → hub → classic → init 순서로 읽음) */
 /* =========================================================================
    1. PROCEDURAL WEB AUDIO API SOUND ENGINE & HAPTICS
@@ -141,7 +141,9 @@ const MONEY = Object.assign({ ads: false, pass: false }, window.D3_MONEY || {});
 if (typeof window.D3_SHOW_REWARDED_AD !== 'function') MONEY.ads = false;
 if (typeof window.D3_BUY_PASS !== 'function') MONEY.pass = false;
 // 공유 링크: 토스 빌드에서는 토스 공유 링크(getTossShareLink)로 바꿈
-const GAME_URL = window.D3_SHARE_URL || 'https://jiro2330-hub.github.io/daily3min/';
+// 토스 빌드(window.D3_TOSS)에서 공유 링크가 없으면 외부 주소(github.io)를 절대 내보내지 않음 — 앱인토스 외부 링크 금지
+const GAME_URL = window.D3_SHARE_URL || (window.D3_TOSS ? '' : 'https://jiro2330-hub.github.io/daily3min/');
+const SHARE_TAIL = GAME_URL ? `\n👉 ${GAME_URL}` : '';
 const BASE_DATE = new Date(2026, 11, 4); // #001 기준일 (2026-12-04, 공개일)
 // ⚠️ 출제 순서를 결정하는 값입니다. 출시 후에는 절대 바꾸지 마세요 (바꾸면 모든 회차의 문제가 바뀝니다).
 const SEED_SALT = 'd3m-2026';
@@ -158,6 +160,23 @@ function yesterdayKey() {
   const d = new Date();
   d.setDate(d.getDate() - 1);
   return formatDateKey(d);
+}
+function prevDayKey(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return formatDateKey(new Date(y, m - 1, d - 1));
+}
+// 출석으로 칠 날짜: 오늘 회차, 또는 자정 전에 시작해 자정 뒤에 끝낸 회차(게임 중 날짜가 바뀐 경우)
+let liveStartKey = null; // 오늘 회차 게임을 연 날짜 (openGame에서 정함)
+function attendKeyFor(dateKey) {
+  if (dateKey === REAL_TODAY_KEY) return dateKey;
+  // 어제 자정 전에 연 바로 그 게임을 자정 뒤에 끝낸 경우만 (며칠 묵힌 게임·자정 뒤에 새로 연 게임은 아님)
+  if (pendingRollover && dateKey === pendingRollover && liveStartKey === dateKey && dateKey === prevDayKey(REAL_TODAY_KEY)) return dateKey;
+  return null;
+}
+function recordVisit() {
+  appState.visits = Array.isArray(appState.visits) ? appState.visits : [];
+  if (!appState.firstOpen) appState.firstOpen = REAL_TODAY_KEY;
+  if (appState.visits[appState.visits.length - 1] !== REAL_TODAY_KEY) { appState.visits.push(REAL_TODAY_KEY); appState.visits = appState.visits.slice(-120); saveState(); }
 }
 function dayIndexOf(dateKey) {
   const [y, m, d] = dateKey.split('-').map(Number);
@@ -254,9 +273,21 @@ function pickDaily(name, pool, count = 1, exclude = [], opts = {}) {
   // 무한 연습: 덱 순서 대신 연습 번호로 섞은 순서에서 뽑음 (기록용 덱과 무관)
   const order = practice ? seededShuffle([...Array(size).keys()], rngFor('practice', name, practice.seed)) : null;
   if (practice) slot = 0;
+  // newFirst: 새 묶음이 열린 뒤 첫 바퀴는 새로 들어온 문제부터 (예전 문제가 바로 다시 나오는 것 방지)
+  let nfDeck = null;
+  if (opts.newFirst && epochKey && !practice) {
+    const k = `nf|${deckName}|${size}`;
+    if (!deckCache[k]) {
+      const nw = [], old = [];
+      eligible.forEach((pi, pos) => (pool[pi].since === epochKey ? nw : old).push(pos));
+      const rng = rngFor('deck-nf', deckName, size);
+      deckCache[k] = seededShuffle(nw, rng).concat(seededShuffle(old, rng));
+    }
+    nfDeck = deckCache[k];
+  }
   const limit = slot + stride + size * 2;
   while (out.length < count && slot < limit) {
-    const i = eligible[order ? order[slot % size] : deckItem(deckName, size, slot)];
+    const i = eligible[order ? order[slot % size] : nfDeck && slot >= 0 && slot < size ? nfDeck[slot] : deckItem(deckName, size, slot)];
     const k = opts.keyFn ? opts.keyFn(pool[i]) : null;
     if (!out.includes(i) && !ex.has(i) && !(k !== null && usedKeys.has(k))) {
       out.push(i);
@@ -267,6 +298,7 @@ function pickDaily(name, pool, count = 1, exclude = [], opts = {}) {
   return out;
 }
 
+const SHIELD_MAX = 2; // 연속 기록 보호권 최대 장수
 function defaultState() {
   return {
     streak: 0,
@@ -285,12 +317,65 @@ function defaultState() {
   };
 }
 
+// 저장값 모양 검사: 깨진 값(null·문자열·배열 등)은 기본값으로 바로잡아 앱이 멈추지 않게 함 (불러오기·백업 복원 공통)
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function sanitizeState(data) {
+  const st = defaultState();
+  if (!isObj(data)) return st;
+  Object.assign(st, data);
+  ['streak', 'bestStreak', 'totalCleared', 'totalPlayed', 'allClearCount', 'seedOffset'].forEach(k => {
+    const n = Number(st[k]); st[k] = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  });
+  ['attendDays', 'xp', 'shields', 'practiceCount'].forEach(k => {
+    if (st[k] == null) return; const n = Number(st[k]); st[k] = Number.isFinite(n) && n >= 0 ? n : 0;
+  });
+  if (st.shields > SHIELD_MAX) st.shields = SHIELD_MAX;
+  ['badges', 'unlockedArchives', 'visits', 'shieldLog'].forEach(k => {
+    if (st[k] == null) return; st[k] = Array.isArray(st[k]) ? st[k].filter(x => typeof x === 'string') : [];
+  });
+  if (!Array.isArray(st.badges)) st.badges = [];
+  if (!Array.isArray(st.unlockedArchives)) st.unlockedArchives = [];
+  ['weekend', 'weekendProg', 'rank', 'maze', 'nonogram', 'memory', 'dayEndShown', 'stamps'].forEach(k => {
+    if (st[k] != null && !isObj(st[k])) delete st[k];
+  });
+  if (st.rank && !isObj(st.rank.mine)) st.rank.mine = {};
+  if (!(typeof st.lastPlayedDate === 'string' && DATE_RE.test(st.lastPlayedDate)) || st.lastPlayedDate > todayKey()) st.lastPlayedDate = null; // 미래 날짜(시계 오류)는 지움
+  if (st.challenges != null && !Array.isArray(st.challenges)) delete st.challenges;
+  if (st.seenHelp != null && !isObj(st.seenHelp)) delete st.seenHelp;
+  if (!['system', 'light', 'dark'].includes(st.theme)) st.theme = 'system';
+  const days = isObj(st.days) ? st.days : {};
+  st.days = {};
+  Object.entries(days).forEach(([dk, d]) => {
+    if (!DATE_RE.test(dk) || !isObj(d)) return;
+    if (!isObj(d.progress)) d.progress = {};
+    Object.keys(d.progress).forEach(g => { if (!isObj(d.progress[g])) delete d.progress[g]; });
+    GAME_KEYS.forEach(g => { if (d[g] != null && !isObj(d[g])) delete d[g]; });
+    if (d.hintUsed != null && !isObj(d.hintUsed)) delete d.hintUsed;
+    st.days[dk] = d;
+  });
+  return st;
+}
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+    if (raw) return sanitizeState(JSON.parse(raw));
   } catch (e) {}
   return defaultState();
+}
+// 오래된 날짜 정리: 끝내지 못한 진행 기록 등 다시 쓰지 않는 것만 지움 (결과·점수는 남김)
+// deep=true(저장 공간 부족)면 지난 풀이의 '내가 고른 답' 같은 세부 기록도 지움
+function compactOld(keepDays, deep) {
+  const cut = formatDateKey(new Date(Date.now() - keepDays * 86400000));
+  let changed = false;
+  Object.entries(appState.days || {}).forEach(([dk, d]) => {
+    if (dk >= cut) return;
+    if (d.progress && Object.keys(d.progress).length) { d.progress = {}; changed = true; }
+    if (deep) GAME_KEYS.forEach(g => { const r = d[g]; if (r) ['picks', 'log', 'refs', 'results'].forEach(f => { if (r[f] !== undefined) { delete r[f]; changed = true; } }); });
+  });
+  if (appState.dayEndShown) Object.keys(appState.dayEndShown).forEach(k => { if (k < cut) { delete appState.dayEndShown[k]; changed = true; } });
+  if (appState.weekendProg) Object.keys(appState.weekendProg).forEach(k => { if (k < cut) { delete appState.weekendProg[k]; changed = true; } });
+  return changed;
 }
 
 let appState = loadState();
@@ -302,8 +387,18 @@ let pendingUnlockDateKey = null;
 let pendingRollover = null; // 게임 중 자정이 지나면 허브로 돌아올 때 적용
 let currentShareContext = null; // { mode: 'hub' | 'single', ... }
 
+let saveFailNoticed = false;
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+  appState.savedAt = Date.now(); // 다른 탭·잠들었던 탭이 더 새 기록을 덮지 않게 비교용
+  const write = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  try { write(); return true; } catch (e) {}
+  // 저장 공간이 가득 찼으면 오래된 세부 기록을 줄이고 다시 저장
+  try { compactOld(30, true); write(); return true; } catch (e) {}
+  if (!saveFailNoticed && typeof showToast === 'function') {
+    saveFailNoticed = true;
+    showToast('저장 공간이 부족해 기록을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요');
+  }
+  return false;
 }
 
 let practice = null; // { key, seed, box } — 무한 연습 중일 때만
@@ -334,9 +429,24 @@ function hasAnyPlay(dayData) {
 }
 
 /* --- 진행 중 상태(이어하기) 저장: 나갔다 들어와도 처음부터 다시 풀 수 없음 --- */
-function getProgress(game) { return getDayData().progress[game] || null; }
-function setProgress(game, data) { getDayData().progress[game] = data; saveState(); }
-function clearProgress(game) { delete getDayData().progress[game]; }
+// 주말 마스터는 토·일이 같은 문제라 날짜가 아니라 '그 주 토요일' 키 아래에 따로 저장
+let weekendActiveKey = null; // startWeekend에서 정함 — 일요일 자정을 넘겨 끝내도 같은 주로 기록
+function weekendStore() {
+  appState.weekendProg = appState.weekendProg && typeof appState.weekendProg === 'object' ? appState.weekendProg : {};
+  return appState.weekendProg;
+}
+function getProgress(game) {
+  if (game === 'weekend' && !practice) return (weekendActiveKey && weekendStore()[weekendActiveKey]) || null;
+  return getDayData().progress[game] || null;
+}
+function setProgress(game, data) {
+  if (game === 'weekend' && !practice) { if (weekendActiveKey) weekendStore()[weekendActiveKey] = data; saveState(); return; }
+  getDayData().progress[game] = data; saveState();
+}
+function clearProgress(game) {
+  if (game === 'weekend' && !practice) { if (weekendActiveKey) delete weekendStore()[weekendActiveKey]; return; }
+  delete getDayData().progress[game];
+}
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -344,12 +454,12 @@ function esc(s) {
 
 // 마지막 플레이가 어제·오늘이 아니면 연속 출석을 0으로 되돌림.
 // 단, 연속 기록 보호권(7일 연속마다 1장, 최대 2장)이 빠진 날 수만큼 있으면 자동으로 써서 기록을 지킴
-const SHIELD_MAX = 2;
 function daysBetween(a, b) { // 날짜 키 a → b 사이 일 수
   const p = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
   return Math.round((p(b) - p(a)) / 86400000);
 }
 function refreshStreak() {
+  if (appState.lastPlayedDate && appState.lastPlayedDate > REAL_TODAY_KEY) { appState.lastPlayedDate = null; appState.streak = 0; saveState(); } // 시계가 틀렸던 기록
   if (appState.lastPlayedDate && appState.lastPlayedDate !== REAL_TODAY_KEY && appState.lastPlayedDate !== yesterdayKey()) {
     const missed = daysBetween(appState.lastPlayedDate, REAL_TODAY_KEY) - 1; // 어제까지 빠진 날 수
     const shields = appState.shields || 0;
@@ -376,8 +486,8 @@ const BADGE_DEFS = [
   { id: 'nono_all', icon: '🖼️', name: '그림 완성가', desc: '하루에 노노그램 3판 모두 완성' },
   { id: 'weekend_master', icon: '🏅', name: '주말 마스터', desc: '주말 공간 마스터 8문제 모두 정답' },
   { id: 'first_step', icon: '👣', name: '첫 발걸음', desc: '첫 퍼즐 1개 클리어' },
-  { id: 'all_clear', icon: '🏆', name: '올클리어 마스터', desc: '하루 올클리어 기준 달성 (기본: 오늘의 3판)' },
-  { id: 'all13', icon: '👑', name: '13종 정복', desc: '하루에 13종 퍼즐을 모두 풀기' },
+  { id: 'all_clear', icon: '🏆', name: '오늘 완료', desc: '오늘의 3판을 모두 풀기' },
+  { id: 'all13', icon: '👑', name: '첫 완주', desc: '하루에 13종 도장을 모두 깨기' },
   { id: 'no_hint', icon: '🧠', name: '노힌트 천재', desc: '힌트 없이 스도쿠 완성' },
   { id: 'speedrunner', icon: '⚡', name: '스피드러너', desc: '숫자조합 15초 이내 클리어' },
   { id: 'streak_3', icon: '🔥', name: '3일 연속 출석', desc: '3일 연속 챌린지 참여' },
@@ -388,7 +498,13 @@ const BADGE_DEFS = [
   { id: 'level_10', icon: '🌟', name: '레벨 10 달성', desc: '경험치를 모아 Lv.10' },
   { id: 'brainy_perfect', icon: '💡', name: '번뜩 천재', desc: '번뜩 사고력 5문제 모두 한 번에 정답' },
   { id: 'sudoku_hard', icon: '👑', name: '스도쿠 상급자', desc: '스도쿠 상(어려움) 완성' },
-  { id: 'space_all', icon: '📐', name: '공간 지각 마스터', desc: '하루에 공간 지각 8종 모두 완료' }
+  { id: 'space_all', icon: '📐', name: '공간 지각 마스터', desc: '하루에 공간 지각 8종 모두 완료' },
+  // 오래 하는 사람을 위한 목표
+  { id: 'stamp_month', icon: '🗓️', name: '이달의 도장판', desc: '한 달에 오늘의 3판 도장 22개 모으기' },
+  { id: 'attend_30', icon: '🌱', name: '출석 30일', desc: '누적 30일 출석' },
+  { id: 'attend_100', icon: '🌳', name: '출석 100일', desc: '누적 100일 출석' },
+  { id: 'full_10', icon: '🏅', name: '완주 10번', desc: '13종 도장을 모두 깬 날 10번' },
+  { id: 'streak_100', icon: '💯', name: '백일 개근', desc: '100일 연속 참여' }
 ];
 
 function unlockBadge(id) {
@@ -425,18 +541,23 @@ function recordGameCompletion(gameKey, resultObj, opts = {}) {
 
   if (!prev) {
     appState.totalPlayed = (appState.totalPlayed || 0) + 1;
-    if (activeDateKey === REAL_TODAY_KEY && appState.lastPlayedDate !== REAL_TODAY_KEY) {
-      appState.streak = appState.lastPlayedDate === yesterdayKey() ? appState.streak + 1 : 1;
+    const attendKey = attendKeyFor(activeDateKey);
+    if (attendKey && appState.lastPlayedDate !== attendKey && !(appState.lastPlayedDate && appState.lastPlayedDate > attendKey)) {
+      appState.streak = appState.lastPlayedDate === prevDayKey(attendKey) ? appState.streak + 1 : 1;
       appState.bestStreak = Math.max(appState.bestStreak || 0, appState.streak);
-      appState.lastPlayedDate = REAL_TODAY_KEY;
+      appState.lastPlayedDate = attendKey;
       appState.attendDays = (appState.attendDays || 0) + 1;
       if (appState.streak % 7 === 0 && (appState.shields || 0) < SHIELD_MAX) {
         appState.shields = (appState.shields || 0) + 1;
+        appState.shieldGotOn = attendKey;
         setTimeout(() => showToast(`${appState.streak}일 연속! 연속 기록 보호권을 1장 받았어요`), 1800);
       }
       if (appState.streak >= 3) unlockBadge('streak_3');
       if (appState.streak >= 7) unlockBadge('streak_7');
       if (appState.streak >= 30) unlockBadge('streak_30');
+      if (appState.streak >= 100) unlockBadge('streak_100');
+      if (appState.attendDays >= 30) unlockBadge('attend_30');
+      if (appState.attendDays >= 100) unlockBadge('attend_100');
     }
   }
   if (won && !prevWon) {
@@ -453,13 +574,22 @@ function recordGameCompletion(gameKey, resultObj, opts = {}) {
   if (gameKey === 'brainy' && resultObj.total && resultObj.firstTry === resultObj.total) unlockBadge('brainy_perfect');
   if (gameKey === 'sudoku' && resultObj.levels && resultObj.levels.hard) unlockBadge('sudoku_hard');
   if (GAMES.filter(g => g.group === 'space').every(g => dayData[g.key])) unlockBadge('space_all');
-  if (GAME_KEYS.every(k => dayData[k])) unlockBadge('all13');
+  if (GAME_KEYS.every(k => dayData[k])) {
+    unlockBadge('all13');
+    if (!dayData.fullClearShown && attendKeyFor(activeDateKey)) { // 오늘 완주 순간 (하루 한 번)
+      dayData.fullClearShown = true;
+      if (fullClearDays() >= 10) unlockBadge('full_10');
+      setTimeout(() => showToast('🏅 오늘 완주! 13종 도장을 모두 깼어요'), 900);
+    }
+  }
   if (!prev) addXp(gameXp(gameKey, resultObj));
 
-  if (clearInfo(dayData).ok && !dayData.allClearRecorded && activeDateKey === REAL_TODAY_KEY) { // 올클리어 집계는 그날 당일만
+  if (clearInfo(dayData).ok && !dayData.allClearRecorded && attendKeyFor(activeDateKey)) { // 올클리어 집계는 그날 당일만(자정을 넘겨 끝낸 경우 포함)
     dayData.allClearRecorded = true;
+    dayData.stampLive = true; // 그날 직접 찍은 도장 (아카이브로 나중에 푼 날은 흐린 도장 — 이달의 도장판 완성에 넣지 않음)
     appState.allClearCount = (appState.allClearCount || 0) + 1;
     unlockBadge('all_clear');
+    if (typeof stampMonthInfo === 'function' && stampMonthInfo(activeDateKey.slice(0, 7)).live >= STAMP_GOAL) unlockBadge('stamp_month');
     Sound.fanfare();
     Confetti.fire(110);
   } else if (won) {

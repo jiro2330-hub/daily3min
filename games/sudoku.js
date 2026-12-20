@@ -1,5 +1,5 @@
 /* =========================================================================
-   데일리 챌린지 — 스도쿠 9×9
+   퍼즐 도장깨기 — 스도쿠 9×9
    날짜 시드로 완성판을 만들고, 풀이가 하나뿐일 때만 칸을 지워 문제를 만들어요.
    하루 3판: 하(쉬움)·중(보통)·상(어려움)을 골라서 풀고, 세 판 모두 풀 수 있음.
    한 판이라도 완성하면 허브에서 '완료'로 쳐요.
@@ -80,7 +80,15 @@ function sudokuCount(grid, limit = 2, opt = null) {
 }
 
 // 완성판 만들기 (숫자 순서를 시드로 섞은 백트래킹)
-function sudokuFill(rng, diag = false) {
+// cap: 되돌아가기(백트래킹) 횟수 상한. 넘으면 처음부터 다시 채움(난수는 이어서 씀) — 대각선판이 가끔 1~2초 걸리던 것 방지
+function sudokuFill(rng, diag = false, cap = 0) {
+  if (cap) {
+    for (let t = 0; t < 200; t++) { const g = sudokuFillOnce(rng, diag, cap); if (g) return g; }
+  }
+  return sudokuFillOnce(rng, diag, 0);
+}
+function sudokuFillOnce(rng, diag, cap) {
+  let steps = 0;
   const g = new Array(81).fill(0);
   const ok = (i, v) => {
     const r = Math.floor(i / 9), c = i % 9;
@@ -91,15 +99,18 @@ function sudokuFill(rng, diag = false) {
     for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) if (g[(br + dr) * 9 + bc + dc] === v) return false;
     return true;
   };
-  (function rec(i) {
+  const done = (function rec(i) {
     if (i === 81) return true;
+    if (cap && ++steps > cap) return false;
     for (const v of seededShuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng)) {
-      if (ok(i, v)) { g[i] = v; if (rec(i + 1)) return true; g[i] = 0; }
+      if (ok(i, v)) { g[i] = v; if (rec(i + 1)) return true; g[i] = 0; if (cap && steps > cap) return false; }
     }
     return false;
   })(0);
-  return g;
+  return done || !cap ? g : null;
 }
+// 이 날짜부터 대각선판을 상한 있는 방식으로 만듦 (그 전 회차는 예전 방식 그대로 → 지난 문제 불변)
+const SDK_FAST_SINCE = '2026-12-24';
 
 function sudokuVariantFor(seedKey) {
   const r = rngFor('sudoku-var', seedKey)();
@@ -151,7 +162,8 @@ function generateSudoku(seedKey, levelKey) {
     level = { ...level, clues: V.clues, variant: vk, vname: V.name, rule: V.rule };
     opt = { diag: vk === 'diag' };
   }
-  const solution = sudokuFill(rng, Boolean(opt && opt.diag));
+  const sk = String(seedKey), fast = !/^\d{4}-\d{2}-\d{2}/.test(sk) || sk.slice(0, 10) >= SDK_FAST_SINCE;
+  const solution = sudokuFill(rng, Boolean(opt && opt.diag), opt && opt.diag && fast ? 4000 : 0);
   if (opt && level.variant === 'killer') opt.cages = sudokuCages(rng, solution);
   if (opt && level.variant === 'even') {
     // 짝수 칸 표시: 짝수가 들어간 칸 중 일부(약 3분의 2)를 회색 동그라미로
@@ -481,7 +493,7 @@ function showSudokuResultModal(levelKey) {
     title: `스도쿠 ${levelKey === 'var' ? SDK_VARIANTS[sudokuVariantFor(meta.seedKey)].name : SDK_LEVELS[levelKey].short} 완성! ${fmtClock(res.timeSec)}`,
     subtitle: `${SDK_LEVELS[levelKey].label} · 실수 ${res.mistakes} · 힌트 ${res.hints} · ${grade}` +
       (left.length ? ` · 남은 단계: ${left.join('·')} (허브에서 스도쿠를 다시 누르면 이어서 도전)` : ' · 4판 모두 완주!'),
-    shareText: `🧮 데일리 챌린지 스도쿠 ${meta.episodeStr}\n${sudokuShareLine(getDayData(activeDateKey).sudoku)}\n🏆 ${grade}\n\n오늘 스도쿠 상 단계, 몇 분 만에 풀 수 있어? ⏱\n👉 ${GAME_URL}`
+    shareText: `🧮 퍼즐 도장깨기 스도쿠 ${meta.episodeStr}\n${sudokuShareLine(getDayData(activeDateKey).sudoku)}\n🏆 ${grade}\n\n오늘 스도쿠 상 단계, 몇 분 만에 풀 수 있어? ⏱${SHARE_TAIL}`
   });
 }
 

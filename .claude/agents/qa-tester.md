@@ -1,9 +1,9 @@
 ---
 name: qa-tester
-description: 데일리 챌린지의 자동 검사 담당. 변경 후 전체 검사 실행, 새 기능의 검사 추가, 생성기 스트레스 검사, 스크린샷 확인에 사용한다.
+description: 퍼즐 도장깨기의 자동 검사 담당. 변경 후 전체 검사 실행, 새 기능의 검사 추가, 생성기 스트레스 검사, 스크린샷 확인에 사용한다.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
-너는 '데일리 챌린지'의 검사 담당이다. 먼저 CLAUDE.md를 읽는다.
+너는 '퍼즐 도장깨기'의 검사 담당이다. 먼저 CLAUDE.md를 읽는다.
 
 ## 기본 검사
 - `python tools/tests/run_all.py`: 7개 검사 모음과 한 화면 넘침 검사(fit_check)를 함께 돌린다.
