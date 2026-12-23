@@ -421,11 +421,32 @@ function getDayData(dateKey = activeDateKey) {
   if (!appState.days[dateKey].progress) appState.days[dateKey].progress = {};
   return appState.days[dateKey];
 }
-function countDone(dayData) {
-  return dayData ? GAME_KEYS.filter(k => Boolean(dayData[k])).length : 0;
+/* ---------- 하루 도장 7개 (2026-12-26 회차부터) ----------
+   번뜩 사고력·도형 추리·타겟 넘버·스도쿠 + 공간 지각 3개. 공간 지각 8종은 비슷한 것끼리 4묶음으로 나눠
+   날마다 한 묶음이 쉬고, 묶음 안에서는 날마다 번갈아 나옴. 맞춤법·상식과 나머지 공간 지각은 '더 풀기'(도장 밖).
+   그 전 회차는 13종 그대로 (문제는 바꾸지 않고, 어떤 게임이 도장인지만 정함) */
+const DAILY7_SINCE = '2026-12-26';
+const DAILY7_BRAIN = ['brainy', 'pattern', 'number', 'sudoku'];
+const SPACE_GROUPS = [['rotate', 'rotate3d'], ['fold', 'mirror'], ['blocks', 'view'], ['cube', 'pieces']];
+const dailyKeyCache = {};
+function isDaily7(dateKey) { return Boolean(dateKey) && dateKey >= DAILY7_SINCE; }
+function dailySpaceFor(dateKey) {
+  const i = Math.max(0, dayIndexOf(dateKey) - dayIndexOf(DAILY7_SINCE));
+  const rest = i % 4, turn = Math.floor(i / 4);
+  return SPACE_GROUPS.filter((g, gi) => gi !== rest).map(g => g[turn % g.length]);
 }
+function dailyKeysFor(dateKey = activeDateKey) {
+  if (!isDaily7(dateKey)) return GAME_KEYS;
+  if (!dailyKeyCache[dateKey]) dailyKeyCache[dateKey] = DAILY7_BRAIN.concat(dailySpaceFor(dateKey));
+  return dailyKeyCache[dateKey];
+}
+// 그날 도장(완주 대상) 중 푼 개수. 도장 밖(더 풀기)은 세지 않음
+function countDone(dayData, dateKey = activeDateKey) {
+  return dayData ? dailyKeysFor(dateKey).filter(k => Boolean(dayData[k])).length : 0;
+}
+function playedCount(dayData) { return dayData ? GAME_KEYS.filter(k => Boolean(dayData[k])).length : 0; }
 function hasAnyPlay(dayData) {
-  return Boolean(dayData) && (countDone(dayData) > 0 || Object.keys(dayData.progress || {}).length > 0);
+  return Boolean(dayData) && (playedCount(dayData) > 0 || Object.keys(dayData.progress || {}).length > 0);
 }
 
 /* --- 진행 중 상태(이어하기) 저장: 나갔다 들어와도 처음부터 다시 풀 수 없음 --- */
@@ -487,7 +508,7 @@ const BADGE_DEFS = [
   { id: 'weekend_master', icon: '🏅', name: '주말 마스터', desc: '주말 공간 마스터 8문제 모두 정답' },
   { id: 'first_step', icon: '👣', name: '첫 발걸음', desc: '첫 퍼즐 1개 클리어' },
   { id: 'all_clear', icon: '🏆', name: '오늘 완료', desc: '오늘의 3판을 모두 풀기' },
-  { id: 'all13', icon: '👑', name: '첫 완주', desc: '하루에 13종 도장을 모두 깨기' },
+  { id: 'all13', icon: '👑', name: '첫 완주', desc: '하루 도장을 모두 깨기' },
   { id: 'no_hint', icon: '🧠', name: '노힌트 천재', desc: '힌트 없이 스도쿠 완성' },
   { id: 'speedrunner', icon: '⚡', name: '스피드러너', desc: '숫자조합 15초 이내 클리어' },
   { id: 'streak_3', icon: '🔥', name: '3일 연속 출석', desc: '3일 연속 챌린지 참여' },
@@ -503,7 +524,7 @@ const BADGE_DEFS = [
   { id: 'stamp_month', icon: '🗓️', name: '이달의 도장판', desc: '한 달에 오늘의 3판 도장 22개 모으기' },
   { id: 'attend_30', icon: '🌱', name: '출석 30일', desc: '누적 30일 출석' },
   { id: 'attend_100', icon: '🌳', name: '출석 100일', desc: '누적 100일 출석' },
-  { id: 'full_10', icon: '🏅', name: '완주 10번', desc: '13종 도장을 모두 깬 날 10번' },
+  { id: 'full_10', icon: '🏅', name: '완주 10번', desc: '하루 도장을 모두 깬 날 10번' },
   { id: 'streak_100', icon: '💯', name: '백일 개근', desc: '100일 연속 참여' }
 ];
 
@@ -574,12 +595,12 @@ function recordGameCompletion(gameKey, resultObj, opts = {}) {
   if (gameKey === 'brainy' && resultObj.total && resultObj.firstTry === resultObj.total) unlockBadge('brainy_perfect');
   if (gameKey === 'sudoku' && resultObj.levels && resultObj.levels.hard) unlockBadge('sudoku_hard');
   if (GAMES.filter(g => g.group === 'space').every(g => dayData[g.key])) unlockBadge('space_all');
-  if (GAME_KEYS.every(k => dayData[k])) {
+  if (dailyKeysFor(activeDateKey).every(k => dayData[k])) {
     unlockBadge('all13');
     if (!dayData.fullClearShown && attendKeyFor(activeDateKey)) { // 오늘 완주 순간 (하루 한 번)
       dayData.fullClearShown = true;
       if (fullClearDays() >= 10) unlockBadge('full_10');
-      setTimeout(() => showToast('🏅 오늘 완주! 13종 도장을 모두 깼어요'), 900);
+      setTimeout(() => showToast(`🏅 오늘 완주! 도장 ${dailyKeysFor(activeDateKey).length}개를 모두 깼어요`), 900);
     }
   }
   if (!prev) addXp(gameXp(gameKey, resultObj));

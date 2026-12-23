@@ -387,10 +387,16 @@ function pointPool(bank, filter) {
 const TT_POINTS = pointPool(QUIZ_BANK.tt);
 const TT_FILL_SET = new Set(TT_FILL);
 const VOC_POINTS = pointPool(QUIZ_BANK.voc);
+// 2026-12-26부터 문장형(⭕❌·틀린 문장 찾기)에서 빼는 문항: 원문 문장 자체에 띄어쓰기 오류가 있는 것('걸어 갈' → 걸어가다),
+// 높임말(맞춤법 오류가 아니라 '틀린 문장'으로 내면 정답이 흔들림)
+const TT_FIX_FROM = '2026-12-26';
+const TT_BAD_KEYS = new Set(['j13']);
 function itemOfPoint(name, entry, onlyFill) {
   const today = getActiveMeta().dateKey;
   const bank = name.startsWith('voc') ? QUIZ_BANK.voc : QUIZ_BANK.tt;
-  const items = entry.items.filter(i => (!bank[i].since || bank[i].since <= today) && (!onlyFill || TT_FILL_SET.has(i)));
+  const fix = today >= TT_FIX_FROM && bank === QUIZ_BANK.tt;
+  const items = entry.items.filter(i => (!bank[i].since || bank[i].since <= today) && (!onlyFill || TT_FILL_SET.has(i))
+    && !(fix && TT_BAD_KEYS.has(bank[i].key)) && !(fix && onlyFill && bank[i].cat === '말하기 예절'));
   if (!items.length) return null;
   return items[Math.floor(rngFor('qp-item', name, getActiveMeta().seedKey, entry.point)() * items.length)];
 }
@@ -725,6 +731,13 @@ const NUMBER_LEVELS = [
 
 // 요일별 난이도: 월·화 쉬움 / 수·목·금 보통 / 토·일 어려움
 const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+// 허브에 보여 줄 실제 난이도 (2판 계획 NUM2_PLAN 기준 — 예전 numberLevelFor는 1판 전용)
+function numberPlanLabel(dateKey) {
+  if (dateKey < NUM2_SINCE) { const l = numberLevelFor(dateKey); return `4개 숫자로 목표 만들기 · 오늘 ${l.label}`; }
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const p = NUM2_PLAN[new Date(y, m - 1, d).getDay()];
+  return `${p.cards}개 숫자로 목표 만들기 · 오늘 ${p.label}`;
+}
 function numberLevelFor(dateKey) {
   const [y, m, d] = dateKey.split('-').map(Number);
   const wd = new Date(y, m - 1, d).getDay();
@@ -855,6 +868,8 @@ function initNumberGame() {
   const meta = getActiveMeta();
   const p = generateNumberPuzzle(meta.seedKey, meta.dateKey);
   const saved = getProgress('number');
+  numberGiveUpArmed = false;
+  { const gb = document.getElementById('number-giveup-btn'); if (gb) gb.textContent = '정답 보고 넘어가기'; }
   numberState = {
     puzzle: p,
     cards: p.nums.map((n, i) => ({ id: i, val: n })),
@@ -985,6 +1000,26 @@ function resetNumberCards() {
   renderNumberUI();
 }
 
+// 정답 보고 넘어가기: 못 풀어도 도장은 찍히고(실패 표시·0점), 랭킹에는 오르지 않음. 두 번 눌러야 확정
+let numberGiveUpArmed = false;
+function giveUpNumber() {
+  if (numberState.finished) return;
+  const btn = document.getElementById('number-giveup-btn');
+  if (!numberGiveUpArmed) {
+    numberGiveUpArmed = true; Sound.click();
+    if (btn) btn.textContent = '한 번 더 누르면 정답을 보여 줘요 (0점)';
+    setTimeout(() => { numberGiveUpArmed = false; if (btn && !numberState.finished) btn.textContent = '정답 보고 넘어가기'; }, 4000);
+    return;
+  }
+  numberGiveUpArmed = false;
+  numberState.finished = true;
+  clearInterval(numberState.timerId);
+  const ms = Date.now() - numberState.startTime;
+  const res = { won: false, gaveUp: true, timeSec: (ms / 1000).toFixed(1), ms, undos: numberState.undos, target: numberState.puzzle.target, solution: numberState.puzzle.solution, level: numberState.puzzle.level };
+  recordGameCompletion('number', res);
+  showNumberResultModal(res);
+}
+
 function applyNumberAdHint() {
   if (numberState.finished || numberState.hintShown) return;
   numberState.hintShown = true;
@@ -997,7 +1032,17 @@ function applyNumberAdHint() {
 
 function showNumberResultModal(res) {
   const meta = getActiveMeta();
-  const shareText = `🔢 퍼즐 도장깨기 숫자조합 ${meta.episodeStr}\n🎯 목표 [${res.target}] 달성!\n⚡ 기록: ${res.timeSec}초 (되돌리기 ${res.undos}회)\n\n이거 10초 안에 푸는 사람 인정함 👀${SHARE_TAIL}`;
+  if (res.won === false) {
+    openResultModal({
+      icon: '🔢',
+      title: `목표 ${res.target} · 정답을 봤어요`,
+      subtitle: `이번 판은 0점이에요${res.level ? ` · ${res.level}` : ''}. 내일 다시 도전해요`,
+      trivia: res.solution ? `풀이: ${res.solution} = ${res.target}` : '',
+      shareText: `🔢 퍼즐 도장깨기 타겟 넘버 ${meta.episodeStr}\n🎯 목표 [${res.target}] · 오늘은 정답을 봤어요${SHARE_TAIL}`
+    });
+    return;
+  }
+  const shareText = `🔢 퍼즐 도장깨기 타겟 넘버 ${meta.episodeStr}\n🎯 목표 [${res.target}] 달성!\n⚡ 기록: ${res.timeSec}초 (되돌리기 ${res.undos}회)${SHARE_TAIL}`;
   openResultModal({
     icon: '⚡',
     title: `목표 ${res.target} 달성!`,

@@ -218,8 +218,8 @@ async def main():
         await E("goHub()")
         st = await E("({next: nextGameToPlay(getDayData(activeDateKey)), txt: document.getElementById('hub-next-text').textContent})")
         check('다 끝나면 다음 도전 대신 성적표 자랑', st['next'] is None and '성적표' in st['txt'], st)
-        st = await E("(() => { const save = activeDateKey; const fk = formatDateKey(new Date(Date.now() + 4 * 86400000)); activeDateKey = fk; const n = nextGameToPlay(getDayData(fk)); renderHub(); const txt = document.getElementById('hub-next-text').textContent; activeDateKey = save; renderHub(); return {n: n.key, txt}; })()")
-        check('새 날은 오늘의 3판 첫 판(맞춤법)부터', st['n'] == 'quiz' and '시작하기' in st['txt'], st)
+        st = await E("(() => { const save = activeDateKey; const fk = formatDateKey(new Date(Date.now() + 4 * 86400000)); activeDateKey = fk; const n = nextGameToPlay(getDayData(fk)); renderHub(); const txt = document.getElementById('hub-next-text').textContent; activeDateKey = save; renderHub(); return {n: n.key, first: trioFor(fk)[0], txt}; })()")
+        check('새 날은 오늘의 3판 첫 판부터', st['n'] == st['first'] and '시작하기' in st['txt'], st)
 
         # ---- 스도쿠: 메모 강조·완료 숫자 잠금·실수 3번 ----
         await E("activeDateKey = '2026-12-20'; renderHub(); openGame('sudoku')")

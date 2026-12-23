@@ -22,7 +22,7 @@ window.onload = function () {
   if (!appState.stampMig1) {
     const vis = new Set(appState.visits || []);
     Object.entries(appState.days || {}).forEach(([dk, d]) => { if (d && !d.stampLive && trioDone(d, dk) >= 3 && (vis.has(dk) || d.allClearRecorded)) d.stampLive = true; });
-    if (Object.values(appState.days || {}).filter(d => d && GAME_KEYS.every(k => d[k])).length >= 10 && !appState.badges.includes('full_10')) appState.badges.push('full_10');
+    if (fullClearDays() >= 10 && !appState.badges.includes('full_10')) appState.badges.push('full_10');
     appState.stampMig1 = true;
   }
   // 오늘 이미 3판을 끝냈는데(예전 기준 사용자) 도장이 없으면 찍어 줌
@@ -74,6 +74,8 @@ window.onload = function () {
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
   // 브라우저가 저장 공간을 정리할 때 기록이 지워지지 않도록 요청 (지원하는 브라우저만)
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // 터치로 누른 버튼은 곧바로 포커스를 놓음 — 화면을 다시 그릴 때 같은 자리의 새 보기에 강조가 남지 않게
+  document.addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType !== 'mouse') setTimeout(() => b.blur(), 0); }, true);
   // 다른 탭에서 기록이 바뀌면 다시 읽음 (나중에 저장한 탭이 먼저 끝낸 탭의 기록을 덮지 않게)
   window.addEventListener('storage', e => {
     if (e.key !== STORAGE_KEY || !e.newValue) return;

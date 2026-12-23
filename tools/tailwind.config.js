@@ -3,6 +3,8 @@
 module.exports = {
   content: { relative: true, files: ['../index.html', '../games/*.js', '../js/*.js'] },
   darkMode: 'class',
+  // 터치 화면에서는 hover: 효과를 쓰지 않음 — 보기를 누른 뒤 다음 문제의 같은 자리 보기에 테두리가 남던 문제
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       fontFamily: {

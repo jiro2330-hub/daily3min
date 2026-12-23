@@ -110,6 +110,27 @@ async def main():
         await E("openDayEndPreview()")
         txt = await E("document.getElementById('modal-dayend').innerText")
         check('오늘의 끝: 7일 카드·이달 도장 표시', '보호권' in txt and '도장' in txt, txt[:120])
+        # 하루 도장 7개 (12-26 회차부터): 맞춤법 빼고 두뇌 4 + 공간 3, 공간 묶음은 4일에 한 번씩 쉼, 3판에 맞춤법 없음
+        st = await E("""(() => { const out = []; for (let i = 0; i < 8; i++) { const dk = formatDateKey(new Date(2026, 11, 26 + i)); const k = dailyKeysFor(dk); out.push({dk, k, trio: trioFor(dk)}); }
+          const before = dailyKeysFor('2026-12-25').length;
+          return {before, rows: out}; })()""")
+        rows = st['rows']
+        ok7 = all(len(r['k']) == 7 and 'quiz' not in r['k'] and len(set(r['k'])) == 7 for r in rows)
+        trio_ok = all('quiz' not in r['trio'] and all(x in r['k'] for x in r['trio']) for r in rows)
+        mon_num = all(('number' in r['trio']) == (r['dk'] == '2026-12-28') for r in rows)
+        check('12-25까지는 13종, 12-26부터 도장 7개(맞춤법 없음)', st['before'] == 13 and ok7, rows[:2])
+        check('3판은 그날 도장 안에서, 맞춤법 없음, 타겟 넘버는 월요일만', trio_ok and mon_num, [(r['dk'], r['trio']) for r in rows])
+        st = await E("""(() => { activeDateKey = '2026-12-27'; renderHub(); const r = {brain: document.querySelectorAll('#cards-brain .tile').length, space: document.querySelectorAll('#cards-space .tile').length, note: document.getElementById('hub-rule-note').innerText, btn: document.getElementById('space-more-btn').innerText};
+          toggleSpaceMore(); r.open = document.querySelectorAll('#cards-space .tile').length; toggleSpaceMore(); activeDateKey = REAL_TODAY_KEY; renderHub(); return r; })()""")
+        check('허브(12-27): 두뇌 4·공간 3 카드, 도장 n/7, 도장 밖 6개 접힘', st['brain'] == 4 and st['space'] == 3 and '/7' in st['note'] and st['open'] == 9 and '6개' in st['btn'], st)
+        # 타겟 넘버: 정답 보고 넘어가기(두 번 눌러야), 실패 기록·0점·랭킹 제외, 허브 표시는 실제 계획
+        st = await E("""(() => { goHub(); delete getDayData(REAL_TODAY_KEY).number; delete getDayData(REAL_TODAY_KEY).progress.number; openGame('number');
+          giveUpNumber(); const first = Boolean(getDayData(REAL_TODAY_KEY).number); giveUpNumber();
+          const r = getDayData(REAL_TODAY_KEY).number;
+          return {first, won: r && r.won, give: r && r.gaveUp, rank: rankEligible('number', r), score: scoreOf(GAME_BY_KEY.number, r), title: document.getElementById('res-title').textContent,
+            label: numberPlanLabel('2026-12-27'), mon: numberPlanLabel('2026-12-28')}; })()""")
+        check('타겟 넘버 정답 보고 넘어가기: 두 번 눌러야, 0점·실패·랭킹 제외', st['first'] is False and st['won'] is False and st['give'] and st['rank'] is False and st['score'] == 0 and '정답' in st['title'], st)
+        check('허브 타겟 넘버 표시가 실제 난이도(일 분수·월 보통)', '분수' in st['label'] and '보통' in st['mon'] and '4개' in st['mon'], st)
         check('콘솔 오류 없음(2-C)', not errs, errs[:3])
         await ctx.close()
         await b.close()

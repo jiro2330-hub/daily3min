@@ -306,11 +306,11 @@ const GAMES = [
   },
   {
     key: 'number', group: 'brain', icon: '🔢', bg: 'bg-emerald-50 dark:bg-emerald-500/15', name: '타겟 넘버 숫자조합',
-    idle: meta => `4개 숫자로 목표 만들기 · 오늘 ${numberLevelFor(meta.dateKey).label}`,
-    done: r => `${r.timeSec}초 컷 · 목표 ${r.target}`,
-    share: r => `⚡ ${r.timeSec}초`,
+    idle: meta => numberPlanLabel(meta.dateKey),
+    done: r => r.won === false ? `정답을 봤어요 · 목표 ${r.target}` : `${r.timeSec}초 컷 · 목표 ${r.target}`,
+    share: r => r.won === false ? '🟥 정답 봄' : `⚡ ${r.timeSec}초`,
     score: r => (r.won ? (parseFloat(r.timeSec) < 20 ? 1 : parseFloat(r.timeSec) < 60 ? 0.85 : 0.7) : 0),
-    stat: rs => { const t = rs.map(r => parseFloat(r.timeSec)); return `평균 ${(t.reduce((a, b) => a + b, 0) / t.length).toFixed(1)}초 · 최고 ${Math.min(...t).toFixed(1)}초`; },
+    stat: rs => { const t = rs.filter(r => r.won !== false).map(r => parseFloat(r.timeSec)); return t.length ? `평균 ${(t.reduce((a, b) => a + b, 0) / t.length).toFixed(1)}초 · 최고 ${Math.min(...t).toFixed(1)}초` : '아직 푼 기록이 없어요'; },
     show: r => showNumberResultModal(r),
     open: () => { initNumberGame(); switchScreen('screen-number'); }
   },
@@ -350,6 +350,15 @@ const TILE_GRAD = {
 const TRIO_BRAIN = ['brainy', 'pattern', 'number'];
 const TRIO_SPACE = ['rotate', 'rotate3d', 'fold', 'cube', 'blocks', 'view', 'mirror', 'pieces'];
 function trioFor(dateKey) {
+  // 12-26부터: 두뇌 1(번뜩·도형 추리, 타겟 넘버는 쉬운 월요일만) + 그날 도장 공간 지각 2
+  if (isDaily7(dateKey)) {
+    const r = rngFor('trio7', dateKey);
+    const mon = new Date(`${dateKey}T00:00:00`).getDay() === 1;
+    const brain = mon ? 'number' : ['brainy', 'pattern'][Math.floor(r() * 2)];
+    const sp = dailySpaceFor(dateKey).slice();
+    const a = sp.splice(Math.floor(r() * sp.length), 1)[0], b = sp[Math.floor(r() * sp.length)];
+    return [brain, a, b];
+  }
   const r = rngFor('trio', dateKey);
   return ['quiz', TRIO_BRAIN[Math.floor(r() * TRIO_BRAIN.length)], TRIO_SPACE[Math.floor(r() * TRIO_SPACE.length)]];
 }
@@ -380,10 +389,10 @@ function clearInfo(d) {
   return { rule: 'trio', target: 3, progress: n, ok: n >= 3 };
 }
 function fullInfo(d) {
-  const n = countDone(d);
-  return { done: n, total: GAME_KEYS.length, ok: n >= GAME_KEYS.length };
+  const keys = dailyKeysFor(activeDateKey), n = countDone(d, activeDateKey);
+  return { done: n, total: keys.length, ok: n >= keys.length };
 }
-function fullClearDays() { return Object.values(appState.days || {}).filter(d => d && GAME_KEYS.every(k => d[k])).length; }
+function fullClearDays() { return Object.entries(appState.days || {}).filter(([dk, d]) => d && dailyKeysFor(dk).every(k => d[k])).length; }
 
 /* ---------- 경험치·레벨 ---------- */
 function levelInfo(xp) {
@@ -1003,7 +1012,7 @@ function gridOf(key, r) {
   return r.won === false ? '🟥' : '🟩';
 }
 function trioStatus(k, r) {
-  if (k === 'number') return `${r.timeSec}초`;
+  if (k === 'number') return r.won === false ? '정답 봄' : `${r.timeSec}초`;
   return r.score != null ? `${r.score}/${r.total || (k === 'pattern' ? 3 : 5)}` : '완료';
 }
 function trioScore(t, dateKey) {
@@ -1200,7 +1209,7 @@ function renderHub() {
   // 최종 목표: 13종 도장을 모두 깨면 오늘 완주
   const fi = fullInfo(t);
   const note = document.getElementById('hub-rule-note');
-  note.innerHTML = fi.ok ? '🏅 <b>오늘 완주!</b> 13종 도장을 모두 깼어요'
+  note.innerHTML = fi.ok ? `🏅 <b>오늘 완주!</b> 도장 ${fi.total}개를 모두 깼어요`
     : `도장 <b>${fi.done}/${fi.total}</b> · 모두 깨면 <b>오늘 완주</b>예요`;
   note.classList.remove('hidden');
   note.classList.toggle('full', fi.ok);
@@ -1234,7 +1243,8 @@ function renderHub() {
     const sub = showProg ? '진행 중 · 눌러서 이어 풀기' : (r ? g.done(r) : g.idle(meta));
     const chip = inProg ? '<span class="chip tc-chip">이어 하기</span>'
       : r ? (r.won === false ? '<span class="chip tc-chip-bad">실패</span>' : '<span class="chip tc-chip-ok">✓ 완료</span>')
-        : trioKeys.includes(g.key) ? '<span class="chip tc-chip">오늘의 3판</span>' : '';
+        : trioKeys.includes(g.key) ? '<span class="chip tc-chip">오늘의 3판</span>'
+        : isDaily7(activeDateKey) && !dailyKeysFor(activeDateKey).includes(g.key) ? '<span class="chip tc-chip-mute">도장 밖</span>' : '';
     const p = prog[g.key];
     let dots = '';
     const dotRow = (n, total, cls) => `<div class="flex gap-1 mt-auto">${[...Array(total).keys()].map(i => `<span class="h-1.5 flex-1 rounded-full ${i < n ? cls : 'tc-track'}"></span>`).join('')}</div>`;
@@ -1256,11 +1266,26 @@ function renderHub() {
   // 한 게임을 다 푼 카드는 뒤로, 공간 지각은 처음엔 4개만
   const rank = g => t[g.key] ? 3 : trioKeys.includes(g.key) ? 0 : isInProgress(g, prog) ? 1 : 2; // 3판 → 하던 것 → 안 한 것 → 다 푼 것
   const order = list => list.map((g, i) => [g, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
-  document.getElementById('cards-brain').innerHTML = order(grp('brain')).map(cardHtml).join('');
-  const sp = order(grp('space'));
-  document.getElementById('cards-space').innerHTML = (spaceMore ? sp : sp.slice(0, 4)).map(cardHtml).join('');
   const moreBtn = document.getElementById('space-more-btn');
-  moreBtn.textContent = spaceMore ? '접기' : `공간 지각 ${sp.length - 4}개 더 보기`;
+  if (isDaily7(activeDateKey)) {
+    // 하루 도장 7개: 두뇌 4 + 공간 3. 맞춤법·상식과 나머지 공간 지각은 '도장 밖'으로 접어 둠
+    const daily = dailyKeysFor(activeDateKey);
+    const br = order(GAMES.filter(g => daily.includes(g.key) && g.group === 'brain'));
+    const spd = order(GAMES.filter(g => daily.includes(g.key) && g.group === 'space'));
+    const extra = order(GAMES.filter(g => !daily.includes(g.key)));
+    document.getElementById('sec-brain-count').textContent = `${br.filter(g => t[g.key]).length}/${br.length}`;
+    document.getElementById('sec-space-count').textContent = `${spd.filter(g => t[g.key]).length}/${spd.length}`;
+    document.getElementById('sec-space-note').textContent = '오늘의 도장 3개';
+    document.getElementById('cards-brain').innerHTML = br.map(cardHtml).join('');
+    document.getElementById('cards-space').innerHTML = spd.map(cardHtml).join('') + (spaceMore ? `<p class="col-span-2 text-[0.75rem] font-extrabold tc-weak px-1 mt-3">도장 밖 퍼즐 · 하고 싶을 때만</p>` + extra.map(cardHtml).join('') : '');
+    moreBtn.textContent = spaceMore ? '접기' : `도장 밖 퍼즐 ${extra.length}개 더 보기 (맞춤법·상식 등)`;
+  } else {
+    document.getElementById('sec-space-note').textContent = '쉬움 → 어려움 5문제씩';
+    document.getElementById('cards-brain').innerHTML = order(grp('brain')).map(cardHtml).join('');
+    const sp = order(grp('space'));
+    document.getElementById('cards-space').innerHTML = (spaceMore ? sp : sp.slice(0, 4)).map(cardHtml).join('');
+    moreBtn.textContent = spaceMore ? '접기' : `공간 지각 ${sp.length - 4}개 더 보기`;
+  }
   renderBonusCards();
 }
 
@@ -1278,21 +1303,21 @@ function renderArchiveList() {
     const key = formatDateKey(d);
     const meta = getDateMeta(key);
     if (meta.preLaunch) continue;
-    const doneCount = countDone(appState.days[key]);
+    const doneCount = countDone(appState.days[key], key), dayTotal = dailyKeysFor(key).length;
     const unlocked = isArchiveUnlocked(key);
 
     items.push(`
       <div onclick="handleArchiveClick('${key}')" class="tactile cursor-pointer bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between shadow-sm">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl ${unlocked ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400'} flex items-center justify-center text-xl">
-            ${unlocked ? (doneCount === GAME_KEYS.length ? '🏆' : '🔓') : '🔒'}
+            ${unlocked ? (doneCount === dayTotal ? '🏆' : '🔓') : '🔒'}
           </div>
           <div>
             <div class="flex items-center gap-1.5">
               <span class="font-extrabold text-sm">${meta.episodeStr} 회차</span>
               <span class="text-[0.75rem] text-slate-400">${meta.dateKey}</span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${unlocked ? `${doneCount} / ${GAME_KEYS.length} 완료` : (MONEY.ads ? '광고를 보면 무료로 열려요' : '잠겨 있어요')}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${unlocked ? `도장 ${doneCount} / ${dayTotal}` : (MONEY.ads ? '광고를 보면 무료로 열려요' : '잠겨 있어요')}</p>
           </div>
         </div>
         <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${unlocked ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
@@ -1457,7 +1482,7 @@ function renderWeekReport() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
     const key = formatDateKey(d);
-    days.push({ key, label: '일월화수목금토'[d.getDay()], n: countDone(appState.days[key]), today: i === 0 });
+    days.push({ key, label: '일월화수목금토'[d.getDay()], n: countDone(appState.days[key], key), total: dailyKeysFor(key).length, today: i === 0 });
   }
   const total = days.reduce((a, d) => a + d.n, 0);
   const active = days.filter(d => d.n > 0).length;
@@ -1467,7 +1492,7 @@ function renderWeekReport() {
     return { g, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null };
   }).filter(x => x.avg != null).sort((a, b) => b.avg - a.avg);
   const best = per[0], worst = per.length > 1 ? per[per.length - 1] : null;
-  const max = GAME_KEYS.length;
+  const max = Math.max(...days.map(x => x.total || GAME_KEYS.length));
   document.getElementById('stats-week').innerHTML = `
     <div class="rounded-3xl p-4 text-white bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-lg mb-3">
       <div class="flex items-center justify-between">
@@ -1503,10 +1528,10 @@ function renderPersonalStats() {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const key = formatDateKey(d);
-    const n = countDone(appState.days[key]);
-    const shade = n === 0 ? 0 : Math.max(1, Math.round((n / GAME_KEYS.length) * 5));
+    const n = countDone(appState.days[key], key), tot = dailyKeysFor(key).length;
+    const shade = n === 0 ? 0 : Math.max(1, Math.round((n / tot) * 5));
     const today = i === 0 ? ' ring-2 ring-amber-400' : '';
-    cells.push(`<div title="${key} · ${n}/${GAME_KEYS.length}" class="aspect-square rounded-md ${CAL_SHADES[shade]}${today}"></div>`);
+    cells.push(`<div title="${key} · ${n}/${tot}" class="aspect-square rounded-md ${CAL_SHADES[shade]}${today}"></div>`);
   }
   document.getElementById('stats-calendar').innerHTML = cells.join('');
 
@@ -1599,8 +1624,8 @@ function openHubShareModal() {
   Sound.click();
   const meta = getActiveMeta();
   const t = getDayData(activeDateKey);
-  const doneCount = countDone(t);
-  const total = GAME_KEYS.length;
+  const doneCount = countDone(t, activeDateKey);
+  const total = dailyKeysFor(activeDateKey).length;
   const allClear = clearInfo(t).ok;
   if (doneCount === 0) {
     showToast('먼저 1개 이상 풀어 주세요');
@@ -1613,12 +1638,12 @@ function openHubShareModal() {
   // 워들처럼: 오늘의 3판 칸 + 시간·연속 기록, 그 밖에 푼 게임 수 한 줄
   const trioK = trioFor(activeDateKey), tN = trioDone(t, activeDateKey);
   const tSec = trioK.reduce((a, k) => a + (t[k] ? parseFloat(t[k].timeSec) || 0 : 0), 0);
-  const extra = GAMES.filter(g => t[g.key] && !trioK.includes(g.key)).length;
-  const shareText = `퍼즐 도장깨기 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${doneCount >= total ? `\n🏅 13종 완주` : extra ? `\n+ 도장 ${extra}개 더` : ''}${SHARE_TAIL}`;
+  const extra = dailyKeysFor(activeDateKey).filter(k => t[k] && !trioK.includes(k)).length;
+  const shareText = `퍼즐 도장깨기 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${doneCount >= total ? `\n🏅 도장 ${total}개 완주` : extra ? `\n+ 도장 ${extra}개 더` : ''}${SHARE_TAIL}`;
 
   openResultModal({
     icon: doneCount >= total ? '🏅' : allClear ? '🏆' : '📋',
-    title: doneCount >= total ? '오늘의 성적표 · 13종 완주' : `오늘의 성적표 · 3판 ${tN}/3${extra ? ` + ${extra}종` : ''}`,
+    title: doneCount >= total ? `오늘의 성적표 · 도장 ${total}개 완주` : `오늘의 성적표 · 3판 ${tN}/3${extra ? ` + ${extra}종` : ''}`,
     subtitle: `${meta.displayDate} · ${tier.label}`,
     shareText,
     cardContext: { mode: 'hub', meta, dayData: t, tier }

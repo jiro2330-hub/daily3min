@@ -25,7 +25,7 @@ async def main():
         E = page.evaluate
         await E(SEEN)
         # 3판 편성: 날짜마다 정해짐, 날마다 바뀜
-        st = await E("""(() => { const a = trioFor('2026-12-25'), b = trioFor('2026-12-25'); const set = new Set(); for (let i = 1; i <= 28; i++) set.add(trioFor(`2027-02-${String(i).padStart(2,'0')}`).join()); return {same: a.join() === b.join(), kinds: set.size, ok: [...set].every(x => x.startsWith('quiz,'))}; })()""")
+        st = await E("""(() => { const a = trioFor('2026-12-25'), b = trioFor('2026-12-25'); const set = new Set(); for (let i = 1; i <= 28; i++) set.add(trioFor(`2027-02-${String(i).padStart(2,'0')}`).join()); return {same: a.join() === b.join(), kinds: set.size, ok: [...set].every(x => !x.includes('quiz'))}; })()""")
         check('오늘의 3판: 같은 날은 같고 날마다 다양(28일 중 15가지 이상)', st['same'] and st['kinds'] >= 15 and st['ok'], st)
         # 허브
         st = await E("({trio: document.querySelectorAll('#hub-trio .tc-row').length, cta: document.getElementById('hub-next-text').textContent, share: document.getElementById('hub-share-mini').classList.contains('hidden'), space: document.querySelectorAll('#cards-space > div').length, header: [...document.querySelectorAll('.hub-head button')].filter(x => x.offsetParent).length})")
