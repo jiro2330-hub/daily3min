@@ -593,3 +593,29 @@ html.no-vs .vs-only { display: none !important; }
 /* 누른 버튼의 포커스 테두리가 다음 문제까지 남지 않게 (키보드 포커스는 그대로 보임) */
 button:focus:not(:focus-visible) { outline: none; }
 .tc-chip-mute { background: var(--t-card2); color: var(--t-weak); }
+
+/* ===== 홈 '톡톡 블록' (2026-12-23, 시안 A) — 홈 '오늘' 화면에만 적용 ===== */
+#tab-today { --edge: #DCE2EC; }
+html.dark #tab-today { --edge: #111118; }
+#tab-today .today-card { border: 2px solid var(--edge); box-shadow: 0 6px 0 var(--edge) !important; }
+#tab-today .tc-cta { border-radius: 18px; min-height: 56px; font-size: 1.0625rem; box-shadow: 0 5px 0 var(--t-blue-d); }
+#tab-today .tile, #tab-today .tc-strip, #tab-today .tc-more { border: 2px solid var(--edge) !important; box-shadow: 0 4px 0 var(--edge) !important; }
+#tab-today .grid { row-gap: 0.75rem; }
+#tab-today .tc-trio { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem 0.55rem; margin: 1rem 0 0.35rem; }
+#tab-today .tc-trio.many { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem 0.4rem; }
+#tab-today .stamp { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; min-height: 70px; padding: 0.35rem 0.1rem; border-radius: 18px; background: var(--t-card); border: 2px solid var(--edge); box-shadow: 0 5px 0 var(--edge); text-align: center; }
+#tab-today .many .stamp { min-height: 60px; border-radius: 15px; }
+#tab-today .stamp .tc-ico { font-size: 1.5rem; }
+#tab-today .many .stamp .tc-ico { font-size: 1.25rem; }
+#tab-today .stamp .tc-name { flex: 0 0 auto; max-width: 100%; font-size: 0.6875rem; font-weight: 800; color: var(--t-sub); }
+#tab-today .stamp .tc-st { font-size: 0.625rem; line-height: 1.1; }
+#tab-today .stamp .tc-num { position: absolute; top: -6px; left: -4px; width: 1rem; height: 1rem; font-size: 0.625rem; background: var(--t-blue); color: #fff; }
+#tab-today .stamp.going { border-color: var(--t-blue); }
+#tab-today .stamp.going .tc-st { color: var(--t-blue); }
+#tab-today .stamp.done { background: #FFB020; border-color: #E89400; box-shadow: 0 5px 0 #E89400; }
+#tab-today .stamp.done .tc-name, #tab-today .stamp.done .tc-st { color: #4A2F00; }
+#tab-today .stamp.done .tc-num, #tab-today .stamp.fail .tc-num { background: #4A2F00; color: #fff; }
+#tab-today .stamp.fail { background: #FFE0E3; border-color: #F04452; box-shadow: 0 5px 0 #F04452; }
+#tab-today .stamp.fail .tc-name, #tab-today .stamp.fail .tc-st { color: #8A1420; }
+#tab-today .stamp.goal:not(.done) { opacity: 0.55; }
+#tab-today button.stamp:active, #tab-today .tc-cta:active, #tab-today .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge) !important; }

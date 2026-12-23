@@ -1011,6 +1011,8 @@ function gridOf(key, r) {
   if (r.emoji) return r.emoji.replace(/🟦|✅/gu, '🟩').replace(/❌/gu, '🟥');
   return r.won === false ? '🟥' : '🟩';
 }
+// 도장판에 쓰는 짧은 이름
+const STAMP_NAMES = { brainy: '번뜩', pattern: '도형', number: '타겟', sudoku: '스도쿠', quiz: '맞춤법', rotate: '돌리기', rotate3d: '입체', fold: '종이접기', mirror: '거울', blocks: '쌓기', view: '위앞옆', cube: '전개도', pieces: '조각' };
 function trioStatus(k, r) {
   if (k === 'number') return r.won === false ? '정답 봄' : `${r.timeSec}초`;
   return r.score != null ? `${r.score}/${r.total || (k === 'pattern' ? 3 : 5)}` : '완료';
@@ -1223,13 +1225,17 @@ function renderHub() {
     ? `${isInProgress(next, prog) ? '이어서 하기' : tDone || countDone(t) ? (nextIsTrio ? '다음 판 하기' : '더 풀기') : '시작하기'} · ${next.name}`
     : '오늘 성적표 공유하기';
   document.getElementById('hub-share-mini').classList.toggle('hidden', countDone(t) === 0);
-  // 오늘의 3판 목록
-  document.getElementById('hub-trio').innerHTML = trioKeys.map((k, i) => {
-    const g = GAME_BY_KEY[k], r = t[k], inP = isInProgress(g, prog) && !r;
-    const st = r ? (r.won === false ? '<span class="tc-st bad">실패 · 다시 보기</span>' : `<span class="tc-st ok">✓ ${trioStatus(k, r)}</span>`)
-      : inP ? '<span class="tc-st go">이어 하기</span>' : '<span class="tc-st">›</span>';
-    return `<button onclick="openGame('${k}')" class="tactile tc-row ${r ? (r.won === false ? 'fail' : 'done') : ''}"><span class="tc-num">${i + 1}</span><span class="tc-ico">${g.icon}</span><span class="tc-name">${g.name}</span>${st}</button>`;
-  }).join('');
+  // 오늘의 도장판: 3판(번호 표시)이 앞, 그 뒤로 그날 완주에 필요한 나머지 도장, 마지막 칸은 완주
+  const stampKeys = trioKeys.concat(dailyKeysFor(activeDateKey).filter(k => !trioKeys.includes(k)));
+  const trioBox = document.getElementById('hub-trio');
+  trioBox.classList.toggle('many', stampKeys.length + 1 > 8);
+  trioBox.innerHTML = stampKeys.map((k, i) => {
+    const g = GAME_BY_KEY[k], r = t[k], inP = isInProgress(g, prog) && !r, no = i < trioKeys.length ? i + 1 : 0;
+    const cls = r ? (r.won === false ? 'fail' : 'done') : inP ? 'going' : '';
+    const st = r ? (r.won === false ? (r.gaveUp ? '정답 봄' : '실패') : `✓ ${trioStatus(k, r)}`) : inP ? '이어 하기' : '';
+    const label = `${g.name}${no ? ` · 오늘의 3판 ${no}번` : ''} · ${st || '아직 안 풂'}`;
+    return `<button onclick="openGame('${k}')" aria-label="${label}" class="tactile stamp ${no ? 'tc-row' : ''} ${cls}">${no ? `<span class="tc-num">${no}</span>` : ''}<span class="tc-ico">${g.icon}</span><span class="tc-name">${STAMP_NAMES[k] || g.name}</span>${st ? `<span class="tc-st">${st}</span>` : ''}</button>`;
+  }).join('') + `<div class="stamp goal ${fi.ok ? 'done' : ''}" aria-label="오늘 완주"><span class="tc-ico">🏅</span><span class="tc-name">완주</span></div>`;
   const grp = gk => GAMES.filter(g => g.group === gk);
   document.getElementById('sec-brain-count').textContent = `${grp('brain').filter(g => t[g.key]).length}/${grp('brain').length}`;
   document.getElementById('sec-space-count').textContent = `${grp('space').filter(g => t[g.key]).length}/${grp('space').length}`;
