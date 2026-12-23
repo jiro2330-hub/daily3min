@@ -6,9 +6,9 @@
    - 헤더의 ? 버튼으로 언제든 다시 볼 수 있음
    ========================================================= */
 
-const TUTOR_SCREEN = { pattern: 'screen-pattern', quiz: 'screen-quiz', number: 'screen-number', sudoku: 'screen-sudoku', brainy: 'screen-brainy', nonogram: 'screen-nono', maze: 'screen-maze', memory: 'screen-mem' };
+const TUTOR_SCREEN = { pattern: 'screen-pattern', number: 'screen-number', sudoku: 'screen-sudoku', brainy: 'screen-brainy', nonogram: 'screen-nono', maze: 'screen-maze', memory: 'screen-mem' };
 const TUTOR_STATE = {
-  pattern: () => [patternState, savePatternProgress], quiz: () => [quizState, saveQuizProgress], number: () => [numberState, saveNumberProgress],
+  pattern: () => [patternState, savePatternProgress], number: () => [numberState, saveNumberProgress],
   sudoku: () => [sudokuState, saveSudokuProgress], brainy: () => [brState, saveBrainyProgress], nonogram: () => [nonoState, saveNonoProgress],
   maze: () => [mazeState, null], memory: () => [memState, null]
 };
@@ -22,12 +22,6 @@ function tutorSteps(key) {
       ['#pattern-dots', '모두 3문제예요. 맞히면 초록, 틀리면 빨강으로 표시돼요.'],
       ['#pattern-ad-hint-btn', '막히면 힌트를 볼 수 있어요.'],
       ['#pattern-timer', '걸린 시간이 기록돼요. 다 맞히면 오늘의 랭킹에 올라가요.']
-    ],
-    quiz: [
-      ['#quiz-timer-bar', '제한 시간은 75초예요. 막대가 줄어드는 동안 5문제를 풀어요.'],
-      ['#quiz-question-text', '빈칸 채우기·어휘·⭕❌·상식·틀린 문장 찾기가 섞여 나와요.'],
-      ['#quiz-choices', '답을 누르면 바로 정답과 해설이 보여요.'],
-      ['#quiz-progress-slots', '5칸에 맞힘·틀림이 차례로 표시돼요.']
     ],
     number: [
       ['#number-target', '이 목표 숫자를 만드는 게임이에요.'],

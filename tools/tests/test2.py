@@ -27,9 +27,9 @@ async def main():
 
         check('제목 변경', await page.title() == '퍼즐 도장깨기' or '퍼즐 도장깨기' in await page.title(), await page.title())
         st = await E("({b: document.querySelectorAll('#cards-brain > div').length, s: document.querySelectorAll('#cards-space > div').length, p: document.getElementById('hub-progress-text').textContent})")
-        check('허브 카드 5+공간 4(더 보기), 오늘의 3판 0/3', st == {'b': 5, 's': 4, 'p': '0 / 3 완료'}, st)
+        check('허브 카드 4+공간 4(더 보기), 오늘의 3판 0/3', st == {'b': 4, 's': 4, 'p': '0 / 3 완료'}, st)
         st = await E("({trio: trioFor(activeDateKey), rows: document.querySelectorAll('#hub-trio .tc-row').length, rule: appState.clearRule})")
-        check('오늘의 3판: 맞춤법 + 두뇌 1 + 공간 1, 새 사용자 기준은 3판', st['trio'][0] == 'quiz' and st['trio'][1] in ['brainy','pattern','number'] and st['rows'] == 3 and st['rule'] == 'trio', st)
+        check('오늘의 3판: 두뇌 1 + 공간 2, 새 사용자 기준은 3판', st['trio'][0] in ['brainy','pattern','number'] and len(set(st['trio'])) == 3 and st['rows'] == 3 and st['rule'] == 'trio', st)
         await page.screenshot(path=str(_SHOTS / f'shot_hub_top.png'), full_page=True)
 
         # ---- 처음 여는 게임은 방법 안내부터 ----
@@ -180,7 +180,7 @@ async def main():
         await E("closeImageModal(); closeResultModalAndGoHub()")
         await E("openStatsModal()")
         st = await E("({cal: document.querySelectorAll('#stats-calendar > div').length, rows: document.querySelectorAll('#stats-games > div').length})")
-        check('통계(30일·게임별 13줄)', st == {'cal': 30, 'rows': 13}, st)
+        check('통계(30일·게임별 12줄)', st == {'cal': 30, 'rows': 12}, st)
         await E("closeStatsModal()")
         tier = await E("document.getElementById('hub-tier-badge').textContent")
         check('등급 표시', '등급' in tier, tier)
@@ -189,10 +189,10 @@ async def main():
         check('진행(오늘의 3판 기준)', st == f'{exp} / 3 완료', st)
 
         # ---- 올클리어 ----
-        await E("""['pattern','number','quiz'].forEach(k => recordGameCompletion(k, k==='number' ? {won:true,timeSec:'12.0',target:24} : {won:true, score: k==='quiz'?5:3, timeSec: 30, emoji:'🟦🟦🟦'})); renderHub();""")
+        await E("""[...new Set([...trioFor(activeDateKey),'pattern','number'])].forEach(k => recordGameCompletion(k, k==='number' ? {won:true,timeSec:'12.0',target:24} : {won:true, score: 3, timeSec: 30, emoji:'🟦🟦🟦'})); renderHub();""")
         await page.wait_for_timeout(300)
         st = await E("({p: document.getElementById('hub-progress-text').textContent, all: appState.days[activeDateKey].allClearRecorded, all13: appState.badges.includes('all13')})")
-        check('3판 완료·올클리어 기록·13종 정복 배지', st['p'] == '3 / 3 완료' and st['all'] and st['all13'], st)
+        check('3판 완료·올클리어 기록·첫 완주 배지', st['p'] == '3 / 3 완료' and st['all'] and st['all13'], st)
         await E("closeResultModalAndGoHub()")
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(_SHOTS / f'shot_hub_done.png'), full_page=True)
@@ -300,9 +300,8 @@ async def main():
         await E("practiceAgain()")
         q2 = await E("JSON.stringify(mcState.questions.map(q => q.answerIndex + q.prompt))")
         sd = await E("(() => { startPractice('sudoku'); const a = sudokuState.puzzle.join(''); startPractice('sudoku'); return a !== sudokuState.puzzle.join(''); })()")
-        qz = await E("(() => { startPractice('quiz'); return quizState.questions.length; })()")
         br = await E("(() => { startPractice('brainy'); return brState.questions.length; })()")
-        check('또 연습하면 새 문제(공간·스도쿠), 퀴즈·사고력도 열림', q1 != q2 and sd and qz == 5 and br == 5, (sd, qz, br))
+        check('또 연습하면 새 문제(공간·스도쿠), 사고력도 열림', q1 != q2 and sd and br == 5, (sd, br))
         await E("goHub()")
         st = await E("({same: JSON.stringify(appState.days) === %s, prac: practice, tab: !document.getElementById('tab-today').classList.contains('hidden')})" % json.dumps(before))
         check('연습은 오늘 기록에 영향 없음·오늘 탭으로 복귀', st['same'] and st['prac'] is None and st['tab'], st)
@@ -316,14 +315,14 @@ async def main():
         check('글자 크게(아주 크게=18px)', fs == '18px', fs)
         await E("setFontScale('m')")
         st = await E("(() => { const d = {}; trioFor(activeDateKey).forEach(k => d[k] = {won:true}); return {ok: clearInfo(d).ok, full: fullInfo(d).ok, n: fullInfo(d).done}; })()")
-        check('목표 두 단계: 3판이면 오늘 완료, 13종이어야 완주', st == {'ok': True, 'full': False, 'n': 3}, st)
+        check('목표 두 단계: 3판이면 오늘 완료, 전부 깨야 완주', st == {'ok': True, 'full': False, 'n': 3}, st)
         await E("closeSettings()")
         await E("openStatsModal()")
         st = await E("({wk: document.getElementById('stats-week').innerText, sp: document.querySelectorAll('#stats-games svg').length, bt: document.getElementById('badges-title').textContent})")
         check('통계: 주간 리포트·실력 그래프·배지 개수', '주간 리포트' in st['wk'] and 'Lv.' in st['wk'] and st['sp'] >= 0 and '/' in st['bt'], st)
         await page.screenshot(path=str(_SHOTS / f'shot_stats.png'), full_page=True)
         await E("closeStatsModal()")
-        for k in ['pattern', 'quiz', 'number']:
+        for k in ['pattern', 'number']:
             await E(f"goHub(); openGame('{k}')")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(_SHOTS / f'shot_{k}.png'))
@@ -340,7 +339,7 @@ async def main():
         await E("goHub(); openGame('sudoku')")
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(_SHOTS / f'shot_sudoku_dark.png'))
-        for k in ['pattern', 'quiz', 'number']:
+        for k in ['pattern', 'number']:
             await E(f"goHub(); openGame('{k}')")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(_SHOTS / f'shot_{k}_dark.png'))

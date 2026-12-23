@@ -17,7 +17,6 @@ JS = r"""(end) => {
     r.sudoku = h(J(SDK_ORDER.map(l => generateSudoku(meta.seedKey, l).puzzle)));
     r.pattern = h(J(patternQuestionsFor(meta)));
     r.brainy = h(J(generateBrainy(rngFor('brainy', meta.seedKey))));
-    r.quiz = J(pickQuizSet(false)); r.quizRetry = J(pickQuizSet(true, pickQuizSet(false)));
     r.number = h(J(generateNumberPuzzle(meta.seedKey, dk)));
     ['rotate', 'fold', 'cube', 'blocks', 'mirror', 'view', 'pieces', 'rotate3d'].forEach(t => r[t] = h(J(spGenerate(t, meta))));
     if (weekendKey(dk)) r.weekend = h(J(spGenerate('weekend', meta)));

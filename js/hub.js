@@ -74,7 +74,7 @@ function copyToClipboard(text) {
 }
 
 function switchScreen(screenId) {
-  ['screen-main', 'screen-pattern', 'screen-quiz', 'screen-number', 'screen-sudoku', 'screen-mc', 'screen-brainy', 'screen-nono', 'screen-maze', 'screen-mem'].forEach(id => {
+  ['screen-main', 'screen-pattern', 'screen-number', 'screen-sudoku', 'screen-mc', 'screen-brainy', 'screen-nono', 'screen-maze', 'screen-mem'].forEach(id => {
     const el = document.getElementById(id);
     if (id === screenId) {
       el.classList.remove('hidden');
@@ -95,8 +95,6 @@ function stopAllTimers() {
   clearInterval(brState.timerId);
   clearInterval(patternState.timerId);
   clearTimeout(patternState.advanceTimer);
-  clearInterval(quizState.timerId);
-  clearTimeout(quizState.advanceTimer);
   if (typeof nonoState !== 'undefined') clearInterval(nonoState.timerId);
   if (typeof mazeState !== 'undefined') clearInterval(mazeState.timerId);
   if (typeof memState !== 'undefined') clearTimeout(memState.timer);
@@ -191,11 +189,6 @@ function canReceiveReward(action) {
     case 'brainy': return !brState.finished && brState.phase === 'answer' && !brState.hintShown;
     case 'pattern': return !patternState.finished && !patternState.busy && !patternState.hintShown;
     case 'number': return !numberState.finished && !numberState.hintShown;
-    case 'quiz-retry': {
-      if (!MONEY.ads) return false;
-      const q = getDayData().quiz;
-      return Boolean(q) && !q.retried && q.score < 5 && !getProgress('quiz');
-    }
     case 'archive-unlock': return Boolean(pendingUnlockDateKey);
     default: return false;
   }
@@ -239,7 +232,6 @@ function completeAdReward(action) {
   else if (action === 'brainy') applyBrainyHint();
   else if (action === 'pattern') applyPatternAdHint();
   else if (action === 'number') applyNumberAdHint();
-  else if (action === 'quiz-retry') retryQuizAfterAd();
   else if (action === 'archive-unlock' && pendingUnlockDateKey) {
     if (!appState.unlockedArchives.includes(pendingUnlockDateKey)) {
       appState.unlockedArchives.push(pendingUnlockDateKey);
@@ -314,16 +306,6 @@ const GAMES = [
     show: r => showNumberResultModal(r),
     open: () => { initNumberGame(); switchScreen('screen-number'); }
   },
-  {
-    key: 'quiz', group: 'brain', icon: '📝', bg: 'bg-rose-50 dark:bg-rose-500/15', name: '헷갈리는 맞춤법·상식',
-    idle: () => '60초 안에 푸는 5문제 2지선다',
-    done: r => `${r.score}/5 정답 · ${r.timeSec}초${r.retried ? ' · 재도전' : ''}`,
-    share: r => `${r.emoji} (${r.score}/5)`,
-    score: r => r.score / 5,
-    stat: rs => `평균 ${(rs.reduce((a, r) => a + r.score, 0) / rs.length).toFixed(1)}/5 · 만점 ${rs.filter(r => r.score === 5).length}회`,
-    show: r => showQuizResultModal(r),
-    open: () => { if (initQuizGame(false)) switchScreen('screen-quiz'); }
-  },
   ...['rotate', 'rotate3d', 'fold', 'cube', 'blocks', 'view', 'mirror', 'pieces'].map(k => ({
     key: k, group: 'space', icon: SPATIAL[k].icon, bg: SPATIAL_INFO[k].bg, name: SPATIAL[k].name,
     idle: () => SPATIAL_INFO[k].idle,
@@ -339,13 +321,13 @@ const GAME_BY_KEY = Object.fromEntries(GAMES.map(g => [g.key, g]));
 
 const TILE_GRAD = {
   brainy: 'from-amber-300 to-orange-500', sudoku: 'from-sky-400 to-indigo-500', pattern: 'from-indigo-400 to-violet-500',
-  number: 'from-emerald-400 to-teal-500', quiz: 'from-rose-400 to-pink-500', rotate: 'from-violet-400 to-purple-600',
+  number: 'from-emerald-400 to-teal-500', rotate: 'from-violet-400 to-purple-600',
   rotate3d: 'from-purple-400 to-fuchsia-500', fold: 'from-amber-200 to-yellow-400', cube: 'from-orange-300 to-red-400',
   blocks: 'from-teal-300 to-cyan-500', view: 'from-blue-300 to-sky-500', mirror: 'from-sky-200 to-blue-400', pieces: 'from-cyan-300 to-blue-500'
 };
 // 이어 하는 게임 → 아직 안 한 게임 순서로 다음 도전을 고름
 /* ---------- 오늘의 3판 (1-C) ----------
-   날짜마다 ① 맞춤법·상식 ② 두뇌 1종(번뜩·패턴·타겟 넘버, 스도쿠는 판이 4개라 뺌) ③ 공간 1종을 고름.
+   날짜마다 ① 두뇌 1종(번뜩·패턴·타겟 넘버, 스도쿠는 판이 4개라 뺌) ②③ 서로 다른 공간 2종을 고름.
    문제 자체는 바꾸지 않고 '어떤 게임을 오늘의 3판으로 보여 줄지'만 정함 → 지난 회차도 그대로. */
 const TRIO_BRAIN = ['brainy', 'pattern', 'number'];
 const TRIO_SPACE = ['rotate', 'rotate3d', 'fold', 'cube', 'blocks', 'view', 'mirror', 'pieces'];
@@ -360,7 +342,10 @@ function trioFor(dateKey) {
     return [brain, a, b];
   }
   const r = rngFor('trio', dateKey);
-  return ['quiz', TRIO_BRAIN[Math.floor(r() * TRIO_BRAIN.length)], TRIO_SPACE[Math.floor(r() * TRIO_SPACE.length)]];
+  const brain = TRIO_BRAIN[Math.floor(r() * TRIO_BRAIN.length)];
+  const sp = TRIO_SPACE.slice();
+  const a = sp.splice(Math.floor(r() * sp.length), 1)[0];
+  return [brain, a, sp[Math.floor(r() * sp.length)]];
 }
 function trioDone(t, dateKey) { return trioFor(dateKey).filter(k => t && t[k]).length; }
 function isInProgress(g, prog) { return Boolean(g.progressing ? g.progressing(prog) : prog[g.key]); }
@@ -381,9 +366,9 @@ function openNextGame() {
 }
 
 /* ---------- 오늘의 목표 (두 단계) ----------
-   ① 오늘 완료: 오늘의 3판(맞춤법·두뇌·공간)을 풀면 — 연속 기록·'오늘 완료' 집계 기준
-   ② 오늘 완주: 13종 도장을 모두 깨면 — 앱의 최종 목표 */
-const CLEAR_RULES = { trio: { name: '오늘의 3판', desc: '맞춤법·두뇌·공간 3판을 풀면 오늘 완료 (약 5분)' } };
+   ① 오늘 완료: 오늘의 3판(두뇌·공간)을 풀면 — 연속 기록·'오늘 완료' 집계 기준
+   ② 오늘 완주: 그날 도장을 모두 깨면 — 앱의 최종 목표 */
+const CLEAR_RULES = { trio: { name: '오늘의 3판', desc: '두뇌·공간 3판을 풀면 오늘 완료 (약 5분)' } };
 function clearInfo(d) {
   const n = trioDone(d, activeDateKey);
   return { rule: 'trio', target: 3, progress: n, ok: n >= 3 };
@@ -434,7 +419,6 @@ const HOW = {
   sudoku: ['가로줄·세로줄·3×3 칸에 1~9가 한 번씩 들어가게 채우세요.', '하·중·상·변형 4판 중 골라서 풀고, 한 판만 풀어도 완료예요. 변형판은 날마다 대각선·짝수 칸·킬러 스도쿠 중 하나가 나와요.', '✏️ 메모를 켜면 작은 후보 숫자를 적을 수 있어요.', MONEY.ads ? '실수는 3번까지. 더 하려면 처음부터 다시 풀거나 광고를 보고 이어 풀어요.' : '실수는 3번까지. 넘으면 처음부터 다시 풀 수 있어요(시간·실수 수는 이어져요).'],
   pattern: ['3×3 표에서 모양·개수·크기·색·채우기가 각각 어떤 규칙으로 바뀌는지 찾으세요.', '규칙은 여러 개가 동시에 적용돼요. 가로줄을 기준으로 보세요.', '3문제: 1번은 보기 4개, 2·3번은 보기 8개. 보기끼리 비교해서는 답을 알 수 없어요.'],
   number: ['숫자 카드(4장 또는 5장)를 모두 써서 목표 숫자를 만드세요. 분수가 필요한 날도 있어요.', '카드 → 연산 기호 → 카드 순서로 누르면 두 카드가 합쳐져요.', '↩️로 한 단계 되돌리고, 🔄로 처음부터 다시 할 수 있어요.'],
-  quiz: ['75초 안에 5문제: 빈칸 채우기·어휘·⭕❌ 판정·상식·4문장 중 틀린 문장 찾기 (예전 회차는 60초 2지선다). 헷갈리는 맞춤법·어휘·상식이 나와요.', MONEY.ads ? '고르면 바로 정답과 해설이 보여요. 광고 1번으로 새 5문제 재도전 가능.' : '고르면 바로 정답과 해설이 보여요.'],
   rotate: ['왼쪽 도형을 돌리기만 한(뒤집지 않은) 모양을 고르세요.', '뒤집은 모양, 칸 하나 옮긴 모양, 표시 자리가 바뀐 모양이 함정이에요.', '정해진 각도만큼 돌리기, 뒤집힌 하나 찾기, 돌린 뒤 뒤집기 문제도 나와요.'],
   rotate3d: ['작은 정육면체를 붙인 입체를 돌린 모양을 찾으세요.', '뒤집은(거울상) 입체와 한 개만 옮긴 입체가 함정이에요.', '셋은 같고 하나만 거울상인 입체를 찾는 문제도 나와요.'],
   fold: ['빨간 점선을 따라 차례로 접고(세모 접기 포함) 구멍을 뚫었어요.', '종이를 다 펼쳤을 때 구멍이 뚫린 모양을 고르세요.', '◣ 모양 구멍(펼치면 방향도 뒤집힘), 펼친 모양을 보고 뚫은 자리 찾기 문제도 나와요.'],
@@ -560,7 +544,7 @@ function practiceAgain() {
    지금은 서버가 없어서 Ranking 안의 두 함수가 이 기기에만 저장하고, 내 기록만 보여 줌(다른 사람 기록을 지어내지 않음).
    서버(Supabase 등)를 붙일 때는 Ranking.submit / Ranking.fetch 두 개만 바꾸면 됨. */
 const RANK_BOARDS = () => GAMES.flatMap(g => g.key === 'sudoku' ? SDK_ORDER.map(k => `sudoku:${k}`) : [g.key]);
-const RANK_BASE = { brainy: 250, 'sudoku:easy': 320, 'sudoku:normal': 560, 'sudoku:hard': 900, 'sudoku:var': 800, pattern: 120, number: 70, weekend: 420, 'nono:s': 45, 'nono:m': 150, 'nono:l': 320, 'maze:s': 25, 'maze:m': 55, 'maze:l': 110, quiz: 30, rotate: 70, rotate3d: 95, fold: 85, cube: 80, blocks: 65, view: 80, mirror: 55, pieces: 90 };
+const RANK_BASE = { brainy: 250, 'sudoku:easy': 320, 'sudoku:normal': 560, 'sudoku:hard': 900, 'sudoku:var': 800, pattern: 120, number: 70, weekend: 420, 'nono:s': 45, 'nono:m': 150, 'nono:l': 320, 'maze:s': 25, 'maze:m': 55, 'maze:l': 110, rotate: 70, rotate3d: 95, fold: 85, cube: 80, blocks: 65, view: 80, mirror: 55, pieces: 90 };
 // ▼ 진짜 랭킹 서버(Supabase): 프로젝트 주소와 공개(anon) 키를 넣으면 예시 대신 실제 기록을 씀. 설정 방법은 tools/supabase_ranking.sql
 const RANK_SERVER = window.D3_RANK_SERVER || { url: '', key: '' };
 const Ranking = {
@@ -1012,7 +996,7 @@ function gridOf(key, r) {
   return r.won === false ? '🟥' : '🟩';
 }
 // 도장판에 쓰는 짧은 이름
-const STAMP_NAMES = { brainy: '번뜩', pattern: '도형', number: '타겟', sudoku: '스도쿠', quiz: '맞춤법', rotate: '돌리기', rotate3d: '입체', fold: '종이접기', mirror: '거울', blocks: '쌓기', view: '위앞옆', cube: '전개도', pieces: '조각' };
+const STAMP_NAMES = { brainy: '번뜩', pattern: '도형', number: '타겟', sudoku: '스도쿠', rotate: '돌리기', rotate3d: '입체', fold: '종이접기', mirror: '거울', blocks: '쌓기', view: '위앞옆', cube: '전개도', pieces: '조각' };
 function trioStatus(k, r) {
   if (k === 'number') return r.won === false ? '정답 봄' : `${r.timeSec}초`;
   return r.score != null ? `${r.score}/${r.total || (k === 'pattern' ? 3 : 5)}` : '완료';
@@ -1208,7 +1192,7 @@ function renderHub() {
   const wd = new Date(`${activeDateKey}T00:00:00`).getDay();
   const hardDay = trioKeys.includes('number') && (wd === 0 || wd === 6); // 주말 타겟 넘버는 최상 난이도
   document.getElementById('hub-progress-msg').textContent = tDone >= 3 ? '오늘의 3판을 다 풀었어요' : tDone ? `3판 중 ${3 - tDone}판 남았어요` : hardDay ? '오늘은 어려운 날이에요 · 천천히 풀어도 돼요' : '오늘의 3판, 약 5분이면 돼요';
-  // 최종 목표: 13종 도장을 모두 깨면 오늘 완주
+  // 최종 목표: 그날 도장을 모두 깨면 오늘 완주
   const fi = fullInfo(t);
   const note = document.getElementById('hub-rule-note');
   note.innerHTML = fi.ok ? `🏅 <b>오늘 완주!</b> 도장 ${fi.total}개를 모두 깼어요`
@@ -1274,7 +1258,7 @@ function renderHub() {
   const order = list => list.map((g, i) => [g, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
   const moreBtn = document.getElementById('space-more-btn');
   if (isDaily7(activeDateKey)) {
-    // 하루 도장 7개: 두뇌 4 + 공간 3. 맞춤법·상식과 나머지 공간 지각은 '도장 밖'으로 접어 둠
+    // 하루 도장 7개: 두뇌 4 + 공간 3. 나머지 공간 지각은 '도장 밖'으로 접어 둠
     const daily = dailyKeysFor(activeDateKey);
     const br = order(GAMES.filter(g => daily.includes(g.key) && g.group === 'brain'));
     const spd = order(GAMES.filter(g => daily.includes(g.key) && g.group === 'space'));
@@ -1284,7 +1268,7 @@ function renderHub() {
     document.getElementById('sec-space-note').textContent = '오늘의 도장 3개';
     document.getElementById('cards-brain').innerHTML = br.map(cardHtml).join('');
     document.getElementById('cards-space').innerHTML = spd.map(cardHtml).join('') + (spaceMore ? `<p class="col-span-2 text-[0.75rem] font-extrabold tc-weak px-1 mt-3">도장 밖 퍼즐 · 하고 싶을 때만</p>` + extra.map(cardHtml).join('') : '');
-    moreBtn.textContent = spaceMore ? '접기' : `도장 밖 퍼즐 ${extra.length}개 더 보기 (맞춤법·상식 등)`;
+    moreBtn.textContent = spaceMore ? '접기' : `도장 밖 퍼즐 ${extra.length}개 더 보기`;
   } else {
     document.getElementById('sec-space-note').textContent = '쉬움 → 어려움 5문제씩';
     document.getElementById('cards-brain').innerHTML = order(grp('brain')).map(cardHtml).join('');
@@ -1348,7 +1332,7 @@ function handleArchiveClick(dateKey) {
     pendingUnlockDateKey = dateKey;
     const meta = getDateMeta(dateKey);
     document.getElementById('unlock-title').textContent = `${meta.episodeStr} (${meta.displayDate}) 열기`;
-    document.getElementById('unlock-desc').textContent = MONEY.ads ? '짧은 광고를 끝까지 보면 이 날짜의 13종 퍼즐을 모두 풀 수 있어요.' : '아카이브 패스로 지난 7일 회차를 열 수 있어요.';
+    document.getElementById('unlock-desc').textContent = MONEY.ads ? '짧은 광고를 끝까지 보면 이 날짜의 퍼즐을 모두 풀 수 있어요.' : '아카이브 패스로 지난 7일 회차를 열 수 있어요.';
     document.getElementById('modal-archive-unlock').classList.remove('hidden');
   }
 }
@@ -1590,7 +1574,7 @@ function resetTodayProgress() {
 ========================================================================= */
 let currentShareText = '';
 
-function openResultModal({ icon, title, subtitle, trivia = '', shareText, showQuizRetry = false, cardContext, review = null }) {
+function openResultModal({ icon, title, subtitle, trivia = '', shareText, cardContext, review = null }) {
   document.getElementById('res-again-btn').classList.toggle('hidden', !practice);
   document.getElementById('res-vs-btn').classList.toggle('hidden', !GAME_URL || Boolean(practice) || currentGameKey === 'weekend' || ['nonogram', 'maze', 'memory'].includes(currentGameKey));
   renderResultRank();
@@ -1609,7 +1593,6 @@ function openResultModal({ icon, title, subtitle, trivia = '', shareText, showQu
   }
   // 화면 미리보기에는 주소 줄을 숨김 (복사되는 텍스트에는 포함)
   document.getElementById('res-share-preview').textContent = shareText.replace(`${SHARE_TAIL}`, '');
-  document.getElementById('res-retry-ad-btn').classList.toggle('hidden', !showQuizRetry);
 
   currentShareText = shareText;
   currentShareContext = cardContext;

@@ -64,15 +64,6 @@ html.dark .pat-cell { background: #0f172a; }
 .pat-q { border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 900; color: #fff;
   background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 10px 20px -10px rgba(99, 102, 241, 0.8); animation: pulse-q 1.6s ease-in-out infinite; }
 @keyframes pulse-q { 50% { transform: scale(0.94); } }
-.quiz-opt { padding: 1.4rem 0.75rem; border-radius: 22px; font-size: 1.0625rem; font-weight: 800; word-break: keep-all; background: #fff; color: #0f172a; border: 2px solid transparent;
-  box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.55); position: relative; }
-html.dark .quiz-opt { background: #1e293b; color: #f1f5f9; }
-.quiz-opt .tag { position: absolute; top: 0.5rem; left: 0.6rem; width: 1.35rem; height: 1.35rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 900; display: flex; align-items: center; justify-content: center; background: #ffe4e6; color: #e11d48; }
-.quiz-opt.sent { font-size: 0.875rem; font-weight: 700; padding: 0.95rem 0.9rem 0.95rem 2.3rem; text-align: left; line-height: 1.45; }
-.quiz-opt.ok { background: linear-gradient(135deg, #10b981, #14b8a6); color: #fff; }
-.quiz-opt.bad { background: linear-gradient(135deg, #f43f5e, #ec4899); color: #fff; }
-.quiz-opt.ans { border-color: #10b981; color: #047857; }
-html.dark .quiz-opt.ans { color: #6ee7b7; }
 .target-card { border-radius: 28px; color: #fff; background: linear-gradient(135deg, #059669, #0d9488 55%, #0891b2); box-shadow: 0 18px 36px -18px rgba(13, 148, 136, 0.8); }
 .num-tile { height: 6rem; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: #fff; color: #0f172a; box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.55); transition: transform 0.12s; }
 html.dark .num-tile { background: #1e293b; color: #f1f5f9; }
@@ -428,16 +419,13 @@ body { color: var(--t-text); background: var(--t-bg) !important; }
 .dock { background: var(--t-card) !important; border-color: var(--t-line) !important; box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.18) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 
 /* 공통 카드·버튼 */
-.soft-card, .quiz-opt, .num-tile, .op-circle, .tool-card { background: var(--t-card) !important; color: var(--t-text); box-shadow: none !important; border: 1px solid var(--t-line) !important; }
+.soft-card, .num-tile, .op-circle, .tool-card { background: var(--t-card) !important; color: var(--t-text); box-shadow: none !important; border: 1px solid var(--t-line) !important; }
 .choice-card { background: var(--t-card) !important; color: var(--t-text); box-shadow: none !important; border-width: 2px; border-style: solid; border-color: var(--t-line); } /* 다시 보기의 정답·내 답 테두리(인라인 색)가 보이게 !important 없음 */
 @media (hover: hover) and (pointer: fine) { .choice-card:hover { border-color: var(--t-blue) !important; } } /* 터치에서는 hover가 손가락 자리에 남아 다음 문제 보기에 테두리가 생김 */
 .seg-on, .sdk-seg .on { background: var(--t-card) !important; color: var(--t-text) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important; }
 .hint-pill { background: var(--t-card) !important; color: var(--t-sub) !important; border-color: var(--t-line) !important; }
 .pat-cell { background: var(--t-card2) !important; }
 .pat-q { background: var(--t-blue) !important; box-shadow: none !important; animation: none !important; }
-.quiz-opt.ok { background: var(--t-green) !important; color: #fff !important; border-color: var(--t-green) !important; }
-.quiz-opt.bad { background: var(--t-red) !important; color: #fff !important; border-color: var(--t-red) !important; }
-.quiz-opt.ans { border-color: var(--t-green) !important; color: var(--t-green) !important; }
 .target-card { background: var(--t-blue) !important; box-shadow: none !important; border-radius: 20px; }
 .num-tile.on, .op-circle.on { background: var(--t-blue) !important; color: #fff !important; border-color: var(--t-blue) !important; transform: none; }
 .q-progress { background: var(--t-line) !important; }

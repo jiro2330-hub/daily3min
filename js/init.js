@@ -4,7 +4,7 @@
    INIT
 ========================================================================= */
 window.onload = function () {
-  if (!QUIZ_POOL.length || !window.D3_QUIZ_BANK || typeof SPATIAL === 'undefined' || typeof generateSudoku === 'undefined') {
+  if (typeof SPATIAL === 'undefined' || typeof generateSudoku === 'undefined') {
     alert('게임 파일(data·games 폴더)을 찾을 수 없어요. index.html과 data·games 폴더를 같은 곳에 두세요.');
     return;
   }
@@ -15,8 +15,8 @@ window.onload = function () {
   refreshStreak();
   compactOld(120); // 120일 지난 날의 끝내지 못한 진행 기록 정리 (결과는 남김)
   // 누적 출석일(예전 기록에서 한 번 채움)
-  if (appState.attendDays == null) appState.attendDays = Object.values(appState.days || {}).filter(d => GAME_KEYS.some(k => d && d[k])).length;
-  // 목표는 두 단계로 통일: 오늘 완료(3판) + 오늘 완주(13종). 예전 '올클리어 기준' 설정은 더 쓰지 않음
+  if (appState.attendDays == null) appState.attendDays = Object.values(appState.days || {}).filter(d => GAME_KEYS.concat('quiz').some(k => d && d[k])).length;
+  // 목표는 두 단계로 통일: 오늘 완료(3판) + 오늘 완주(그날 도장 전부). 예전 '올클리어 기준' 설정은 더 쓰지 않음
   appState.clearRule = 'trio';
   // 이달의 도장판(2-C) 이전 기록: 3판을 끝낸 날 중 앱을 연 날(visits)이거나 그날 올클리어가 기록된 날은 '그날 찍은 도장'으로 봄 (한 번만)
   if (!appState.stampMig1) {
@@ -27,7 +27,7 @@ window.onload = function () {
   }
   // 오늘 이미 3판을 끝냈는데(예전 기준 사용자) 도장이 없으면 찍어 줌
   { const t = appState.days[REAL_TODAY_KEY]; if (t && trioDone(t, REAL_TODAY_KEY) >= 3 && !t.stampLive) t.stampLive = true; }
-  // '13종 정복' 배지: 예전에 하루 13종을 다 푼 적이 있으면 조용히 줌
+  // '첫 완주' 배지: 예전에 하루 전 종목을 다 푼 적이 있으면 조용히 줌
   if (!appState.badges.includes('all13') && Object.values(appState.days || {}).some(d => GAME_KEYS.every(k => d && d[k]))) appState.badges.push('all13');
   if (appState.shieldJustUsed) {
     const n = appState.shieldJustUsed; delete appState.shieldJustUsed;
@@ -111,7 +111,6 @@ const BACK_CLOSERS = {
   'modal-settings': () => closeSettings(),
   'modal-rank': () => closeRanking(),
   'modal-nick': () => document.getElementById('modal-nick').classList.add('hidden'),
-  'modal-qreview': () => document.getElementById('modal-qreview').classList.add('hidden'),
   'modal-vs': () => closeVs(),
   'modal-help': () => closeHelp(),
   'modal-stats': () => closeStatsModal(),

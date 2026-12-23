@@ -13,7 +13,7 @@ def check(name, ok, info=''):
     if ok: P += 1; print('PASS', name)
     else: F += 1; print('FAIL', name, ' ->', info)
 SEEN = "appState.seenHelp = Object.fromEntries(GAME_KEYS.concat(['maze','memory','nonogram','weekend']).map(k => [k, true]));"
-FINISH = """(k => { const g = GAME_BY_KEY[k]; recordGameCompletion(k, k === 'number' ? {won: true, timeSec: '20.0', target: 24} : k === 'quiz' ? {won: true, score: 4, total: 5, timeSec: 31, emoji: '✅✅❌✅✅'} : {won: true, score: 4, total: 5, timeSec: 40, emoji: '🟦🟦🟦🟦🟥'}); })"""
+FINISH = """(k => { const g = GAME_BY_KEY[k]; recordGameCompletion(k, k === 'number' ? {won: true, timeSec: '20.0', target: 24} : {won: true, score: 4, total: 5, timeSec: 40, emoji: '🟦🟦🟦🟦🟥'}); })"""
 
 async def main():
     async with async_playwright() as p:
@@ -34,7 +34,7 @@ async def main():
         check('공간 지각 더 보기 → 8개', await E("document.querySelectorAll('#cards-space > div').length") == 8)
         trio = await E("trioFor(REAL_TODAY_KEY)")
         first_space = await E("document.querySelector('#cards-space > div').dataset.key")
-        check('더 풀기 목록에서 오늘의 3판 게임이 앞에', first_space == trio[2], [first_space, trio])
+        check('더 풀기 목록에서 오늘의 3판 게임이 앞에', first_space in trio[1:], [first_space, trio])
         # 3판 풀기 → 오늘의 끝
         await E(FINISH + "('%s'); goHub()" % trio[0]); await page.wait_for_timeout(500)
         check('1판만 풀면 오늘의 끝 안 뜸·공유 버튼 보임', await E("document.getElementById('modal-dayend').classList.contains('hidden') && !document.getElementById('hub-share-mini').classList.contains('hidden')"))
@@ -53,11 +53,10 @@ async def main():
         st = await E("({msg: document.getElementById('hub-progress-msg').textContent, p: document.getElementById('hub-progress-text').textContent, rows: [...document.querySelectorAll('#hub-trio .tc-row.done')].length})")
         check('허브: 3판 완료 표시', st['p'] == '3 / 3 완료' and st['rows'] == 3 and '다 풀었어요' in st['msg'], st)
         rows = await E("[...document.querySelectorAll('#hub-trio .tc-st')].map(x => x.textContent)")
-        check('3판 목록 상태: 맞춤법 ✓ 4/5 (이모지·괄호 찌꺼기 없음)', rows[0] == '✓ 4/5' and all('(' not in r and '✅' not in r for r in rows), rows)
+        check('3판 도장 상태(✓ 표시, 이모지·괄호 찌꺼기 없음)', len(rows) == 3 and all(r.startswith('✓ ') for r in rows) and all('(' not in r and '✅' not in r for r in rows), rows)
         await E("openHubShareModal()")
         txt = await E("currentShareText")
         grid = [l for l in txt.split('\n') if '🟩' in l or '🟥' in l]
-        check('공유: 맞춤법 줄도 칸(🟩🟥)으로', '✅' not in txt and '❌' not in txt and '📝 🟩🟩🟥🟩🟩' in txt, txt)
         check('공유: 워들식 3줄 + 시간·연속 + 주소', len(grid) == 3 and '⏱' in txt and '🔥' in txt and 'github.io' in txt and '오늘의 3판 3/3' in txt, txt)
         await E("document.getElementById('modal-result').classList.add('hidden')")
         check('3판 완료 = 올클리어 기록(새 사용자 기준)', await E("Boolean(getDayData(REAL_TODAY_KEY).allClearRecorded)"))
@@ -68,7 +67,7 @@ async def main():
         await page.screenshot(path=str(_SHOTS / 'shot_records.png'))
         # 보호권: 7일 연속 → 1장
         await E("appState.streak = 6; appState.lastPlayedDate = yesterdayKey(); appState.shields = 0; delete appState.days[REAL_TODAY_KEY]; activeDateKey = REAL_TODAY_KEY;")
-        await E(FINISH + "('quiz')")
+        await E(FINISH + "('brainy')")
         check('7일 연속이 되면 보호권 1장', await E("appState.streak === 7 && appState.shields === 1"), await E("[appState.streak, appState.shields]"))
         # 이틀 빠짐 + 보호권 2장 → 지킴 / 보호권 1장 → 끊김
         st = await E("""(() => { const d = new Date(); d.setDate(d.getDate() - 3); appState.lastPlayedDate = formatDateKey(d); appState.streak = 9; appState.shields = 2; refreshStreak(); return {s: appState.streak, sh: appState.shields, last: appState.lastPlayedDate === yesterdayKey(), log: (appState.shieldLog || []).length}; })()""")
@@ -77,12 +76,12 @@ async def main():
         check('이틀 빠짐 + 보호권 1장 → 끊김(보호권은 그대로)', st == {'s': 0, 'sh': 1}, st)
         check('스크립트 오류 없음', not errs, errs[:3])
         await ctx.close()
-        # 예전 사용자: 기준 그대로(13종 모두)
+        # 예전 사용자: 기준 그대로(12종 모두)
         ctx = await b.new_context(viewport={'width': 390, 'height': 844})
         await ctx.add_init_script("localStorage.setItem('daily_3min_challenge_v2_prod', JSON.stringify({streak: 3, lastPlayedDate: null, days: {'2026-12-10': {quiz: {won: true, score: 5, timeSec: 30}}}}));")
         page = await ctx.new_page(); await page.goto(URL); await page.wait_for_timeout(900)
         st = await page.evaluate("({rule: appState.clearRule, att: appState.attendDays, note: document.getElementById('hub-rule-note').textContent})")
-        check('예전 사용자: 목표 두 단계로 통일·누적 출석 채움·완주 안내 한 줄', st['rule'] == 'trio' and st['att'] == 1 and '/13' in st['note'] and '완주' in st['note'], st)
+        check('예전 사용자: 목표 두 단계로 통일·누적 출석 채움·완주 안내 한 줄', st['rule'] == 'trio' and st['att'] == 1 and '/12' in st['note'] and '완주' in st['note'], st)
         await ctx.close()
         await b.close()
     print(f'\nPASS {P} FAIL {F}')

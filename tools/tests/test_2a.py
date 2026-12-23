@@ -28,10 +28,10 @@ async def main():
         check('앱 이름: 퍼즐 도장깨기', await pg.title() == '퍼즐 도장깨기', await pg.title())
         # 완주 줄
         txt = await E("document.getElementById('hub-rule-note').innerText")
-        check('허브: 도장 n/13 · 오늘 완주 안내', '도장' in txt and '/13' in txt and '완주' in txt, txt)
+        check('허브: 도장 n/12 · 오늘 완주 안내', '도장' in txt and '/12' in txt and '완주' in txt, txt)
         await E("GAME_KEYS.forEach(k => { getDayData(REAL_TODAY_KEY)[k] = {won:true,score:1,total:1,timeSec:10,ms:10000}; }); renderHub()")
         txt = await E("document.getElementById('hub-rule-note').innerText")
-        check('13종 다 풀면 오늘 완주 표시', '오늘 완주' in txt and '모두' in txt, txt)
+        check('전부 풀면 오늘 완주 표시', '오늘 완주' in txt and '모두' in txt, txt)
         check('설정에 예전 올클리어 기준 선택 없음', await E("!document.getElementById('set-rule')"))
         # 자정 넘김 출석: 5일 연속, 어제 시작한 게임을 오늘 끝냄
         st = await E("""(() => {
@@ -66,9 +66,9 @@ async def main():
         check('일요일 자정을 넘겨 끝내도 주말 기록 저장', st['rec'] and not st['prog'], st)
         # 저장값 검사
         st = await E("""(() => {
-          const s = sanitizeState({days: {'2026-12-20': null, 'x': {}, '2026-12-19': {progress: null, quiz: 'bad'}}, badges: null, streak: 'abc', theme: 'neon', shields: 9});
-          return {days: Object.keys(s.days), prog: typeof s.days['2026-12-19'].progress, quiz: s.days['2026-12-19'].quiz, badges: Array.isArray(s.badges), streak: s.streak, theme: s.theme, shields: s.shields}; })()""")
-        check('깨진 저장값 바로잡기', st == {'days': ['2026-12-19'], 'prog': 'object', 'quiz': None, 'badges': True, 'streak': 0, 'theme': 'system', 'shields': 2}, st)
+          const s = sanitizeState({days: {'2026-12-20': null, 'x': {}, '2026-12-19': {progress: null, brainy: 'bad'}}, badges: null, streak: 'abc', theme: 'neon', shields: 9});
+          return {days: Object.keys(s.days), prog: typeof s.days['2026-12-19'].progress, brainy: s.days['2026-12-19'].brainy, badges: Array.isArray(s.badges), streak: s.streak, theme: s.theme, shields: s.shields}; })()""")
+        check('깨진 저장값 바로잡기', st == {'days': ['2026-12-19'], 'prog': 'object', 'brainy': None, 'badges': True, 'streak': 0, 'theme': 'system', 'shields': 2}, st)
         # 백업: 압축 코드 왕복
         st = await E("""(async () => {
           appState.days = {}; for (let i = 0; i < 30; i++) { const d = getDayData(formatDateKey(new Date(2026, 10, 1 + i))); GAME_KEYS.forEach(k => d[k] = {won:true,score:4,total:5,timeSec:60,ms:60000,emoji:'🟦🟦🟦🟥🟦',picks:[0,1,2,3,1]}); }
@@ -118,11 +118,11 @@ async def main():
         ok7 = all(len(r['k']) == 7 and 'quiz' not in r['k'] and len(set(r['k'])) == 7 for r in rows)
         trio_ok = all('quiz' not in r['trio'] and all(x in r['k'] for x in r['trio']) for r in rows)
         mon_num = all(('number' in r['trio']) == (r['dk'] == '2026-12-28') for r in rows)
-        check('12-25까지는 13종, 12-26부터 도장 7개(맞춤법 없음)', st['before'] == 13 and ok7, rows[:2])
+        check('12-25까지는 12종, 12-26부터 도장 7개', st['before'] == 12 and ok7, rows[:2])
         check('3판은 그날 도장 안에서, 맞춤법 없음, 타겟 넘버는 월요일만', trio_ok and mon_num, [(r['dk'], r['trio']) for r in rows])
         st = await E("""(() => { activeDateKey = '2026-12-27'; renderHub(); const r = {brain: document.querySelectorAll('#cards-brain .tile').length, space: document.querySelectorAll('#cards-space .tile').length, note: document.getElementById('hub-rule-note').innerText, btn: document.getElementById('space-more-btn').innerText};
           toggleSpaceMore(); r.open = document.querySelectorAll('#cards-space .tile').length; toggleSpaceMore(); activeDateKey = REAL_TODAY_KEY; renderHub(); return r; })()""")
-        check('허브(12-27): 두뇌 4·공간 3 카드, 도장 n/7, 도장 밖 6개 접힘', st['brain'] == 4 and st['space'] == 3 and '/7' in st['note'] and st['open'] == 9 and '6개' in st['btn'], st)
+        check('허브(12-27): 두뇌 4·공간 3 카드, 도장 n/7, 도장 밖 5개 접힘', st['brain'] == 4 and st['space'] == 3 and '/7' in st['note'] and st['open'] == 8 and '5개' in st['btn'], st)
         # 타겟 넘버: 정답 보고 넘어가기(두 번 눌러야), 실패 기록·0점·랭킹 제외, 허브 표시는 실제 계획
         st = await E("""(() => { goHub(); delete getDayData(REAL_TODAY_KEY).number; delete getDayData(REAL_TODAY_KEY).progress.number; openGame('number');
           giveUpNumber(); const first = Boolean(getDayData(REAL_TODAY_KEY).number); giveUpNumber();

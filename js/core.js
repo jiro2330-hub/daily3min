@@ -147,7 +147,7 @@ const SHARE_TAIL = GAME_URL ? `\n👉 ${GAME_URL}` : '';
 const BASE_DATE = new Date(2026, 11, 4); // #001 기준일 (2026-12-04, 공개일)
 // ⚠️ 출제 순서를 결정하는 값입니다. 출시 후에는 절대 바꾸지 마세요 (바꾸면 모든 회차의 문제가 바뀝니다).
 const SEED_SALT = 'd3m-2026';
-const GAME_KEYS = ['brainy', 'sudoku', 'pattern', 'number', 'quiz', 'rotate', 'fold', 'cube', 'blocks', 'mirror', 'view', 'pieces', 'rotate3d'];
+const GAME_KEYS = ['brainy', 'sudoku', 'pattern', 'number', 'rotate', 'fold', 'cube', 'blocks', 'mirror', 'view', 'pieces', 'rotate3d'];
 
 function formatDateKey(dateObj) {
   const y = dateObj.getFullYear();
@@ -423,8 +423,8 @@ function getDayData(dateKey = activeDateKey) {
 }
 /* ---------- 하루 도장 7개 (2026-12-26 회차부터) ----------
    번뜩 사고력·도형 추리·타겟 넘버·스도쿠 + 공간 지각 3개. 공간 지각 8종은 비슷한 것끼리 4묶음으로 나눠
-   날마다 한 묶음이 쉬고, 묶음 안에서는 날마다 번갈아 나옴. 맞춤법·상식과 나머지 공간 지각은 '더 풀기'(도장 밖).
-   그 전 회차는 13종 그대로 (문제는 바꾸지 않고, 어떤 게임이 도장인지만 정함) */
+   날마다 한 묶음이 쉬고, 묶음 안에서는 날마다 번갈아 나옴. 나머지 공간 지각은 '더 풀기'(도장 밖).
+   그 전 회차는 12종 모두 (문제는 바꾸지 않고, 어떤 게임이 도장인지만 정함) */
 const DAILY7_SINCE = '2026-12-26';
 const DAILY7_BRAIN = ['brainy', 'pattern', 'number', 'sudoku'];
 const SPACE_GROUPS = [['rotate', 'rotate3d'], ['fold', 'mirror'], ['blocks', 'view'], ['cube', 'pieces']];

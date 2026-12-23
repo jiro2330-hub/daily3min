@@ -55,7 +55,6 @@ async def main():
         await E("(() => { const d = new Date(); d.setDate(d.getDate() - 1); handleArchiveClick(formatDateKey(d)); })()"); await page.wait_for_timeout(200)
         check('지난 회차를 처음 열면 배지(시간 여행자 등) 획득', await E("appState.badges.includes('archive_exp')"))
         await E("activeDateKey = REAL_TODAY_KEY; renderHub()")
-        check('맞춤법 광고 재도전 막힘', not await E("canReceiveReward('quiz-retry')"))
         # 예전 모의 패스 권한 무효
         await E("appState.hasPass = true; saveState()")
         await page.reload(); await page.wait_for_timeout(800)
@@ -105,10 +104,10 @@ async def main():
         # ---------- 측정 ----------
         st = await E("({v: appState.visits, f: appState.firstOpen, today: REAL_TODAY_KEY})")
         check('방문한 날 기록(중복 없이)', st['v'].count(st['today']) == 1 and st['f'], st)
-        await E("appState.days[REAL_TODAY_KEY] = appState.days[REAL_TODAY_KEY] || { progress: {} }; appState.days[REAL_TODAY_KEY].quiz = { score: 5, total: 5, timeSec: 42, won: true }; saveState(); openStatsModal()")
+        await E("appState.days[REAL_TODAY_KEY] = appState.days[REAL_TODAY_KEY] || { progress: {} }; appState.days[REAL_TODAY_KEY].brainy = { score: 5, total: 5, timeSec: 42, won: true }; saveState(); openStatsModal()")
         await page.wait_for_timeout(200)
         txt = await E("document.getElementById('stats-games').innerText")
-        check('통계: 게임별 평균 풀이 시간', '평균 시간 00:42' in txt, txt[txt.find('맞춤법') - 5:txt.find('맞춤법') + 80])
+        check('통계: 게임별 평균 풀이 시간', '평균 시간 00:42' in txt, txt[txt.find('평균') - 30:txt.find('평균') + 60])
         check('스크립트 오류 없음', not errs, errs[:3])
         await ctx.close()
 

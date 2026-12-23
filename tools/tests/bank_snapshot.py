@@ -7,17 +7,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SNAP = ROOT / 'tools' / 'tests' / 'bank_snapshot.json'
 JS = r"""
 global.window = {};
-require(%s); require(%s); require(%s);
+require(%s);
 const crypto = require('crypto');
 const h = o => crypto.createHash('sha1').update(JSON.stringify(o)).digest('hex').slice(0, 12);
 const out = {
-  quiz: window.D3_QUIZ.map(x => h([x.cat, x.q, x.opts, x.ans, x.since || ''])),
-  tt: window.D3_QUIZ_BANK.tt.map(x => h([x.key, x.point, x.q, x.opts, x.ans, x.since || ''])),
-  voc: window.D3_QUIZ_BANK.voc.map(x => h([x.key, x.point, x.q, x.opts, x.ans, x.since || ''])),
   brainy: window.D3_BRAINY.map(x => h([x.id, x.q, x.a, x.since || '', x.diff || ''])),
 };
 process.stdout.write(JSON.stringify(out));
-""" % tuple(json.dumps(str(ROOT / f)) for f in ['data/quiz.js', 'data/quiz_bank.js', 'data/brainy.js'])
+""" % tuple(json.dumps(str(ROOT / f)) for f in ['data/brainy.js'])
 cur = json.loads(subprocess.run(['node', '-e', JS], capture_output=True, text=True, check=True).stdout)
 if '--update' in sys.argv or not SNAP.exists():
     if SNAP.exists():

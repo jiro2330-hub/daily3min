@@ -22,8 +22,6 @@ async def main():
                 res[name] = r
             await meas('pattern4', "goHub(); startPractice('pattern')", 'screen-pattern')
             await meas('pattern8', "patternState.step = 2; renderPatternUI()", 'screen-pattern')
-            await meas('quiz2', "goHub(); startPractice('quiz')", 'screen-quiz')
-            await meas('quiz4', "quizState.idx = 4; renderQuizUI()", 'screen-quiz')
             await meas('number', "goHub(); (()=>{ for (let i=0;i<20;i++){ startPractice('number'); if (numberState.puzzle.nums.length===5) break; goHub(); } })()", 'screen-number')
             await meas('sudoku', "goHub(); startPractice('sudoku')", 'screen-sudoku')
             await meas('sudokuVar', "switchSudokuLevel('var')", 'screen-sudoku')
