@@ -40,10 +40,10 @@ let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('toast');
   document.getElementById('toast-msg').textContent = msg;
-  // 창(모달)이 떠 있으면 아래쪽 버튼을 가리지 않도록 화면 위쪽에 띄움
+  // 아래쪽 버튼을 가리지 않도록 머리줄 아래에 띄움
   const modalOpen = Boolean(document.querySelector('[id^="modal-"]:not(.hidden)'));
-  el.style.top = modalOpen ? 'calc(env(safe-area-inset-top, 0px) + 72px)' : '';
-  el.style.bottom = modalOpen ? 'auto' : '';
+  el.style.top = `calc(env(safe-area-inset-top, 0px) + ${modalOpen ? 8 : 44}px)`;
+  el.style.bottom = 'auto';
   el.classList.remove('opacity-0', 'translate-y-2');
   el.classList.add('opacity-100', 'translate-y-0');
   clearTimeout(toastTimer);
@@ -84,6 +84,7 @@ function switchScreen(screenId) {
       el.classList.remove('flex');
     }
   });
+  document.body.dataset.game = screenId === 'screen-main' ? '' : (currentGameKey || '');
   window.scrollTo(0, 0);
   const cur = document.getElementById(screenId); if (cur && screenId !== 'screen-main') cur.scrollTop = 0;
 }
@@ -1218,7 +1219,7 @@ function renderHub() {
     const cls = r ? (r.won === false ? 'fail' : 'done') : inP ? 'going' : '';
     const st = r ? (r.won === false ? (r.gaveUp ? '정답 봄' : '실패') : `✓ ${trioStatus(k, r)}`) : inP ? '이어 하기' : '';
     const label = `${g.name}${no ? ` · 오늘의 3판 ${no}번` : ''} · ${st || '아직 안 풂'}`;
-    return `<button onclick="openGame('${k}')" aria-label="${label}" class="tactile stamp ${no ? 'tc-row' : ''} ${cls}">${no ? `<span class="tc-num">${no}</span>` : ''}<span class="tc-ico">${g.icon}</span><span class="tc-name">${STAMP_NAMES[k] || g.name}</span>${st ? `<span class="tc-st">${st}</span>` : ''}</button>`;
+    return `<button onclick="openGame('${k}')" data-key="${k}" aria-label="${label}" class="tactile stamp ${no ? 'tc-row' : ''} ${cls}">${no ? `<span class="tc-num">${no}</span>` : ''}<span class="tc-ico">${g.icon}</span><span class="tc-name">${STAMP_NAMES[k] || g.name}</span>${st ? `<span class="tc-st">${st}</span>` : ''}</button>`;
   }).join('') + `<div class="stamp goal ${fi.ok ? 'done' : ''}" aria-label="오늘 완주"><span class="tc-ico">🏅</span><span class="tc-name">완주</span></div>`;
   const grp = gk => GAMES.filter(g => g.group === gk);
   document.getElementById('sec-brain-count').textContent = `${grp('brain').filter(g => t[g.key]).length}/${grp('brain').length}`;
@@ -1581,7 +1582,21 @@ function openResultModal({ icon, title, subtitle, trivia = '', shareText, cardCo
   const rv = document.getElementById('res-review-btn');
   rv.classList.toggle('hidden', !review);
   rv.onclick = review ? () => { document.getElementById('modal-result').classList.add('hidden'); review(); } : null;
-  document.getElementById('res-icon').textContent = icon;
+  const icoEl = document.getElementById('res-icon');
+  icoEl.textContent = icon;
+  // 도장 쾅: 창을 열 때마다 다시 찍음. 실패한 판은 회색 도장
+  const hubCard = Boolean(cardContext && cardContext.mode === 'hub');
+  const mine = !hubCard && GAME_KEYS.includes(currentGameKey) ? getDayData(activeDateKey)[currentGameKey] : null;
+  icoEl.classList.toggle('miss', !practice && Boolean(mine) && mine.won === false);
+  icoEl.classList.remove('slam'); void icoEl.offsetWidth; icoEl.classList.add('slam');
+  document.querySelector('#modal-result .res-sheet').dataset.game = hubCard ? '' : (currentGameKey || '');
+  // 다음 판: 오늘 회차의 도장 게임을 막 끝냈을 때만
+  const next = !practice && mine ? nextGameToPlay(getDayData(activeDateKey)) : null;
+  const nb = document.getElementById('res-next-btn');
+  const showNext = Boolean(next) && next.key !== currentGameKey;
+  nb.classList.toggle('hidden', !showNext);
+  nb.dataset.next = showNext ? next.key : '';
+  nb.textContent = showNext ? `다음 도장 · ${next.name} ▶` : '';
   document.getElementById('res-title').textContent = title;
   document.getElementById('res-subtitle').textContent = subtitle;
   const triviaEl = document.getElementById('res-trivia');
@@ -1607,6 +1622,13 @@ function copyResultText() {
 function closeResultModalAndGoHub() {
   document.getElementById('modal-result').classList.add('hidden');
   goHub();
+}
+
+function playNextFromResult() {
+  const key = document.getElementById('res-next-btn').dataset.next;
+  closeResultModalAndGoHub();
+  // 3판을 막 채워 '오늘의 끝' 창이 뜨면 그 창을 먼저 보여 줌
+  if (key && document.getElementById('modal-dayend').classList.contains('hidden')) openGame(key);
 }
 
 function openHubShareModal() {

@@ -29,7 +29,8 @@ async def main():
         check('오늘의 3판: 같은 날은 같고 날마다 다양(28일 중 15가지 이상)', st['same'] and st['kinds'] >= 15 and st['ok'], st)
         # 허브
         st = await E("({trio: document.querySelectorAll('#hub-trio .tc-row').length, cta: document.getElementById('hub-next-text').textContent, share: document.getElementById('hub-share-mini').classList.contains('hidden'), space: document.querySelectorAll('#cards-space > div').length, header: [...document.querySelectorAll('.hub-head button')].filter(x => x.offsetParent).length})")
-        check('허브: 3판 목록·이어서 버튼 하나·처음엔 공유 숨김·공간 4개·머리줄 버튼은 설정뿐', st['trio'] == 3 and '시작하기' in st['cta'] and st['share'] and st['space'] == 4 and st['header'] == 1, st)
+        sp = await E("isDaily7(activeDateKey) ? 3 : 4")
+        check('허브: 3판 목록·이어서 버튼 하나·처음엔 공유 숨김·공간 카드 수·머리줄 버튼은 설정뿐', st['trio'] == 3 and '시작하기' in st['cta'] and st['share'] and st['space'] == sp and st['header'] == 1, st)
         await E("toggleSpaceMore()")
         check('공간 지각 더 보기 → 8개', await E("document.querySelectorAll('#cards-space > div').length") == 8)
         trio = await E("trioFor(REAL_TODAY_KEY)")
@@ -81,7 +82,7 @@ async def main():
         await ctx.add_init_script("localStorage.setItem('daily_3min_challenge_v2_prod', JSON.stringify({streak: 3, lastPlayedDate: null, days: {'2026-12-10': {quiz: {won: true, score: 5, timeSec: 30}}}}));")
         page = await ctx.new_page(); await page.goto(URL); await page.wait_for_timeout(900)
         st = await page.evaluate("({rule: appState.clearRule, att: appState.attendDays, note: document.getElementById('hub-rule-note').textContent})")
-        check('예전 사용자: 목표 두 단계로 통일·누적 출석 채움·완주 안내 한 줄', st['rule'] == 'trio' and st['att'] == 1 and '/12' in st['note'] and '완주' in st['note'], st)
+        check('예전 사용자: 목표 두 단계로 통일·누적 출석 채움·완주 안내 한 줄', st['rule'] == 'trio' and st['att'] == 1 and ('/12' in st['note'] or '/7' in st['note']) and '완주' in st['note'], st)
         await ctx.close()
         await b.close()
     print(f'\nPASS {P} FAIL {F}')

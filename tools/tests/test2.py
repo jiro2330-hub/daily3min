@@ -27,7 +27,8 @@ async def main():
 
         check('제목 변경', await page.title() == '퍼즐 도장깨기' or '퍼즐 도장깨기' in await page.title(), await page.title())
         st = await E("({b: document.querySelectorAll('#cards-brain > div').length, s: document.querySelectorAll('#cards-space > div').length, p: document.getElementById('hub-progress-text').textContent})")
-        check('허브 카드 4+공간 4(더 보기), 오늘의 3판 0/3', st == {'b': 4, 's': 4, 'p': '0 / 3 완료'}, st)
+        sp = await E("isDaily7(activeDateKey) ? 3 : 4")
+        check('허브 카드: 두뇌 4 + 공간(12-26부터 3, 전에는 4), 오늘의 3판 0/3', st == {'b': 4, 's': sp, 'p': '0 / 3 완료'}, st)
         st = await E("({trio: trioFor(activeDateKey), rows: document.querySelectorAll('#hub-trio .tc-row').length, rule: appState.clearRule})")
         check('오늘의 3판: 두뇌 1 + 공간 2, 새 사용자 기준은 3판', st['trio'][0] in ['brainy','pattern','number'] and len(set(st['trio'])) == 3 and st['rows'] == 3 and st['rule'] == 'trio', st)
         await page.screenshot(path=str(_SHOTS / f'shot_hub_top.png'), full_page=True)

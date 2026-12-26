@@ -28,7 +28,7 @@ async def main():
         check('앱 이름: 퍼즐 도장깨기', await pg.title() == '퍼즐 도장깨기', await pg.title())
         # 완주 줄
         txt = await E("document.getElementById('hub-rule-note').innerText")
-        check('허브: 도장 n/12 · 오늘 완주 안내', '도장' in txt and '/12' in txt and '완주' in txt, txt)
+        check('허브: 도장 n/12 · 오늘 완주 안내', '도장' in txt and ('/12' in txt or '/7' in txt) and '완주' in txt, txt)
         await E("GAME_KEYS.forEach(k => { getDayData(REAL_TODAY_KEY)[k] = {won:true,score:1,total:1,timeSec:10,ms:10000}; }); renderHub()")
         txt = await E("document.getElementById('hub-rule-note').innerText")
         check('전부 풀면 오늘 완주 표시', '오늘 완주' in txt and '모두' in txt, txt)
