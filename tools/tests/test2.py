@@ -25,7 +25,7 @@ async def main():
         await page.wait_for_timeout(1500)
         E = page.evaluate
 
-        check('제목 변경', await page.title() == '퍼즐 도장깨기' or '퍼즐 도장깨기' in await page.title(), await page.title())
+        check('제목 변경', await page.title() == '도장꾹' or '도장꾹' in await page.title(), await page.title())
         st = await E("({b: document.querySelectorAll('#cards-brain > div').length, s: document.querySelectorAll('#cards-space > div').length, p: document.getElementById('hub-progress-text').textContent})")
         sp = await E("isDaily7(activeDateKey) ? 3 : 4")
         check('허브 카드: 두뇌 4 + 공간(12-26부터 3, 전에는 4), 오늘의 3판 0/3', st == {'b': 4, 's': sp, 'p': '0 / 3 완료'}, st)
@@ -171,7 +171,7 @@ async def main():
         await E("openHubShareModal()")
         txt = await E("currentShareText")
         lines = [l for l in txt.split('\n') if any(ch in l for ch in '🟩🟥🟨⬜')]
-        check('공유 문구: 오늘의 3판 칸 3줄·시간·연속', '퍼즐 도장깨기' in txt and '오늘의 3판' in txt and len(lines) == 3 and '⏱' in txt and '3분' not in txt, txt)
+        check('공유 문구: 오늘의 3판 칸 3줄·시간·연속', '도장꾹' in txt and '오늘의 3판' in txt and len(lines) == 3 and '⏱' in txt and '3분' not in txt, txt)
         await E("openImageShareModal()")
         await page.wait_for_timeout(600)
         src = await E("document.getElementById('share-card-img').src")

@@ -1,4 +1,4 @@
-/* 퍼즐 도장깨기 — 허브·게임 목록·기록·랭킹·대결·설정·통계
+/* 도장꾹 — 허브·게임 목록·기록·랭킹·대결·설정·통계
    (index.html에서 나눈 파일: core → hub → classic → init 순서로 읽음) */
 /* =========================================================================
    4. THEME, SOUND, NAVIGATION & COMMON UI
@@ -953,7 +953,7 @@ async function shareVs(dateKey = REAL_TODAY_KEY) {
   const recs = vsRecordOf(dateKey);
   if (!Object.keys(recs).length) { showToast('먼저 1개 이상 풀어야 도전장을 보낼 수 있어요'); return; }
   const meta = getDateMeta(dateKey);
-  const text = `⚔️ ${rankStore().nickname}의 도전장! 퍼즐 도장깨기 ${meta.episodeStr}\n나는 ${Object.keys(recs).length}종을 풀었어. 같은 문제로 붙어 보자!\n👉 ${vsLink(dateKey)}`;
+  const text = `⚔️ ${rankStore().nickname}의 도전장! 도장꾹 ${meta.episodeStr}\n나는 ${Object.keys(recs).length}종을 풀었어. 같은 문제로 붙어 보자!\n👉 ${vsLink(dateKey)}`;
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   copyToClipboard(text);
 }
@@ -1650,7 +1650,7 @@ function openHubShareModal() {
   const trioK = trioFor(activeDateKey), tN = trioDone(t, activeDateKey);
   const tSec = trioK.reduce((a, k) => a + (t[k] ? parseFloat(t[k].timeSec) || 0 : 0), 0);
   const extra = dailyKeysFor(activeDateKey).filter(k => t[k] && !trioK.includes(k)).length;
-  const shareText = `퍼즐 도장깨기 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${doneCount >= total ? `\n🏅 도장 ${total}개 완주` : extra ? `\n+ 도장 ${extra}개 더` : ''}${SHARE_TAIL}`;
+  const shareText = `도장꾹 ${meta.episodeStr} · 오늘의 3판 ${tN}/3\n${trioShareLines(t, activeDateKey).join('\n')}\n⏱ ${fmtClock(tSec)} · 🔥 ${appState.streak}일${doneCount >= total ? `\n🏅 도장 ${total}개 완주` : extra ? `\n+ 도장 ${extra}개 더` : ''}${SHARE_TAIL}`;
 
   openResultModal({
     icon: doneCount >= total ? '🏅' : allClear ? '🏆' : '📋',
@@ -1700,7 +1700,7 @@ async function openImageShareModal() {
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 46px Pretendard, sans-serif';
-  ctx.fillText('퍼즐 도장깨기 성적표', 72, 172);
+  ctx.fillText('도장꾹 성적표', 72, 172);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 24px Pretendard, sans-serif';
@@ -1742,7 +1742,7 @@ async function openImageShareModal() {
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '700 22px Pretendard, sans-serif';
-  ctx.fillText('나보다 잘할 수 있어? 퍼즐 도장깨기에서 도전해 봐!', 72, H - 90);
+  ctx.fillText('나보다 잘할 수 있어? 도장꾹에서 도전해 봐!', 72, H - 90);
 
   const dataUrl = canvas.toDataURL('image/png');
   document.getElementById('share-card-img').src = dataUrl;
@@ -1763,7 +1763,7 @@ async function downloadShareCard() {
     if (blob && navigator.canShare) {
       const file = new File([blob], fileName, { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: '퍼즐 도장깨기 성적표' });
+        await navigator.share({ files: [file], title: '도장꾹 성적표' });
         showToast('성적표 이미지를 공유했어요! 🖼️');
         return;
       }

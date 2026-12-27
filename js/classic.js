@@ -1,4 +1,4 @@
-/* 퍼즐 도장깨기 — 도형 추리(1판)·숫자조합
+/* 도장꾹 — 도형 추리(1판)·숫자조합
    (index.html에서 나눈 파일: core → hub → classic → init 순서로 읽음) */
 /* =========================================================================
    GAME: 3x3 도형·패턴 추리 (Deterministic Seeded SVG Matrix)
@@ -314,7 +314,7 @@ function finishPatternGame() {
 
 function showPatternResultModal(res) {
   const meta = getActiveMeta();
-  const shareText = `🧩 퍼즐 도장깨기 도형 추리 ${meta.episodeStr}\n${res.emoji} (${res.score}/3 · ${res.timeSec}초)\n🏆 오늘의 두뇌: ${res.grade}\n\n3번 HARD 규칙 찾는데 몇 초 걸릴까? 🧠${SHARE_TAIL}`;
+  const shareText = `🧩 도장꾹 도형 추리 ${meta.episodeStr}\n${res.emoji} (${res.score}/3 · ${res.timeSec}초)\n🏆 오늘의 두뇌: ${res.grade}\n\n3번 HARD 규칙 찾는데 몇 초 걸릴까? 🧠${SHARE_TAIL}`;
   openResultModal({
     icon: res.score === 3 ? '🧠' : '🧩',
     title: `${res.score} / 3 문제 정답!`,
@@ -702,11 +702,11 @@ function showNumberResultModal(res) {
       title: `목표 ${res.target} · 정답을 봤어요`,
       subtitle: `이번 판은 0점이에요${res.level ? ` · ${res.level}` : ''}. 내일 다시 도전해요`,
       trivia: res.solution ? `풀이: ${res.solution} = ${res.target}` : '',
-      shareText: `🔢 퍼즐 도장깨기 타겟 넘버 ${meta.episodeStr}\n🎯 목표 [${res.target}] · 오늘은 정답을 봤어요${SHARE_TAIL}`
+      shareText: `🔢 도장꾹 타겟 넘버 ${meta.episodeStr}\n🎯 목표 [${res.target}] · 오늘은 정답을 봤어요${SHARE_TAIL}`
     });
     return;
   }
-  const shareText = `🔢 퍼즐 도장깨기 타겟 넘버 ${meta.episodeStr}\n🎯 목표 [${res.target}] 달성!\n⚡ 기록: ${res.timeSec}초 (되돌리기 ${res.undos}회)${SHARE_TAIL}`;
+  const shareText = `🔢 도장꾹 타겟 넘버 ${meta.episodeStr}\n🎯 목표 [${res.target}] 달성!\n⚡ 기록: ${res.timeSec}초 (되돌리기 ${res.undos}회)${SHARE_TAIL}`;
   openResultModal({
     icon: '⚡',
     title: `목표 ${res.target} 달성!`,

@@ -1,5 +1,5 @@
 /* =========================================================================
-   퍼즐 도장깨기 — 💡 번뜩 사고력 (문제적 남자 스타일 창의 문제, 답 직접 입력)
+   도장꾹 — 💡 번뜩 사고력 (문제적 남자 스타일 창의 문제, 답 직접 입력)
    하루 5문제(쉬움·쉬움·보통·보통·어려움). 스타일 58가지(BR_STYLES, 20가지는 2026-12-09부터, 8가지는 2026-12-10부터, 6가지는 2026-12-16부터) 중 서로 다른 5가지를
    날마다 무작위로 골라 아무 칸에나 배치 — 같은 스타일이 같은 자리에 고정되지 않음.
    각 스타일은 칸의 난이도에 맞춰 쉬움·보통·어려움으로 만들어짐.
@@ -1967,7 +1967,7 @@ function showBrainyResultModal(res) {
     icon: res.score === res.total ? '💡' : '🤔',
     title: `번뜩 사고력 ${res.score} / ${res.total} 정답!`,
     subtitle: `소요 시간 ${fmtClock(res.timeSec)} · ${res.grade}`,
-    shareText: `💡 퍼즐 도장깨기 번뜩 사고력 ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${fmtClock(res.timeSec)})\n🏆 ${res.grade}\n\n마지막 문제, 너는 한 번에 풀 수 있을까? 🤔${SHARE_TAIL}`
+    shareText: `💡 도장꾹 번뜩 사고력 ${meta.episodeStr}\n${res.emoji} (${res.score}/${res.total} · ${fmtClock(res.timeSec)})\n🏆 ${res.grade}\n\n마지막 문제, 너는 한 번에 풀 수 있을까? 🤔${SHARE_TAIL}`
   });
 }
 

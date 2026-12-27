@@ -25,7 +25,7 @@ async def main():
         b = await p.chromium.launch(executable_path=_CHROME)
         # 이름
         ctx, pg, errs = await fresh(b); E = pg.evaluate
-        check('앱 이름: 퍼즐 도장깨기', await pg.title() == '퍼즐 도장깨기', await pg.title())
+        check('앱 이름: 도장꾹', await pg.title() == '도장꾹', await pg.title())
         # 완주 줄
         txt = await E("document.getElementById('hub-rule-note').innerText")
         check('허브: 도장 n/12 · 오늘 완주 안내', '도장' in txt and ('/12' in txt or '/7' in txt) and '완주' in txt, txt)

@@ -1,5 +1,5 @@
 /* =========================================================================
-   퍼즐 도장깨기 — 스도쿠 9×9
+   도장꾹 — 스도쿠 9×9
    날짜 시드로 완성판을 만들고, 풀이가 하나뿐일 때만 칸을 지워 문제를 만들어요.
    하루 3판: 하(쉬움)·중(보통)·상(어려움)을 골라서 풀고, 세 판 모두 풀 수 있음.
    한 판이라도 완성하면 허브에서 '완료'로 쳐요.
@@ -493,7 +493,7 @@ function showSudokuResultModal(levelKey) {
     title: `스도쿠 ${levelKey === 'var' ? SDK_VARIANTS[sudokuVariantFor(meta.seedKey)].name : SDK_LEVELS[levelKey].short} 완성! ${fmtClock(res.timeSec)}`,
     subtitle: `${SDK_LEVELS[levelKey].label} · 실수 ${res.mistakes} · 힌트 ${res.hints} · ${grade}` +
       (left.length ? ` · 남은 단계: ${left.join('·')} (허브에서 스도쿠를 다시 누르면 이어서 도전)` : ' · 4판 모두 완주!'),
-    shareText: `🧮 퍼즐 도장깨기 스도쿠 ${meta.episodeStr}\n${sudokuShareLine(getDayData(activeDateKey).sudoku)}\n🏆 ${grade}\n\n오늘 스도쿠 상 단계, 몇 분 만에 풀 수 있어? ⏱${SHARE_TAIL}`
+    shareText: `🧮 도장꾹 스도쿠 ${meta.episodeStr}\n${sudokuShareLine(getDayData(activeDateKey).sudoku)}\n🏆 ${grade}\n\n오늘 스도쿠 상 단계, 몇 분 만에 풀 수 있어? ⏱${SHARE_TAIL}`
   });
 }
 

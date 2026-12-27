@@ -1,4 +1,4 @@
-"""퍼즐 도장깨기 전체 검사. 사용법: python tools/tests/run_all.py
+"""도장꾹 전체 검사. 사용법: python tools/tests/run_all.py
 필요: pip install playwright  →  python -m playwright install chromium
 FAIL이 한 줄이라도 있으면 끝에 실패로 표시합니다."""
 import subprocess, sys, pathlib
